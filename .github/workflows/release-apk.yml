@@ -19,27 +19,36 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify prebuilt APK exists
+      - name: Locate prebuilt APK from AI Studio
+        id: locate_apk
         run: |
-          if [ ! -s ".build-outputs/app-debug.apk" ]; then
-            echo "Error: Prebuilt .build-outputs/app-debug.apk not found or empty."
+          if [ -s "release-apk/app-debug.apk" ]; then
+            APK_PATH="release-apk/app-debug.apk"
+          elif [ -s ".build-outputs/app-debug.apk" ]; then
+            APK_PATH=".build-outputs/app-debug.apk"
+          elif [ -s "app/build/outputs/apk/debug/app-debug.apk" ]; then
+            APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          else
+            echo "Error: Prebuilt app-debug.apk not found in repository."
             exit 1
           fi
-          ls -lh ".build-outputs/app-debug.apk"
+          echo "apk_path=$APK_PATH" >> "$GITHUB_OUTPUT"
+          ls -lh "$APK_PATH"
 
       - name: Publish GitHub Release with app-debug.apk
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APK_PATH: ${{ steps.locate_apk.outputs.apk_path }}
         run: |
           TAG="apk-build-${{ github.run_number }}"
           TITLE="LumiSort Debug APK (Build #${{ github.run_number }})"
           NOTES="Prebuilt installable debug APK compiled in Google AI Studio. Permanent download: https://github.com/${{ github.repository }}/releases/latest/download/app-debug.apk"
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" ".build-outputs/app-debug.apk" --clobber
+            gh release upload "$TAG" "$APK_PATH#app-debug.apk" --clobber
             gh release edit "$TAG" --latest --title "$TITLE" --notes "$NOTES"
           else
-            gh release create "$TAG" ".build-outputs/app-debug.apk" \
+            gh release create "$TAG" "$APK_PATH#app-debug.apk" \
               --title "$TITLE" \
               --notes "$NOTES" \
               --latest
