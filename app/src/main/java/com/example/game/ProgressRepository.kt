@@ -1,0 +1,147 @@
+package com.example.game
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "lumisort_prefs")
+
+class ProgressRepository(private val context: Context) {
+
+  private object Keys {
+    val COINS = intPreferencesKey("coins")
+    val PLAYER_NAME = stringPreferencesKey("player_name")
+    val PLAYER_AVATAR = stringPreferencesKey("player_avatar")
+    val PLAYER_BANNER = stringPreferencesKey("player_banner")
+    val DAILY_TOURNAMENT_DAY_KEY = stringPreferencesKey("daily_tournament_day_key")
+    val DAILY_COINS_EARNED = intPreferencesKey("daily_coins_earned")
+    val LAST_CLAIMED_TOURNAMENT_DAY_KEY = stringPreferencesKey("last_claimed_tournament_day_key")
+    val LAST_WINNER_NAME = stringPreferencesKey("last_winner_name")
+    val LAST_WINNER_COINS = intPreferencesKey("last_winner_coins")
+    val LAST_WINNER_PRIZE = intPreferencesKey("last_winner_prize")
+    val CURRENT_LEVEL = intPreferencesKey("current_level")
+    val UNLOCKED_LEVEL = intPreferencesKey("unlocked_level")
+    val COMPLETED_LEVELS = stringSetPreferencesKey("completed_levels")
+    val SKIPPED_LEVELS = stringSetPreferencesKey("skipped_levels")
+    val SOUND_ON = booleanPreferencesKey("sound_on")
+    val UNDOS = intPreferencesKey("undos")
+    val HINTS = intPreferencesKey("hints")
+    val EXTRA_GLASSES = intPreferencesKey("extra_glasses")
+    val ACTIVE_SHAPE = stringPreferencesKey("active_shape")
+    val UNLOCKED_SHAPES = stringSetPreferencesKey("unlocked_shapes")
+    val ACTIVE_THEME = stringPreferencesKey("active_theme")
+    val UNLOCKED_THEMES = stringSetPreferencesKey("unlocked_themes")
+    val TUTORIAL_DONE = booleanPreferencesKey("tutorial_done")
+    val BONUS_DAY_INDEX = intPreferencesKey("bonus_day_index")
+    val LAST_BONUS_DAY_STR = stringPreferencesKey("last_bonus_day_str")
+    val LAST_CLAIMED_DAY_INDEX = intPreferencesKey("last_claimed_day_index")
+
+    // Admin Config Keys
+    val ADS_ENABLED = booleanPreferencesKey("admin_ads_enabled")
+    val BANNER_ENABLED = booleanPreferencesKey("admin_banner_enabled")
+    val INTERSTITIAL_ENABLED = booleanPreferencesKey("admin_interstitial_enabled")
+    val REWARDED_ENABLED = booleanPreferencesKey("admin_rewarded_enabled")
+    val BANNER_ID = stringPreferencesKey("admin_banner_id")
+    val INTERSTITIAL_ID = stringPreferencesKey("admin_interstitial_id")
+    val REWARDED_ID = stringPreferencesKey("admin_rewarded_id")
+    val INTERSTITIAL_FREQ = intPreferencesKey("admin_interstitial_freq")
+    val LEVEL_WIN_COINS = intPreferencesKey("admin_level_win_coins")
+    val ADMIN_PIN = stringPreferencesKey("admin_pin")
+  }
+
+  val progressFlow: Flow<SavedProgress> =
+    context.dataStore.data.map { prefs ->
+      SavedProgress(
+        coins = prefs[Keys.COINS] ?: 120,
+        playerName = prefs[Keys.PLAYER_NAME] ?: "",
+        playerAvatar = PlayerAvatar.fromId(prefs[Keys.PLAYER_AVATAR] ?: ""),
+        playerBanner = PlayerBanner.fromId(prefs[Keys.PLAYER_BANNER] ?: PlayerBanner.RAINBOW_BUBBLES.id),
+        dailyTournamentDayKey = prefs[Keys.DAILY_TOURNAMENT_DAY_KEY] ?: "",
+        dailyCoinsEarned = prefs[Keys.DAILY_COINS_EARNED] ?: 0,
+        lastClaimedTournamentDayKey = prefs[Keys.LAST_CLAIMED_TOURNAMENT_DAY_KEY] ?: "",
+        lastWinnerName = prefs[Keys.LAST_WINNER_NAME] ?: "",
+        lastWinnerCoins = prefs[Keys.LAST_WINNER_COINS] ?: 0,
+        lastWinnerPrize = prefs[Keys.LAST_WINNER_PRIZE] ?: 0,
+        currentLevel = prefs[Keys.CURRENT_LEVEL] ?: 1,
+        unlockedLevel = prefs[Keys.UNLOCKED_LEVEL] ?: 1,
+        completedLevels = prefs[Keys.COMPLETED_LEVELS]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet(),
+        skippedLevels = prefs[Keys.SKIPPED_LEVELS]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet(),
+        soundOn = prefs[Keys.SOUND_ON] ?: true,
+        undos = prefs[Keys.UNDOS] ?: 3,
+        hints = prefs[Keys.HINTS] ?: 3,
+        extraGlasses = prefs[Keys.EXTRA_GLASSES] ?: 3,
+        activeShape = GlassDesign.fromId(prefs[Keys.ACTIVE_SHAPE] ?: GlassDesign.CLASSIC.id),
+        unlockedShapes = prefs[Keys.UNLOCKED_SHAPES] ?: setOf(GlassDesign.CLASSIC.id),
+        activeTheme = BgTheme.fromId(prefs[Keys.ACTIVE_THEME] ?: BgTheme.MIDNIGHT.id),
+        unlockedThemes = prefs[Keys.UNLOCKED_THEMES] ?: setOf(BgTheme.MIDNIGHT.id),
+        tutorialDone = prefs[Keys.TUTORIAL_DONE] ?: false,
+        bonusDayIndex = prefs[Keys.BONUS_DAY_INDEX] ?: 0,
+        lastBonusClaimDayStr = prefs[Keys.LAST_BONUS_DAY_STR] ?: "",
+        lastClaimedDayIndex = prefs[Keys.LAST_CLAIMED_DAY_INDEX] ?: -1,
+        adminConfig =
+          AdminConfig(
+            adsEnabled = prefs[Keys.ADS_ENABLED] ?: true,
+            bannerEnabled = prefs[Keys.BANNER_ENABLED] ?: true,
+            interstitialEnabled = prefs[Keys.INTERSTITIAL_ENABLED] ?: true,
+            rewardedEnabled = prefs[Keys.REWARDED_ENABLED] ?: true,
+            bannerAdUnitId = prefs[Keys.BANNER_ID] ?: GameConstants.DEFAULT_BANNER_ID,
+            interstitialAdUnitId = prefs[Keys.INTERSTITIAL_ID] ?: GameConstants.DEFAULT_INTERSTITIAL_ID,
+            rewardedAdUnitId = prefs[Keys.REWARDED_ID] ?: GameConstants.DEFAULT_REWARDED_ID,
+            interstitialFrequency = prefs[Keys.INTERSTITIAL_FREQ] ?: 3,
+            levelWinCoins = prefs[Keys.LEVEL_WIN_COINS] ?: GameConstants.LEVEL_WIN_COINS,
+            adminPin = prefs[Keys.ADMIN_PIN] ?: "1234",
+          ),
+      )
+    }
+
+  suspend fun saveProgress(progress: SavedProgress) {
+    context.dataStore.edit { prefs ->
+      prefs[Keys.COINS] = progress.coins
+      prefs[Keys.PLAYER_NAME] = progress.playerName
+      prefs[Keys.PLAYER_AVATAR] = progress.playerAvatar.id
+      prefs[Keys.PLAYER_BANNER] = progress.playerBanner.id
+      prefs[Keys.DAILY_TOURNAMENT_DAY_KEY] = progress.dailyTournamentDayKey
+      prefs[Keys.DAILY_COINS_EARNED] = progress.dailyCoinsEarned
+      prefs[Keys.LAST_CLAIMED_TOURNAMENT_DAY_KEY] = progress.lastClaimedTournamentDayKey
+      prefs[Keys.LAST_WINNER_NAME] = progress.lastWinnerName
+      prefs[Keys.LAST_WINNER_COINS] = progress.lastWinnerCoins
+      prefs[Keys.LAST_WINNER_PRIZE] = progress.lastWinnerPrize
+      prefs[Keys.CURRENT_LEVEL] = progress.currentLevel
+      prefs[Keys.UNLOCKED_LEVEL] = progress.unlockedLevel
+      prefs[Keys.COMPLETED_LEVELS] = progress.completedLevels.map { it.toString() }.toSet()
+      prefs[Keys.SKIPPED_LEVELS] = progress.skippedLevels.map { it.toString() }.toSet()
+      prefs[Keys.SOUND_ON] = progress.soundOn
+      prefs[Keys.UNDOS] = progress.undos
+      prefs[Keys.HINTS] = progress.hints
+      prefs[Keys.EXTRA_GLASSES] = progress.extraGlasses
+      prefs[Keys.ACTIVE_SHAPE] = progress.activeShape.id
+      prefs[Keys.UNLOCKED_SHAPES] = progress.unlockedShapes
+      prefs[Keys.ACTIVE_THEME] = progress.activeTheme.id
+      prefs[Keys.UNLOCKED_THEMES] = progress.unlockedThemes
+      prefs[Keys.TUTORIAL_DONE] = progress.tutorialDone
+      prefs[Keys.BONUS_DAY_INDEX] = progress.bonusDayIndex
+      prefs[Keys.LAST_BONUS_DAY_STR] = progress.lastBonusClaimDayStr
+      prefs[Keys.LAST_CLAIMED_DAY_INDEX] = progress.lastClaimedDayIndex
+
+      val admin = progress.adminConfig
+      prefs[Keys.ADS_ENABLED] = admin.adsEnabled
+      prefs[Keys.BANNER_ENABLED] = admin.bannerEnabled
+      prefs[Keys.INTERSTITIAL_ENABLED] = admin.interstitialEnabled
+      prefs[Keys.REWARDED_ENABLED] = admin.rewardedEnabled
+      prefs[Keys.BANNER_ID] = admin.bannerAdUnitId
+      prefs[Keys.INTERSTITIAL_ID] = admin.interstitialAdUnitId
+      prefs[Keys.REWARDED_ID] = admin.rewardedAdUnitId
+      prefs[Keys.INTERSTITIAL_FREQ] = admin.interstitialFrequency
+      prefs[Keys.LEVEL_WIN_COINS] = admin.levelWinCoins
+      prefs[Keys.ADMIN_PIN] = admin.adminPin
+    }
+  }
+}

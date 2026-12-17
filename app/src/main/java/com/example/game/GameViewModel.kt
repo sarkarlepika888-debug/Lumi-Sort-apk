@@ -1,0 +1,947 @@
+package com.example.game
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import java.util.Calendar
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class GameViewModel(application: Application) : AndroidViewModel(application) {
+  private val repository = ProgressRepository(application.applicationContext)
+  private val networkMonitor = NetworkMonitor(application.applicationContext)
+  private val soundEffects = SoundEffects()
+
+  private val _uiState = MutableStateFlow(GameUiState(networkStatus = networkMonitor.status.value))
+  val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
+
+  private val historyStack = ArrayDeque<List<TubeState>>()
+  private var toastJob: Job? = null
+  private var pourJob: Job? = null
+
+  init {
+    viewModelScope.launch {
+      var initialProgress = repository.progressFlow.first()
+      var needsSave = false
+      if (initialProgress.playerName.isBlank()) {
+        initialProgress =
+          initialProgress.copy(
+            playerName = GameConstants.generateRandomPlayerName(),
+            playerAvatar = GameConstants.randomAvatar(),
+          )
+        needsSave = true
+      }
+      val settled = settleExpiredTournamentIfNeeded(initialProgress)
+      if (settled.second != null) {
+        initialProgress = settled.first
+        needsSave = true
+      }
+      if (needsSave) {
+        repository.saveProgress(initialProgress)
+      }
+      _uiState.update { it.copy(progress = initialProgress) }
+      settled.second?.let { showToast(it) }
+      startSplashSequence()
+    }
+    viewModelScope.launch {
+      networkMonitor.status.collect { netStatus ->
+        _uiState.update { it.copy(networkStatus = netStatus) }
+      }
+    }
+  }
+
+  private fun startSplashSequence() {
+    viewModelScope.launch {
+      val durationMs = 1500L
+      val tickMs = 30L
+      val steps = (durationMs / tickMs).toInt()
+      for (i in 1..steps) {
+        delay(tickMs)
+        _uiState.update { it.copy(splashProgress = i.toFloat() / steps.toFloat()) }
+      }
+      _uiState.update { it.copy(screen = ScreenRoute.HOME, splashProgress = 1f) }
+    }
+  }
+
+  private fun saveProgress(transform: (SavedProgress) -> SavedProgress) {
+    val updated = transform(_uiState.value.progress)
+    _uiState.update { it.copy(progress = updated) }
+    viewModelScope.launch { repository.saveProgress(updated) }
+  }
+
+  fun showToast(message: String) {
+    toastJob?.cancel()
+    _uiState.update { it.copy(toastMessage = message) }
+    toastJob =
+      viewModelScope.launch {
+        delay(1800)
+        _uiState.update { it.copy(toastMessage = null) }
+      }
+  }
+
+  fun refreshNetworkStatus(): NetworkStatus {
+    val status = networkMonitor.refresh()
+    _uiState.update { it.copy(networkStatus = status) }
+    return status
+  }
+
+  fun navigateTo(screen: ScreenRoute) {
+    pourJob?.cancel()
+    pourJob = null
+    _uiState.update {
+      it.copy(
+        screen = screen,
+        isPouring = false,
+        pourAnimation = null,
+        selectedTubeIdx = null,
+        showWinModal = false,
+        showCoinModal = false,
+        refillModalTool = null,
+        showBonusModal = false,
+        showBonusCongratsModal = false,
+        showAdminPinModal = false,
+        showSpecialOfferModal = false,
+        showLeaderboardModal = false,
+        showSettingsModal = false,
+        adPromptState = AdPromptState.NONE,
+        tutorialTargetIdx = null,
+      )
+    }
+  }
+
+  fun toggleSound() {
+    val next = !_uiState.value.progress.soundOn
+    saveProgress { it.copy(soundOn = next) }
+    if (next) soundEffects.playTap(true)
+  }
+
+  fun openGame(level: Int) {
+    pourJob?.cancel()
+    pourJob = null
+    val clamped = level.coerceIn(1, GameConstants.TOTAL_LEVELS)
+    historyStack.clear()
+    val generatedTubes = LevelGenerator.generateLevelTubes(clamped)
+    saveProgress { it.copy(currentLevel = clamped) }
+    _uiState.update {
+      it.copy(
+        screen = ScreenRoute.GAME,
+        tubes = generatedTubes,
+        selectedTubeIdx = null,
+        canUndo = false,
+        isPouring = false,
+        pourAnimation = null,
+        showWinModal = false,
+        doubleCoinsClaimedThisWin = false,
+      )
+    }
+    refreshTutorialGuide()
+  }
+
+  fun restartLevel() {
+    pourJob?.cancel()
+    pourJob = null
+    soundEffects.playTap(_uiState.value.progress.soundOn)
+    openGame(_uiState.value.progress.currentLevel)
+  }
+
+  fun onTubeTapped(idx: Int) {
+    val state = _uiState.value
+    if (state.isPouring || idx !in state.tubes.indices) return
+    val clickedTube = state.tubes[idx]
+
+    if (clickedTube.locked) {
+      _uiState.update { it.copy(selectedTubeIdx = null) }
+      requestReward(
+        type = RewardType.UNLOCK_GLASS,
+        param = idx.toString(),
+        title = "Unlock Extra Glass",
+        description = "Watch a rewarded ad to unlock this extra glass for Level ${state.progress.currentLevel}.",
+      )
+      return
+    }
+
+    val currentSelected = state.selectedTubeIdx
+    if (currentSelected == null) {
+      if (clickedTube.layers.isEmpty() || LevelGenerator.isTubeCompleted(clickedTube)) return
+      soundEffects.playTap(state.progress.soundOn)
+      _uiState.update { it.copy(selectedTubeIdx = idx) }
+      refreshTutorialGuide()
+    } else if (currentSelected == idx) {
+      soundEffects.playTap(state.progress.soundOn)
+      _uiState.update { it.copy(selectedTubeIdx = null) }
+      refreshTutorialGuide()
+    } else {
+      if (LevelGenerator.canPour(state.tubes[currentSelected], clickedTube)) {
+        executePour(currentSelected, idx)
+      } else {
+        val nextSelected =
+          if (clickedTube.layers.isNotEmpty() && !LevelGenerator.isTubeCompleted(clickedTube)) idx
+          else null
+        soundEffects.playTap(state.progress.soundOn)
+        _uiState.update { it.copy(selectedTubeIdx = nextSelected) }
+        refreshTutorialGuide()
+      }
+    }
+  }
+
+  private fun executePour(fromIdx: Int, toIdx: Int) {
+    val state = _uiState.value
+    if (fromIdx == toIdx || state.isPouring) return
+    val currentTubes = state.tubes.toMutableList()
+    val srcTube = currentTubes[fromIdx]
+    val dstTube = currentTubes[toIdx]
+    if (!LevelGenerator.canPour(srcTube, dstTube)) return
+
+    historyStack.addLast(currentTubes.map { it.copy(layers = it.layers.toList()) })
+
+    val movingColor = srcTube.layers.last()
+    var countToMove = 0
+    for (i in srcTube.layers.lastIndex downTo 0) {
+      if (srcTube.layers[i] == movingColor && dstTube.layers.size + countToMove < GameConstants.CAPACITY) {
+        countToMove++
+      } else {
+        break
+      }
+    }
+    val liquidColor =
+      GameConstants.LIQUID_COLORS[movingColor % GameConstants.LIQUID_COLORS.size]
+
+    _uiState.update {
+      it.copy(
+        selectedTubeIdx = null,
+        isPouring = true,
+        tutorialTargetIdx = null,
+        canUndo = historyStack.isNotEmpty(),
+        pourAnimation =
+          PourAnimationState(
+            fromIdx = fromIdx,
+            toIdx = toIdx,
+            liquidColor = liquidColor,
+            showStream = false,
+          ),
+      )
+    }
+
+    pourJob =
+      viewModelScope.launch {
+        delay(95)
+        _uiState.update { it.copy(pourAnimation = it.pourAnimation?.copy(showStream = true)) }
+
+        val workingTubes = currentTubes.toMutableList()
+        for (step in 0 until countToMove) {
+          val srcLayers = workingTubes[fromIdx].layers.toMutableList()
+          val dstLayers = workingTubes[toIdx].layers.toMutableList()
+          val dropped = srcLayers.removeAt(srcLayers.lastIndex)
+          dstLayers.add(dropped)
+          workingTubes[fromIdx] = workingTubes[fromIdx].copy(layers = srcLayers)
+          workingTubes[toIdx] = workingTubes[toIdx].copy(layers = dstLayers)
+
+          soundEffects.playWaterPour(_uiState.value.progress.soundOn, step)
+          _uiState.update { it.copy(tubes = workingTubes.toList()) }
+          delay(85)
+        }
+
+        _uiState.update { it.copy(pourAnimation = it.pourAnimation?.copy(showStream = false)) }
+        delay(80)
+
+        val completedDest = LevelGenerator.isTubeCompleted(workingTubes[toIdx])
+        if (completedDest) {
+          soundEffects.playTubeComplete(_uiState.value.progress.soundOn)
+        }
+
+        _uiState.update { it.copy(isPouring = false, pourAnimation = null) }
+
+        if (LevelGenerator.isBoardSolved(workingTubes)) {
+          onLevelCompleted()
+        } else {
+          refreshTutorialGuide()
+        }
+      }
+  }
+
+  private fun onLevelCompleted() {
+    val current = _uiState.value.progress
+    val lvl = current.currentLevel
+    val rewardCoins = current.adminConfig.levelWinCoins
+    val nextUnlocked =
+      if (lvl >= current.unlockedLevel && lvl < GameConstants.TOTAL_LEVELS) lvl + 1
+      else current.unlockedLevel
+
+    saveProgress {
+      val withCoins = awardEarnedCoins(it, rewardCoins)
+      withCoins.copy(
+        completedLevels = withCoins.completedLevels + lvl,
+        skippedLevels = withCoins.skippedLevels - lvl,
+        unlockedLevel = nextUnlocked,
+        tutorialDone = withCoins.tutorialDone || lvl == 1,
+      )
+    }
+
+    _uiState.update {
+      it.copy(
+        showWinModal = true,
+        doubleCoinsClaimedThisWin = false,
+        tutorialTargetIdx = null,
+      )
+    }
+  }
+
+  fun nextLevel() {
+    val currentLvl = _uiState.value.progress.currentLevel
+    _uiState.update { it.copy(showWinModal = false) }
+    if (currentLvl >= GameConstants.TOTAL_LEVELS) {
+      showToast("All 100 Levels Completed!")
+      navigateTo(ScreenRoute.LEVELS)
+    } else {
+      openGame(currentLvl + 1)
+    }
+  }
+
+  fun handleUndo() {
+    val state = _uiState.value
+    if (state.isPouring) return
+    if (historyStack.isEmpty()) {
+      showToast("No moves to undo")
+      return
+    }
+    if (state.progress.undos > 0) {
+      val previous = historyStack.removeLast()
+      soundEffects.playTap(state.progress.soundOn)
+      saveProgress { it.copy(undos = it.undos - 1) }
+      _uiState.update {
+        it.copy(
+          tubes = previous,
+          selectedTubeIdx = null,
+          canUndo = historyStack.isNotEmpty(),
+        )
+      }
+      refreshTutorialGuide()
+    } else {
+      _uiState.update { it.copy(refillModalTool = "undo") }
+    }
+  }
+
+  fun handleHint() {
+    val state = _uiState.value
+    if (state.isPouring) return
+    if (state.progress.hints > 0) {
+      val move = LevelGenerator.findBestMove(state.tubes)
+      if (move != null) {
+        saveProgress { it.copy(hints = it.hints - 1) }
+        executePour(move.first, move.second)
+      } else {
+        showToast("No valid move found — try +Glass or Restart")
+      }
+    } else {
+      _uiState.update { it.copy(refillModalTool = "hint") }
+    }
+  }
+
+  fun handleAddEmptyGlass() {
+    val state = _uiState.value
+    if (state.isPouring) return
+    if (state.tubes.size >= GameConstants.MAX_TUBES) {
+      showToast("Max glasses reached")
+      return
+    }
+    if (state.progress.extraGlasses > 0) {
+      saveProgress { it.copy(extraGlasses = it.extraGlasses - 1) }
+      soundEffects.playTubeComplete(state.progress.soundOn)
+      _uiState.update { it.copy(tubes = it.tubes + TubeState(emptyList(), locked = false)) }
+      refreshTutorialGuide()
+      showToast("Empty glass added!")
+    } else {
+      requestReward(
+        type = RewardType.ADD_EMPTY_GLASS,
+        title = "Add Empty Glass",
+        description = "Watch a rewarded ad to add an extra empty glass to this board.",
+      )
+    }
+  }
+
+  fun buyToolBundleWithCoins() {
+    val tool = _uiState.value.refillModalTool ?: return
+    val progress = _uiState.value.progress
+    if (progress.coins < GameConstants.TOOL_BUNDLE_PRICE) {
+      showToast("Need ${GameConstants.TOOL_BUNDLE_PRICE} Coins!")
+      return
+    }
+    saveProgress {
+      it.copy(
+        coins = it.coins - GameConstants.TOOL_BUNDLE_PRICE,
+        undos = if (tool == "undo") it.undos + 3 else it.undos,
+        hints = if (tool == "hint") it.hints + 3 else it.hints,
+      )
+    }
+    soundEffects.playTubeComplete(progress.soundOn)
+    _uiState.update { it.copy(refillModalTool = null) }
+    showToast("+3 Tools purchased!")
+  }
+
+  fun openCoinModal() {
+    _uiState.update { it.copy(showCoinModal = true) }
+  }
+
+  fun closeCoinModal() {
+    _uiState.update { it.copy(showCoinModal = false) }
+  }
+
+  fun closeRefillModal() {
+    _uiState.update { it.copy(refillModalTool = null) }
+  }
+
+  fun openDailyBonusModal() {
+    _uiState.update { it.copy(showBonusModal = true) }
+  }
+
+  fun closeDailyBonusModal() {
+    _uiState.update { it.copy(showBonusModal = false) }
+  }
+
+  fun closeBonusCongratsModal() {
+    _uiState.update { it.copy(showBonusCongratsModal = false) }
+  }
+
+  fun openSpecialOfferModal() {
+    _uiState.update { it.copy(showSpecialOfferModal = true) }
+  }
+
+  fun closeSpecialOfferModal() {
+    _uiState.update { it.copy(showSpecialOfferModal = false) }
+  }
+
+  fun openLeaderboardFromOffer(): Boolean {
+    val net = refreshNetworkStatus()
+    if (net == NetworkStatus.OFFLINE) {
+      _uiState.update {
+        it.copy(
+          showSpecialOfferModal = false,
+          adPromptState = AdPromptState.NO_INTERNET,
+          lastFailedReward = null,
+        )
+      }
+      return false
+    }
+    val settled = settleExpiredTournamentIfNeeded(_uiState.value.progress)
+    if (settled.second != null) {
+      saveProgress { settled.first }
+      settled.second?.let { showToast(it) }
+    }
+    _uiState.update {
+      it.copy(
+        showSpecialOfferModal = false,
+        showLeaderboardModal = true,
+      )
+    }
+    return true
+  }
+
+  fun closeLeaderboardModal() {
+    _uiState.update { it.copy(showLeaderboardModal = false) }
+  }
+
+  fun openSettingsModal() {
+    _uiState.update { it.copy(showSettingsModal = true) }
+  }
+
+  fun closeSettingsModal() {
+    _uiState.update { it.copy(showSettingsModal = false) }
+  }
+
+  fun updatePlayerProfile(
+    name: String,
+    avatar: PlayerAvatar,
+    banner: PlayerBanner = _uiState.value.progress.playerBanner,
+  ) {
+    val cleaned = name.trim().ifBlank { _uiState.value.progress.playerName }
+    saveProgress { it.copy(playerName = cleaned, playerAvatar = avatar, playerBanner = banner) }
+    soundEffects.playTap(_uiState.value.progress.soundOn)
+    _uiState.update { it.copy(showSettingsModal = false) }
+    showToast("Profile updated!")
+  }
+
+  fun isDailyBonusClaimedToday(): Boolean {
+    return _uiState.value.progress.lastBonusClaimDayStr == todayKey()
+  }
+
+  fun claimDailyBonus() {
+    val today = todayKey()
+    val current = _uiState.value.progress
+    if (current.lastBonusClaimDayStr == today) return
+
+    val dayIdx = current.bonusDayIndex % 7
+    val baseAmt = GameConstants.DAILY_REWARDS[dayIdx]
+
+    saveProgress {
+      val withCoins = awardEarnedCoins(it, baseAmt)
+      withCoins.copy(
+        lastBonusClaimDayStr = today,
+        lastClaimedDayIndex = dayIdx,
+        bonusDayIndex = (dayIdx + 1) % 7,
+      )
+    }
+    soundEffects.playTubeComplete(current.soundOn)
+    _uiState.update {
+      it.copy(
+        showBonusModal = false,
+        showBonusCongratsModal = true,
+        lastBonusBaseAmt = baseAmt,
+        bonusDoubleClaimed = false,
+      )
+    }
+  }
+
+  fun selectOrBuyGlass(design: GlassDesign) {
+    val progress = _uiState.value.progress
+    if (progress.activeShape == design) return
+    if (design.id in progress.unlockedShapes) {
+      saveProgress { it.copy(activeShape = design) }
+      soundEffects.playTap(progress.soundOn)
+      showToast("${design.displayName} equipped")
+    } else if (progress.coins >= design.price) {
+      saveProgress {
+        it.copy(
+          coins = it.coins - design.price,
+          unlockedShapes = it.unlockedShapes + design.id,
+          activeShape = design,
+        )
+      }
+      soundEffects.playTubeComplete(progress.soundOn)
+      showToast("${design.displayName} unlocked!")
+    } else {
+      showToast("Need ${design.price} Coins!")
+    }
+  }
+
+  fun selectOrBuyTheme(theme: BgTheme) {
+    val progress = _uiState.value.progress
+    if (progress.activeTheme == theme) return
+    if (theme.id in progress.unlockedThemes) {
+      saveProgress { it.copy(activeTheme = theme) }
+      soundEffects.playTap(progress.soundOn)
+      showToast("${theme.displayName} theme applied")
+    } else if (progress.coins >= theme.price) {
+      saveProgress {
+        it.copy(
+          coins = it.coins - theme.price,
+          unlockedThemes = it.unlockedThemes + theme.id,
+          activeTheme = theme,
+        )
+      }
+      soundEffects.playTubeComplete(progress.soundOn)
+      showToast("${theme.displayName} unlocked!")
+    } else {
+      showToast("Need ${theme.price} Coins!")
+    }
+  }
+
+  fun requestReward(
+    type: RewardType,
+    param: String? = null,
+    title: String? = null,
+    description: String? = null,
+  ) {
+    val winCoins = _uiState.value.progress.adminConfig.levelWinCoins
+    val (defaultTitle, defaultDesc) =
+      when (type) {
+        RewardType.FREE_25_COINS -> "Free Coins Bonus" to "Watch an ad to collect +25 Coins."
+        RewardType.WATCH_AD_100_COINS -> "Watch Ad +100 Coins" to "Watch an ad to collect +100 Coins."
+        RewardType.DOUBLE_COINS -> "2x Level Reward" to "Watch an ad to double your win reward (+$winCoins extra coins)!"
+        RewardType.UNLOCK_GLASS -> "Unlock Extra Glass" to "Watch an ad to unlock this sealed glass on the board."
+        RewardType.ADD_EMPTY_GLASS -> "Add Empty Glass" to "Watch an ad to add a free empty glass."
+        RewardType.REFILL_ONE_TOOL -> "Free Tool Refill" to "Watch an ad to get +1 ${param?.uppercase() ?: "TOOL"}."
+        RewardType.DAILY_BONUS_2X -> "2x Daily Bonus" to "Watch an ad to double today's daily reward!"
+        RewardType.SKIP_LEVEL -> "Skip Level" to "Watch an ad to unlock and skip to the next level."
+      }
+    val reward =
+      PendingReward(
+        type = type,
+        param = param,
+        title = title ?: defaultTitle,
+        description = description ?: defaultDesc,
+      )
+
+    val admin = _uiState.value.progress.adminConfig
+    if (!admin.adsEnabled || !admin.rewardedEnabled) {
+      _uiState.update { it.copy(pendingReward = reward) }
+      completePendingReward()
+      return
+    }
+
+    val net = refreshNetworkStatus()
+    if (net == NetworkStatus.OFFLINE) {
+      _uiState.update {
+        it.copy(
+          adPromptState = AdPromptState.NO_INTERNET,
+          lastFailedReward = reward,
+        )
+      }
+      return
+    }
+
+    _uiState.update {
+      it.copy(
+        pendingReward = reward,
+        lastFailedReward = reward,
+        adPromptState = AdPromptState.NONE,
+      )
+    }
+  }
+
+  fun markAdLoading() {
+    _uiState.update { it.copy(adPromptState = AdPromptState.AD_LOADING) }
+  }
+
+  fun hideAdLoading() {
+    _uiState.update {
+      if (it.adPromptState == AdPromptState.AD_LOADING) it.copy(adPromptState = AdPromptState.NONE)
+      else it
+    }
+  }
+
+  fun markSlowInternetRetry() {
+    _uiState.update {
+      it.copy(
+        pendingReward = null,
+        adPromptState = AdPromptState.SLOW_INTERNET_RETRY,
+      )
+    }
+  }
+
+  fun markNoInternetPrompt() {
+    _uiState.update {
+      it.copy(
+        pendingReward = null,
+        adPromptState = AdPromptState.NO_INTERNET,
+      )
+    }
+  }
+
+  fun dismissAdPrompt() {
+    _uiState.update {
+      it.copy(
+        adPromptState = AdPromptState.NONE,
+        pendingReward = null,
+        lastFailedReward = null,
+      )
+    }
+  }
+
+  fun retryFailedReward() {
+    val reward = _uiState.value.lastFailedReward
+    _uiState.update { it.copy(adPromptState = AdPromptState.NONE) }
+    if (reward != null) {
+      requestReward(reward.type, reward.param, reward.title, reward.description)
+    } else {
+      // Retry opening leaderboard if that's what failed offline
+      openLeaderboardFromOffer()
+    }
+  }
+
+  fun cancelPendingReward() {
+    _uiState.update { it.copy(pendingReward = null, adPromptState = AdPromptState.NONE) }
+  }
+
+  fun completePendingReward() {
+    val reward = _uiState.value.pendingReward ?: return
+    _uiState.update {
+      it.copy(
+        pendingReward = null,
+        lastFailedReward = null,
+        adPromptState = AdPromptState.NONE,
+      )
+    }
+    val state = _uiState.value
+    val winCoins = state.progress.adminConfig.levelWinCoins
+
+    when (reward.type) {
+      RewardType.FREE_25_COINS -> {
+        saveProgress { awardEarnedCoins(it, 25) }
+        soundEffects.playTubeComplete(state.progress.soundOn)
+        showToast("+25 Coins added!")
+      }
+      RewardType.WATCH_AD_100_COINS -> {
+        saveProgress { awardEarnedCoins(it, 100) }
+        soundEffects.playTubeComplete(state.progress.soundOn)
+        showToast("+100 Coins added!")
+      }
+      RewardType.DOUBLE_COINS -> {
+        if (!state.doubleCoinsClaimedThisWin) {
+          saveProgress { awardEarnedCoins(it, winCoins) }
+          soundEffects.playTubeComplete(state.progress.soundOn)
+          _uiState.update { it.copy(doubleCoinsClaimedThisWin = true) }
+          showToast("2x Coins claimed (+${winCoins * 2} total)!")
+        }
+      }
+      RewardType.UNLOCK_GLASS -> {
+        val idx = reward.param?.toIntOrNull()
+        if (idx != null && idx in state.tubes.indices) {
+          val updated =
+            state.tubes.mapIndexed { i, t -> if (i == idx) t.copy(locked = false) else t }
+          soundEffects.playTubeComplete(state.progress.soundOn)
+          _uiState.update { it.copy(tubes = updated) }
+          showToast("Glass unlocked!")
+        }
+      }
+      RewardType.ADD_EMPTY_GLASS -> {
+        if (state.tubes.size < GameConstants.MAX_TUBES) {
+          soundEffects.playTubeComplete(state.progress.soundOn)
+          _uiState.update { it.copy(tubes = it.tubes + TubeState(emptyList(), locked = false)) }
+          refreshTutorialGuide()
+          showToast("Empty glass added!")
+        } else {
+          showToast("Maximum glasses reached!")
+        }
+      }
+      RewardType.REFILL_ONE_TOOL -> {
+        saveProgress {
+          it.copy(
+            undos = if (reward.param == "undo") it.undos + 1 else it.undos,
+            hints = if (reward.param == "hint") it.hints + 1 else it.hints,
+          )
+        }
+        soundEffects.playTubeComplete(state.progress.soundOn)
+        _uiState.update { it.copy(refillModalTool = null) }
+        showToast("+1 Tool added!")
+      }
+      RewardType.DAILY_BONUS_2X -> {
+        if (!state.bonusDoubleClaimed) {
+          val extra = state.lastBonusBaseAmt
+          saveProgress { awardEarnedCoins(it, extra) }
+          soundEffects.playTubeComplete(state.progress.soundOn)
+          _uiState.update { it.copy(bonusDoubleClaimed = true) }
+          showToast("2x Bonus (+${extra * 2} coins total)!")
+        }
+      }
+      RewardType.SKIP_LEVEL -> {
+        val skippedLvl = state.progress.currentLevel
+        val nextUnlocked =
+          if (skippedLvl >= state.progress.unlockedLevel && skippedLvl < GameConstants.TOTAL_LEVELS)
+            skippedLvl + 1
+          else state.progress.unlockedLevel
+        val nextLvl = (skippedLvl + 1).coerceAtMost(GameConstants.TOTAL_LEVELS)
+
+        saveProgress {
+          it.copy(
+            skippedLevels =
+              if (skippedLvl !in it.completedLevels) it.skippedLevels + skippedLvl
+              else it.skippedLevels,
+            unlockedLevel = nextUnlocked,
+          )
+        }
+        showToast("Skipped to Level $nextLvl")
+        openGame(nextLvl)
+      }
+    }
+  }
+
+  // ---------------- Admin Panel Actions ----------------
+
+  fun openAdminPinModal() {
+    _uiState.update { it.copy(showAdminPinModal = true) }
+  }
+
+  fun closeAdminPinModal() {
+    _uiState.update { it.copy(showAdminPinModal = false) }
+  }
+
+  fun verifyAdminPinAndOpen(enteredPin: String): Boolean {
+    val correctPin = _uiState.value.progress.adminConfig.adminPin
+    return if (enteredPin.trim() == correctPin) {
+      _uiState.update { it.copy(showAdminPinModal = false, screen = ScreenRoute.ADMIN) }
+      true
+    } else {
+      showToast("Incorrect Admin PIN")
+      false
+    }
+  }
+
+  fun adminAddCoins(delta: Int) {
+    saveProgress { it.copy(coins = (it.coins + delta).coerceAtLeast(0)) }
+    showToast("Coins updated")
+  }
+
+  fun adminSetCoins(amount: Int) {
+    saveProgress { it.copy(coins = amount.coerceAtLeast(0)) }
+    showToast("Coins set to $amount")
+  }
+
+  fun adminSetTools(undos: Int, hints: Int, extraGlasses: Int) {
+    saveProgress {
+      it.copy(
+        undos = undos.coerceAtLeast(0),
+        hints = hints.coerceAtLeast(0),
+        extraGlasses = extraGlasses.coerceAtLeast(0),
+      )
+    }
+    showToast("Tool inventory updated")
+  }
+
+  fun adminUnlockAllLevels() {
+    saveProgress { it.copy(unlockedLevel = GameConstants.TOTAL_LEVELS) }
+    showToast("All 100 levels unlocked!")
+  }
+
+  fun adminJumpToLevel(level: Int) {
+    val target = level.coerceIn(1, GameConstants.TOTAL_LEVELS)
+    saveProgress {
+      it.copy(
+        currentLevel = target,
+        unlockedLevel = maxOf(it.unlockedLevel, target),
+      )
+    }
+    openGame(target)
+  }
+
+  fun adminUnlockAllStoreItems() {
+    saveProgress {
+      it.copy(
+        unlockedShapes = GlassDesign.entries.map { g -> g.id }.toSet(),
+        unlockedThemes = BgTheme.entries.map { t -> t.id }.toSet(),
+      )
+    }
+    showToast("All glass designs & themes unlocked!")
+  }
+
+  fun adminResetDailyBonus() {
+    saveProgress { it.copy(lastBonusClaimDayStr = "", lastClaimedDayIndex = -1) }
+    showToast("Daily bonus reset — ready to claim!")
+  }
+
+  fun adminResetTutorial() {
+    saveProgress { it.copy(tutorialDone = false) }
+    showToast("Level 1 tutorial reset!")
+  }
+
+  fun adminUpdateConfig(transform: (AdminConfig) -> AdminConfig) {
+    saveProgress { it.copy(adminConfig = transform(it.adminConfig)) }
+    showToast("Admin settings saved")
+  }
+
+  fun adminResetAdUnitIds() {
+    saveProgress {
+      it.copy(
+        adminConfig =
+          it.adminConfig.copy(
+            bannerAdUnitId = GameConstants.DEFAULT_BANNER_ID,
+            interstitialAdUnitId = GameConstants.DEFAULT_INTERSTITIAL_ID,
+            rewardedAdUnitId = GameConstants.DEFAULT_REWARDED_ID,
+          )
+      )
+    }
+    showToast("Reset to Google Test Ad Unit IDs")
+  }
+
+  fun adminResetAllProgress() {
+    val keepAdmin = _uiState.value.progress.adminConfig
+    saveProgress {
+      SavedProgress(
+        playerName = GameConstants.generateRandomPlayerName(),
+        playerAvatar = GameConstants.randomAvatar(),
+        adminConfig = keepAdmin,
+      )
+    }
+    showToast("Player progress reset to defaults")
+  }
+
+  private fun refreshTutorialGuide() {
+    val state = _uiState.value
+    // Always show the interactive finger tutorial whenever on Level 1; hide on Level 2+
+    if (state.progress.currentLevel != 1 || state.isPouring) {
+      _uiState.update { it.copy(tutorialTargetIdx = null) }
+      return
+    }
+    val bestMove = LevelGenerator.findBestMove(state.tubes)
+    if (bestMove == null) {
+      _uiState.update { it.copy(tutorialTargetIdx = null) }
+      return
+    }
+    val selected = state.selectedTubeIdx
+    val targetIdx =
+      if (selected != null) {
+        val srcTube = state.tubes[selected]
+        val isMonochrome = srcTube.layers.all { it == srcTube.layers.firstOrNull() }
+        val nonEmptyMatch =
+          state.tubes.indices.firstOrNull { j ->
+            j != selected &&
+              state.tubes[j].layers.isNotEmpty() &&
+              LevelGenerator.canPour(srcTube, state.tubes[j])
+          }
+        val emptyMatch =
+          if (!isMonochrome) {
+            state.tubes.indices.firstOrNull { j ->
+              j != selected &&
+                state.tubes[j].layers.isEmpty() &&
+                LevelGenerator.canPour(srcTube, state.tubes[j])
+            }
+          } else null
+        nonEmptyMatch ?: emptyMatch ?: bestMove.first
+      } else {
+        bestMove.first
+      }
+    _uiState.update { it.copy(tutorialTargetIdx = targetIdx) }
+  }
+
+  private fun todayKey(): String {
+    val cal = Calendar.getInstance()
+    return "${cal.get(Calendar.YEAR)}-${cal.get(Calendar.MONTH) + 1}-${cal.get(Calendar.DAY_OF_MONTH)}"
+  }
+
+  private fun isTournamentLiveNow(): Boolean {
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    return hour in 6..23
+  }
+
+  private fun awardEarnedCoins(progress: SavedProgress, amount: Int): SavedProgress {
+    val activeDay = todayKey()
+    val settled = settleExpiredTournamentIfNeeded(progress).first
+    val updatedDaily =
+      if (isTournamentLiveNow()) {
+        val base = if (settled.dailyTournamentDayKey == activeDay) settled.dailyCoinsEarned else 0
+        base + amount
+      } else {
+        settled.dailyCoinsEarned
+      }
+    val dayKey = if (isTournamentLiveNow()) activeDay else settled.dailyTournamentDayKey
+    return settled.copy(
+      coins = settled.coins + amount,
+      dailyTournamentDayKey = dayKey,
+      dailyCoinsEarned = updatedDaily,
+    )
+  }
+
+  private fun settleExpiredTournamentIfNeeded(progress: SavedProgress): Pair<SavedProgress, String?> {
+    val today = todayKey()
+    val prevDay = progress.dailyTournamentDayKey
+    if (prevDay.isBlank() || (prevDay == today && isTournamentLiveNow())) {
+      return progress to null
+    }
+    if (progress.dailyCoinsEarned > 0 && progress.lastClaimedTournamentDayKey != prevDay) {
+      val prize = GameConstants.prizeForRank(1)
+      val winnerName = progress.playerName.ifBlank { "Player" }
+      val updated =
+        progress.copy(
+          coins = progress.coins + prize,
+          dailyTournamentDayKey = if (isTournamentLiveNow()) today else "",
+          dailyCoinsEarned = 0,
+          lastClaimedTournamentDayKey = prevDay,
+          lastWinnerName = winnerName,
+          lastWinnerCoins = progress.dailyCoinsEarned,
+          lastWinnerPrize = prize,
+        )
+      return updated to "Tournament Prize Claimed: +$prize Coins!"
+    }
+    val reset =
+      progress.copy(
+        dailyTournamentDayKey = if (isTournamentLiveNow()) today else "",
+        dailyCoinsEarned = 0,
+      )
+    return reset to null
+  }
+}
