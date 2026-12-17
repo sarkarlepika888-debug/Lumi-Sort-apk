@@ -58,6 +58,11 @@ fun StoreScreen(
 ) {
   BackHandler(onBack = onBack)
 
+  val discountPercent = progress.adminConfig.storeDiscountPercent.coerceIn(0, 90)
+  fun discountedPrice(basePrice: Int): Int =
+    if (basePrice <= 0 || discountPercent <= 0) basePrice
+    else ((basePrice * (100 - discountPercent)) / 100.0).toInt().coerceAtLeast(1)
+
   Column(
     horizontalAlignment = Alignment.CenterHorizontally,
     modifier = Modifier.fillMaxSize().safeDrawingPadding(),
@@ -83,6 +88,18 @@ fun StoreScreen(
           fontWeight = FontWeight.ExtraBold,
           color = Color.White,
         )
+        if (discountPercent > 0) {
+          Text(
+            text = "$discountPercent% OFF",
+            color = Color(0xFF052E16),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Black,
+            modifier =
+              Modifier.clip(RoundedCornerShape(999.dp))
+                .background(GoldAccent)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+          )
+        }
       }
       CoinPill(coins = progress.coins, onClick = onOpenCoins)
     }
@@ -112,7 +129,7 @@ fun StoreScreen(
                   title = design.displayName,
                   active = active,
                   owned = owned,
-                  price = design.price,
+                  price = discountedPrice(design.price),
                   testTag = "store_glass_${design.id}",
                   onClick = { onSelectOrBuyGlass(design) },
                   modifier = Modifier.weight(1f),
@@ -159,7 +176,7 @@ fun StoreScreen(
                   title = theme.displayName,
                   active = active,
                   owned = owned,
-                  price = theme.price,
+                  price = discountedPrice(theme.price),
                   testTag = "store_theme_${theme.id}",
                   onClick = { onSelectOrBuyTheme(theme) },
                   modifier = Modifier.weight(1f),

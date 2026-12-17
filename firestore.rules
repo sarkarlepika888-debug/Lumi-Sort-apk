@@ -1,0 +1,262 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- HARDENED GLOBAL HELPERS ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Verified owner email check (prevents email spoofing when email_verified is false)
+    function isOwnerEmail() {
+      return isSignedIn() &&
+             request.auth.token.email == 'sarkarlepika888@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    // Admin access: verified primary owner email OR explicitly trusted admins/{uid} doc
+    function isAdmin() {
+      return isOwnerEmail() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // --- VALIDATION HELPERS ---
+
+    function isValidAppConfig(data) {
+      return data.adsEnabled is bool &&
+             data.bannerEnabled is bool &&
+             data.interstitialEnabled is bool &&
+             data.rewardedEnabled is bool &&
+             data.bannerAdUnitId is string && data.bannerAdUnitId.size() <= 120 &&
+             data.interstitialAdUnitId is string && data.interstitialAdUnitId.size() <= 120 &&
+             data.rewardedAdUnitId is string && data.rewardedAdUnitId.size() <= 120 &&
+             data.interstitialFrequency is int && data.interstitialFrequency >= 1 && data.interstitialFrequency <= 20 &&
+             data.levelWinCoins is int && data.levelWinCoins >= 1 && data.levelWinCoins <= 5000 &&
+             data.specialOfferCoins is int && data.specialOfferCoins >= 1 && data.specialOfferCoins <= 5000 &&
+             data.freeCoinsBonus is int && data.freeCoinsBonus >= 1 && data.freeCoinsBonus <= 2000 &&
+             data.tournamentPrizePool is int && data.tournamentPrizePool >= 100 && data.tournamentPrizePool <= 1000000 &&
+             data.storeDiscountPercent is int && data.storeDiscountPercent >= 0 && data.storeDiscountPercent <= 90 &&
+             data.dailyBonusMultiplier is int && data.dailyBonusMultiplier >= 1 && data.dailyBonusMultiplier <= 10 &&
+             data.dailyBonusEnabled is bool &&
+             data.storeEnabled is bool &&
+             data.leaderboardEnabled is bool &&
+             data.specialOfferEnabled is bool &&
+             data.hintsEnabled is bool &&
+             data.extraGlassEnabled is bool &&
+             data.skipLevelEnabled is bool &&
+             data.maintenanceMode is bool &&
+             data.maintenanceMessage is string && data.maintenanceMessage.size() <= 240 &&
+             data.announcementEnabled is bool &&
+             data.announcementText is string && data.announcementText.size() <= 200 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminSecurity(data) {
+      return data.passwordHash is string && data.passwordHash.size() == 64 &&
+             data.passwordHash.matches('^[a-fA-F0-9]{64}$') &&
+             (!('hint' in data) || (data.hint is string && data.hint.size() <= 60)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminRole(data, uid) {
+      return data.userId is string && data.userId == uid &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 64 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidPlayerAnalytics(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 8 &&
+             data.countryName is string && data.countryName.size() >= 1 && data.countryName.size() <= 80 &&
+             data.timeZoneRegion is string && data.timeZoneRegion.size() >= 1 && data.timeZoneRegion.size() <= 64 &&
+             data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 24 &&
+             data.unlockedLevel is int && data.unlockedLevel >= 1 && data.unlockedLevel <= 100 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.activeDayKey is string && data.activeDayKey.size() >= 8 && data.activeDayKey.size() <= 20 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.lastSeenAt is timestamp && data.lastSeenAt <= request.time;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 32 &&
+             data.avatarId is string && data.avatarId in ['panda', 'cat', 'rabbit', 'bear', 'fox'] &&
+             data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 100 &&
+             data.dailyCoinsEarned is int && data.dailyCoinsEarned >= 0 && data.dailyCoinsEarned <= 1000000 &&
+             data.dayKey is string && data.dayKey.size() >= 8 && data.dayKey.size() <= 20 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- COLLECTION RULES ---
+
+    // 1. Global Remote App Config ('global')
+    match /app_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       configId == 'global' &&
+                       incoming().keys().hasAll([
+                         'adsEnabled', 'bannerEnabled', 'interstitialEnabled', 'rewardedEnabled',
+                         'bannerAdUnitId', 'interstitialAdUnitId', 'rewardedAdUnitId',
+                         'interstitialFrequency', 'levelWinCoins', 'specialOfferCoins',
+                         'freeCoinsBonus', 'tournamentPrizePool', 'storeDiscountPercent',
+                         'dailyBonusMultiplier', 'dailyBonusEnabled', 'storeEnabled',
+                         'leaderboardEnabled', 'specialOfferEnabled', 'hintsEnabled',
+                         'extraGlassEnabled', 'skipLevelEnabled', 'maintenanceMode',
+                         'maintenanceMessage', 'announcementEnabled', 'announcementText', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'adsEnabled', 'bannerEnabled', 'interstitialEnabled', 'rewardedEnabled',
+                         'bannerAdUnitId', 'interstitialAdUnitId', 'rewardedAdUnitId',
+                         'interstitialFrequency', 'levelWinCoins', 'specialOfferCoins',
+                         'freeCoinsBonus', 'tournamentPrizePool', 'storeDiscountPercent',
+                         'dailyBonusMultiplier', 'dailyBonusEnabled', 'storeEnabled',
+                         'leaderboardEnabled', 'specialOfferEnabled', 'hintsEnabled',
+                         'extraGlassEnabled', 'skipLevelEnabled', 'maintenanceMode',
+                         'maintenanceMessage', 'announcementEnabled', 'announcementText', 'updatedAt'
+                       ]) &&
+                       isValidAppConfig(incoming());
+
+      allow update: if isAdmin() &&
+                       configId == 'global' &&
+                       isValidAppConfig(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'adsEnabled', 'bannerEnabled', 'interstitialEnabled', 'rewardedEnabled',
+                         'bannerAdUnitId', 'interstitialAdUnitId', 'rewardedAdUnitId',
+                         'interstitialFrequency', 'levelWinCoins', 'specialOfferCoins',
+                         'freeCoinsBonus', 'tournamentPrizePool', 'storeDiscountPercent',
+                         'dailyBonusMultiplier', 'dailyBonusEnabled', 'storeEnabled',
+                         'leaderboardEnabled', 'specialOfferEnabled', 'hintsEnabled',
+                         'extraGlassEnabled', 'skipLevelEnabled', 'maintenanceMode',
+                         'maintenanceMessage', 'announcementEnabled', 'announcementText', 'updatedAt'
+                       ]);
+
+      allow delete: if false;
+    }
+
+    // 2. Owner-Only Secret Admin Password Hash ('security')
+    match /admin_private/{docId} {
+      allow get: if isAdmin() && docId == 'security';
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       docId == 'security' &&
+                       incoming().keys().hasAll(['passwordHash', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['passwordHash', 'hint', 'updatedAt']) &&
+                       isValidAdminSecurity(incoming());
+
+      allow update: if isAdmin() &&
+                       docId == 'security' &&
+                       isValidAdminSecurity(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['passwordHash', 'hint', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // 3. Trusted Extra Admin Roles
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isOwnerEmail() &&
+                       isValidId(uid) &&
+                       incoming().keys().hasAll(['userId', 'label', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'label', 'createdAt']) &&
+                       isValidAdminRole(incoming(), uid);
+
+      allow update: if isOwnerEmail() &&
+                       isValidId(uid) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidAdminRole(incoming(), uid) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['label']);
+
+      allow delete: if isOwnerEmail() && isValidId(uid);
+    }
+
+    // 4. Player Analytics & Download Geography (Isolated to self + Admin dashboard)
+    match /players/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == uid &&
+                       isValidId(uid) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'countryCode', 'countryName', 'timeZoneRegion',
+                         'appVersion', 'unlockedLevel', 'coins', 'activeDayKey',
+                         'createdAt', 'lastSeenAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'countryCode', 'countryName', 'timeZoneRegion',
+                         'appVersion', 'unlockedLevel', 'coins', 'activeDayKey',
+                         'createdAt', 'lastSeenAt'
+                       ]) &&
+                       isValidPlayerAnalytics(incoming());
+
+      allow update: if isSignedIn() &&
+                       request.auth.uid == uid &&
+                       isValidId(uid) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidPlayerAnalytics(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'countryCode', 'countryName', 'timeZoneRegion', 'appVersion',
+                         'unlockedLevel', 'coins', 'activeDayKey', 'lastSeenAt'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // 5. Public Daily Tournament Leaderboard (No PII; scoped to signed-in users & today's active dayKey filter)
+    match /leaderboard_entries/{uid} {
+      allow get: if isSignedIn() && isValidId(uid);
+      allow list: if isSignedIn() && resource.data.dayKey is string;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == uid &&
+                       isValidId(uid) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'playerName', 'avatarId', 'currentLevel',
+                         'dailyCoinsEarned', 'dayKey', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'playerName', 'avatarId', 'currentLevel',
+                         'dailyCoinsEarned', 'dayKey', 'updatedAt'
+                       ]) &&
+                       isValidLeaderboardEntry(incoming());
+
+      allow update: if isSignedIn() &&
+                       request.auth.uid == uid &&
+                       isValidId(uid) &&
+                       incoming().userId == existing().userId &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'playerName', 'avatarId', 'currentLevel',
+                         'dailyCoinsEarned', 'dayKey', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+    }
+  }
+}

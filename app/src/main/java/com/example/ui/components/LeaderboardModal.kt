@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -25,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.PersonOutline
@@ -56,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.game.CloudLeaderboardPlayer
 import com.example.game.GameConstants
 import com.example.game.PlayerAvatar
 import java.text.NumberFormat
@@ -121,6 +124,10 @@ fun LeaderboardModal(
   playerLevel: Int,
   dailyCoinsEarned: Int,
   totalCoins: Int,
+  tournamentPrizePool: Int = GameConstants.TOURNAMENT_PRIZE_POOL,
+  cloudPlayers: List<CloudLeaderboardPlayer> = emptyList(),
+  isSignedIn: Boolean = false,
+  onGoogleSignIn: () -> Unit = {},
   lastWinnerName: String,
   lastWinnerCoins: Int,
   lastWinnerPrize: Int,
@@ -137,23 +144,37 @@ fun LeaderboardModal(
     }
   }
 
-  // Real users only — zero bots or synthetic player names
-  val realActivePlayers = remember(playerName, playerAvatar, playerLevel, dailyCoinsEarned) {
-    if (dailyCoinsEarned > 0) {
-      listOf(
-        LeaderboardSlot.ActivePlayer(
-          playerRank = 1,
-          name = playerName,
-          avatar = playerAvatar,
-          level = playerLevel,
-          dailyCoins = dailyCoinsEarned,
-          isCurrentUser = true,
+  // Real users only — synced from Cloud Firestore when signed in, plus current local player if active
+  val realActivePlayers =
+    remember(cloudPlayers, playerName, playerAvatar, playerLevel, dailyCoinsEarned) {
+      val merged = cloudPlayers.toMutableList()
+      if (dailyCoinsEarned > 0 && merged.none { it.isCurrentUser }) {
+        merged.add(
+          CloudLeaderboardPlayer(
+            userId = "local_self",
+            playerName = playerName,
+            avatar = playerAvatar,
+            currentLevel = playerLevel,
+            dailyCoinsEarned = dailyCoinsEarned,
+            isCurrentUser = true,
+          )
         )
-      )
-    } else {
-      emptyList()
+      }
+      merged
+        .filter { it.dailyCoinsEarned > 0 }
+        .sortedByDescending { it.dailyCoinsEarned }
+        .take(GameConstants.LEADERBOARD_MAX_PLAYERS)
+        .mapIndexed { idx, p ->
+          LeaderboardSlot.ActivePlayer(
+            playerRank = idx + 1,
+            name = p.playerName,
+            avatar = p.avatar,
+            level = p.currentLevel,
+            dailyCoins = p.dailyCoinsEarned,
+            isCurrentUser = p.isCurrentUser,
+          )
+        }
     }
-  }
 
   val allFiftySlots = remember(realActivePlayers) {
     (1..GameConstants.LEADERBOARD_MAX_PLAYERS).map { rank ->
@@ -357,13 +378,54 @@ fun LeaderboardModal(
               ) {
                 StylishCoinIcon(size = 24.dp)
                 Text(
-                  text = formatCoins(GameConstants.TOURNAMENT_PRIZE_POOL),
+                  text = formatCoins(tournamentPrizePool),
                   color = Color(0xFF0F172A),
                   fontSize = 21.sp,
                   fontWeight = FontWeight.Black,
                 )
               }
             }
+          }
+        }
+
+        if (!isSignedIn) {
+          Spacer(modifier = Modifier.height(8.dp))
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier =
+              Modifier.testTag("leaderboard_google_signin_button")
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFF4F46E5))
+                .clickable(onClick = onGoogleSignIn)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              modifier = Modifier.weight(1f),
+            ) {
+              Icon(
+                imageVector = Icons.Filled.CloudDone,
+                contentDescription = "Google Sign-In",
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
+              )
+              Text(
+                text = "Sign in with Google to join Live Leaderboard",
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+              )
+            }
+            Text(
+              text = "Sign In",
+              color = Color(0xFFFEF08A),
+              fontSize = 12.sp,
+              fontWeight = FontWeight.Black,
+            )
           }
         }
 

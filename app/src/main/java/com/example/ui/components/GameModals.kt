@@ -19,13 +19,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -34,9 +33,8 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,8 +54,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -105,7 +101,8 @@ fun ModalContainer(
             contentAlignment = Alignment.Center,
             modifier =
               Modifier.align(Alignment.TopEnd)
-                .size(34.dp)
+                .minimumInteractiveComponentSize()
+                .size(38.dp)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.09f))
                 .border(1.dp, PanelBorder, CircleShape)
@@ -437,6 +434,8 @@ fun WinModal(
 fun SpecialOfferModal(
   currentLevel: Int,
   coins: Int,
+  specialOfferCoins: Int = 100,
+  leaderboardEnabled: Boolean = true,
   onDismiss: () -> Unit,
   onOpenLeaderboard: () -> Unit,
   onWatchAd100: () -> Unit,
@@ -455,7 +454,12 @@ fun SpecialOfferModal(
       fontWeight = FontWeight.Black,
     )
     Text(
-      text = "Check your ranking on the Leaderboard or watch an ad for +100 bonus coins!",
+      text =
+        if (leaderboardEnabled) {
+          "Check your ranking on the Leaderboard or watch an ad for +$specialOfferCoins bonus coins!"
+        } else {
+          "Watch a short ad to collect +$specialOfferCoins bonus coins!"
+        },
       color = TextMuted,
       style = MaterialTheme.typography.bodyMedium,
       textAlign = TextAlign.Center,
@@ -483,34 +487,36 @@ fun SpecialOfferModal(
       }
     }
 
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-      verticalAlignment = Alignment.CenterVertically,
-      modifier =
-        Modifier.testTag("special_offer_leaderboard_button")
-          .fillMaxWidth()
-          .heightIn(min = 50.dp)
-          .clip(RoundedCornerShape(16.dp))
-          .background(Brush.horizontalGradient(listOf(Color(0xFF0284C7), Color(0xFF4F46E5))))
-          .clickable(onClick = onOpenLeaderboard)
-          .padding(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-      Icon(
-        imageVector = Icons.Filled.EmojiEvents,
-        contentDescription = "Leaderboard",
-        tint = GoldAccent,
-        modifier = Modifier.size(22.dp),
-      )
-      Text(
-        text = "Leaderboard",
-        color = Color.White,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.ExtraBold,
-      )
+    if (leaderboardEnabled) {
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+          Modifier.testTag("special_offer_leaderboard_button")
+            .fillMaxWidth()
+            .heightIn(min = 50.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFF0284C7), Color(0xFF4F46E5))))
+            .clickable(onClick = onOpenLeaderboard)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+      ) {
+        Icon(
+          imageVector = Icons.Filled.EmojiEvents,
+          contentDescription = "Leaderboard",
+          tint = GoldAccent,
+          modifier = Modifier.size(22.dp),
+        )
+        Text(
+          text = "Leaderboard",
+          color = Color.White,
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.ExtraBold,
+        )
+      }
     }
 
     ModalGoldButton(
-      text = "Watch Ad (+100 Coins)",
+      text = "Watch Ad (+$specialOfferCoins Coins)",
       testTag = "special_offer_100_coins_button",
       onClick = onWatchAd100,
     )
@@ -520,6 +526,7 @@ fun SpecialOfferModal(
 @Composable
 fun CoinModal(
   coins: Int,
+  freeCoinsBonus: Int = 25,
   onDismiss: () -> Unit,
   onWatchBonus: () -> Unit,
 ) {
@@ -531,7 +538,7 @@ fun CoinModal(
       fontWeight = FontWeight.ExtraBold,
     )
     Text(
-      text = "Watch a short ad to receive +25 Coins.",
+      text = "Watch a short ad to receive +$freeCoinsBonus Coins.",
       color = TextMuted,
       style = MaterialTheme.typography.bodyMedium,
       textAlign = TextAlign.Center,
@@ -549,7 +556,7 @@ fun CoinModal(
       )
     }
     ModalGoldButton(
-      text = "Watch Ad (+25 Coins)",
+      text = "Watch Ad (+$freeCoinsBonus Coins)",
       testTag = "coin_modal_claim_button",
       onClick = onWatchBonus,
     )
@@ -595,13 +602,15 @@ fun DailyBonusModal(
   bonusDayIndex: Int,
   lastClaimedDayIndex: Int,
   alreadyClaimedToday: Boolean,
+  dailyBonusMultiplier: Int = 1,
   onDismiss: () -> Unit,
   onClaim: () -> Unit,
 ) {
+  val multiplier = dailyBonusMultiplier.coerceIn(1, 10)
   val displayDayIdx =
     if (alreadyClaimedToday && lastClaimedDayIndex in 0..6) lastClaimedDayIndex
     else bonusDayIndex % 7
-  val todayCoins = GameConstants.DAILY_REWARDS[displayDayIdx]
+  val todayCoins = GameConstants.DAILY_REWARDS[displayDayIdx] * multiplier
 
   ModalContainer(onDismiss = onDismiss, showCloseButton = true) {
     Text(
@@ -611,9 +620,12 @@ fun DailyBonusModal(
       fontWeight = FontWeight.ExtraBold,
     )
     Text(
-      text = "Day ${displayDayIdx + 1} Reward: $todayCoins Coins",
+      text =
+        if (multiplier > 1) "Day ${displayDayIdx + 1} Reward: $todayCoins Coins (${multiplier}x Event!)"
+        else "Day ${displayDayIdx + 1} Reward: $todayCoins Coins",
       color = TextMuted,
       style = MaterialTheme.typography.bodyMedium,
+      textAlign = TextAlign.Center,
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -659,7 +671,7 @@ fun DailyBonusModal(
                 color = textColor,
               )
               Text(
-                text = "+${GameConstants.DAILY_REWARDS[d]}",
+                text = "+${GameConstants.DAILY_REWARDS[d] * multiplier}",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Black,
                 color = textColor,
@@ -824,58 +836,40 @@ fun AdLoadingModal(onCancel: () -> Unit) {
 }
 
 @Composable
-fun AdminPinModal(
-  onVerify: (String) -> Boolean,
+fun AuthFeedbackModal(
+  message: String,
+  onRetry: () -> Unit,
   onDismiss: () -> Unit,
 ) {
-  var pin by remember { mutableStateOf("") }
-  var error by remember { mutableStateOf(false) }
-
   ModalContainer(onDismiss = onDismiss, showCloseButton = true) {
     Icon(
-      imageVector = Icons.Filled.AdminPanelSettings,
-      contentDescription = "Admin Access",
+      imageVector = Icons.Filled.CloudOff,
+      contentDescription = "Google Sign-In Status",
       tint = GoldAccent,
-      modifier = Modifier.size(40.dp),
+      modifier = Modifier.size(44.dp),
     )
     Text(
-      text = "Admin Panel Access",
+      text = "Google Cloud Sync",
       color = Color.White,
       style = MaterialTheme.typography.titleLarge,
       fontWeight = FontWeight.Black,
+      textAlign = TextAlign.Center,
     )
     Text(
-      text = "Enter Admin PIN (default: 1234)",
-      color = if (error) Color(0xFFFCA5A5) else TextMuted,
+      text = message,
+      color = TextMuted,
       style = MaterialTheme.typography.bodyMedium,
+      textAlign = TextAlign.Center,
     )
-    OutlinedTextField(
-      value = pin,
-      onValueChange = {
-        pin = it.filter { ch -> ch.isDigit() }.take(8)
-        error = false
-      },
-      singleLine = true,
-      visualTransformation = PasswordVisualTransformation(),
-      keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-      placeholder = { Text("Enter PIN") },
-      colors =
-        OutlinedTextFieldDefaults.colors(
-          focusedTextColor = Color.White,
-          unfocusedTextColor = Color.White,
-          focusedBorderColor = SkyAccent,
-          unfocusedBorderColor = PanelBorder,
-        ),
-      modifier = Modifier.fillMaxWidth().testTag("admin_pin_input"),
+    ModalGoldButton(
+      text = "Try Sign In Again",
+      testTag = "auth_feedback_retry_button",
+      onClick = onRetry,
     )
     ModalPrimaryButton(
-      text = "Unlock Admin Panel",
-      testTag = "admin_pin_submit",
-      onClick = {
-        if (!onVerify(pin)) {
-          error = true
-        }
-      },
+      text = "Continue Offline",
+      testTag = "auth_feedback_dismiss_button",
+      onClick = onDismiss,
     )
   }
 }

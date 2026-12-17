@@ -3,18 +3,29 @@ package com.example.game
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
+import com.example.cloud.CloudFirebaseRepository
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.firestore.FirebaseFirestoreException
 import java.util.Calendar
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
   private val repository = ProgressRepository(application.applicationContext)
+  private val cloudRepo: CloudFirebaseRepository? by lazy {
+    runCatching { CloudFirebaseRepository(application.applicationContext) }.getOrNull()
+  }
   private val networkMonitor = NetworkMonitor(application.applicationContext)
   private val soundEffects = SoundEffects()
 
@@ -24,10 +35,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private val historyStack = ArrayDeque<List<TubeState>>()
   private var toastJob: Job? = null
   private var pourJob: Job? = null
+  private var cloudConfigJob: Job? = null
+  private var cloudLeaderboardJob: Job? = null
+  private var heartbeatJob: Job? = null
+  private var cloudSyncPlayerJob: Job? = null
 
   init {
     viewModelScope.launch {
-      var initialProgress = repository.progressFlow.first()
+      var initialProgress =
+        runCatching { repository.progressFlow.first() }.getOrElse { SavedProgress() }
       var needsSave = false
       if (initialProgress.playerName.isBlank()) {
         initialProgress =
@@ -43,7 +59,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         needsSave = true
       }
       if (needsSave) {
-        repository.saveProgress(initialProgress)
+        runCatching { repository.saveProgress(initialProgress) }
       }
       _uiState.update { it.copy(progress = initialProgress) }
       settled.second?.let { showToast(it) }
@@ -54,6 +70,111 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(networkStatus = netStatus) }
       }
     }
+  }
+
+  private fun stopAllCloudListeners() {
+    cloudConfigJob?.cancel()
+    cloudLeaderboardJob?.cancel()
+    heartbeatJob?.cancel()
+    cloudSyncPlayerJob?.cancel()
+    cloudConfigJob = null
+    cloudLeaderboardJob = null
+    heartbeatJob = null
+    cloudSyncPlayerJob = null
+  }
+
+  fun prepareSignOut(onReadyToSignOut: suspend () -> Unit) {
+    viewModelScope.launch {
+      withContext(NonCancellable) {
+        stopAllCloudListeners()
+        _uiState.update {
+          it.copy(
+            cloudLeaderboardPlayers = emptyList(),
+          )
+        }
+        onReadyToSignOut()
+      }
+    }
+  }
+
+  fun onAuthUserChanged(user: FirebaseUser?) {
+    stopAllCloudListeners()
+    if (user == null || user.uid.isBlank()) {
+      _uiState.update {
+        it.copy(
+          signedInUid = null,
+          signedInEmail = null,
+          cloudLeaderboardPlayers = emptyList(),
+          cloudConfigError = null,
+        )
+      }
+      return
+    }
+
+    val repo = cloudRepo ?: return
+    val uid = user.uid
+    val email = user.email
+    _uiState.update {
+      it.copy(
+        signedInUid = uid,
+        signedInEmail = email,
+        cloudConfigError = null,
+      )
+    }
+
+    // 1. Observe global remote app configuration published from the external Admin Portal
+    cloudConfigJob =
+      viewModelScope.launch {
+        repo
+          .observeAppConfig()
+          .catch { error ->
+            val firestoreError =
+              generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError == null && error is CancellationException) throw error
+            val rootError = firestoreError ?: error
+            _uiState.update { it.copy(cloudConfigError = rootError.message ?: "Cloud config sync error") }
+          }
+          .collect { remoteConfig ->
+            if (remoteConfig != null) {
+              val updatedProgress = _uiState.value.progress.copy(adminConfig = remoteConfig)
+              _uiState.update { it.copy(progress = updatedProgress, cloudConfigError = null) }
+              runCatching { repository.saveProgress(updatedProgress) }
+            }
+          }
+      }
+
+    // 2. Observe today's real-player tournament leaderboard
+    cloudLeaderboardJob =
+      viewModelScope.launch {
+        repo
+          .observeLeaderboard(todayKey())
+          .catch { error ->
+            val firestoreError =
+              generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError == null && error is CancellationException) throw error
+          }
+          .collect { players ->
+            _uiState.update { it.copy(cloudLeaderboardPlayers = players) }
+          }
+      }
+
+    // 3. Upsert initial install/session analytics + 60s live heartbeat (consumed by external Admin Portal)
+    heartbeatJob =
+      viewModelScope.launch {
+        while (true) {
+          val cur = _uiState.value.progress
+          val day = todayKey()
+          runCatching {
+            repo.upsertPlayerAnalytics(cur, day, BuildConfig.VERSION_NAME)
+            repo.upsertLeaderboardEntry(cur, day)
+          }
+          delay(60_000L)
+        }
+      }
   }
 
   private fun startSplashSequence() {
@@ -72,7 +193,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private fun saveProgress(transform: (SavedProgress) -> SavedProgress) {
     val updated = transform(_uiState.value.progress)
     _uiState.update { it.copy(progress = updated) }
-    viewModelScope.launch { repository.saveProgress(updated) }
+    viewModelScope.launch { runCatching { repository.saveProgress(updated) } }
+    val repo = cloudRepo
+    if (_uiState.value.signedInUid != null && repo != null) {
+      cloudSyncPlayerJob?.cancel()
+      cloudSyncPlayerJob =
+        viewModelScope.launch {
+          delay(450L)
+          val day = todayKey()
+          runCatching {
+            repo.upsertPlayerAnalytics(updated, day, BuildConfig.VERSION_NAME)
+            repo.upsertLeaderboardEntry(updated, day)
+          }
+        }
+    }
   }
 
   fun showToast(message: String) {
@@ -105,7 +239,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         refillModalTool = null,
         showBonusModal = false,
         showBonusCongratsModal = false,
-        showAdminPinModal = false,
         showSpecialOfferModal = false,
         showLeaderboardModal = false,
         showSettingsModal = false,
@@ -230,37 +363,41 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     pourJob =
       viewModelScope.launch {
-        delay(95)
-        _uiState.update { it.copy(pourAnimation = it.pourAnimation?.copy(showStream = true)) }
+        try {
+          delay(95)
+          _uiState.update { it.copy(pourAnimation = it.pourAnimation?.copy(showStream = true)) }
 
-        val workingTubes = currentTubes.toMutableList()
-        for (step in 0 until countToMove) {
-          val srcLayers = workingTubes[fromIdx].layers.toMutableList()
-          val dstLayers = workingTubes[toIdx].layers.toMutableList()
-          val dropped = srcLayers.removeAt(srcLayers.lastIndex)
-          dstLayers.add(dropped)
-          workingTubes[fromIdx] = workingTubes[fromIdx].copy(layers = srcLayers)
-          workingTubes[toIdx] = workingTubes[toIdx].copy(layers = dstLayers)
+          val workingTubes = currentTubes.toMutableList()
+          for (step in 0 until countToMove) {
+            val srcLayers = workingTubes[fromIdx].layers.toMutableList()
+            val dstLayers = workingTubes[toIdx].layers.toMutableList()
+            val dropped = srcLayers.removeAt(srcLayers.lastIndex)
+            dstLayers.add(dropped)
+            workingTubes[fromIdx] = workingTubes[fromIdx].copy(layers = srcLayers)
+            workingTubes[toIdx] = workingTubes[toIdx].copy(layers = dstLayers)
 
-          soundEffects.playWaterPour(_uiState.value.progress.soundOn, step)
-          _uiState.update { it.copy(tubes = workingTubes.toList()) }
-          delay(85)
-        }
+            soundEffects.playWaterPour(_uiState.value.progress.soundOn, step)
+            _uiState.update { it.copy(tubes = workingTubes.toList()) }
+            delay(85)
+          }
 
-        _uiState.update { it.copy(pourAnimation = it.pourAnimation?.copy(showStream = false)) }
-        delay(80)
+          _uiState.update { it.copy(pourAnimation = it.pourAnimation?.copy(showStream = false)) }
+          delay(80)
 
-        val completedDest = LevelGenerator.isTubeCompleted(workingTubes[toIdx])
-        if (completedDest) {
-          soundEffects.playTubeComplete(_uiState.value.progress.soundOn)
-        }
+          val completedDest = LevelGenerator.isTubeCompleted(workingTubes[toIdx])
+          if (completedDest) {
+            soundEffects.playTubeComplete(_uiState.value.progress.soundOn)
+          }
 
-        _uiState.update { it.copy(isPouring = false, pourAnimation = null) }
+          _uiState.update { it.copy(isPouring = false, pourAnimation = null) }
 
-        if (LevelGenerator.isBoardSolved(workingTubes)) {
-          onLevelCompleted()
-        } else {
-          refreshTutorialGuide()
+          if (LevelGenerator.isBoardSolved(workingTubes)) {
+            onLevelCompleted()
+          } else {
+            refreshTutorialGuide()
+          }
+        } finally {
+          _uiState.update { it.copy(isPouring = false, pourAnimation = null) }
         }
       }
   }
@@ -329,6 +466,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   fun handleHint() {
     val state = _uiState.value
+    if (!state.progress.adminConfig.hintsEnabled) {
+      showToast("Hints are currently disabled by Admin")
+      return
+    }
     if (state.isPouring) return
     if (state.progress.hints > 0) {
       val move = LevelGenerator.findBestMove(state.tubes)
@@ -345,6 +486,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   fun handleAddEmptyGlass() {
     val state = _uiState.value
+    if (!state.progress.adminConfig.extraGlassEnabled) {
+      showToast("+Glass is currently disabled by Admin")
+      return
+    }
     if (state.isPouring) return
     if (state.tubes.size >= GameConstants.MAX_TUBES) {
       showToast("Max glasses reached")
@@ -473,10 +618,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   fun claimDailyBonus() {
     val today = todayKey()
     val current = _uiState.value.progress
+    if (!current.adminConfig.dailyBonusEnabled) {
+      showToast("Daily Bonus is currently paused by Admin")
+      return
+    }
     if (current.lastBonusClaimDayStr == today) return
 
     val dayIdx = current.bonusDayIndex % 7
-    val baseAmt = GameConstants.DAILY_REWARDS[dayIdx]
+    val multiplier = current.adminConfig.dailyBonusMultiplier.coerceIn(1, 10)
+    val baseAmt = GameConstants.DAILY_REWARDS[dayIdx] * multiplier
 
     saveProgress {
       val withCoins = awardEarnedCoins(it, baseAmt)
@@ -497,17 +647,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  fun effectiveStorePrice(basePrice: Int): Int {
+    val discount = _uiState.value.progress.adminConfig.storeDiscountPercent.coerceIn(0, 90)
+    if (basePrice <= 0 || discount <= 0) return basePrice
+    return ((basePrice * (100 - discount)) / 100.0).toInt().coerceAtLeast(1)
+  }
+
   fun selectOrBuyGlass(design: GlassDesign) {
     val progress = _uiState.value.progress
     if (progress.activeShape == design) return
+    val finalPrice = effectiveStorePrice(design.price)
     if (design.id in progress.unlockedShapes) {
       saveProgress { it.copy(activeShape = design) }
       soundEffects.playTap(progress.soundOn)
       showToast("${design.displayName} equipped")
-    } else if (progress.coins >= design.price) {
+    } else if (progress.coins >= finalPrice) {
       saveProgress {
         it.copy(
-          coins = it.coins - design.price,
+          coins = it.coins - finalPrice,
           unlockedShapes = it.unlockedShapes + design.id,
           activeShape = design,
         )
@@ -515,21 +672,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       soundEffects.playTubeComplete(progress.soundOn)
       showToast("${design.displayName} unlocked!")
     } else {
-      showToast("Need ${design.price} Coins!")
+      showToast("Need $finalPrice Coins!")
     }
   }
 
   fun selectOrBuyTheme(theme: BgTheme) {
     val progress = _uiState.value.progress
     if (progress.activeTheme == theme) return
+    val finalPrice = effectiveStorePrice(theme.price)
     if (theme.id in progress.unlockedThemes) {
       saveProgress { it.copy(activeTheme = theme) }
       soundEffects.playTap(progress.soundOn)
       showToast("${theme.displayName} theme applied")
-    } else if (progress.coins >= theme.price) {
+    } else if (progress.coins >= finalPrice) {
       saveProgress {
         it.copy(
-          coins = it.coins - theme.price,
+          coins = it.coins - finalPrice,
           unlockedThemes = it.unlockedThemes + theme.id,
           activeTheme = theme,
         )
@@ -537,7 +695,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       soundEffects.playTubeComplete(progress.soundOn)
       showToast("${theme.displayName} unlocked!")
     } else {
-      showToast("Need ${theme.price} Coins!")
+      showToast("Need $finalPrice Coins!")
     }
   }
 
@@ -547,11 +705,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     title: String? = null,
     description: String? = null,
   ) {
-    val winCoins = _uiState.value.progress.adminConfig.levelWinCoins
+    val admin = _uiState.value.progress.adminConfig
+    if (type == RewardType.SKIP_LEVEL && !admin.skipLevelEnabled) {
+      showToast("Skip Level is currently disabled by Admin")
+      return
+    }
+    val winCoins = admin.levelWinCoins
+    val freeCoins = admin.freeCoinsBonus
+    val specialCoins = admin.specialOfferCoins
     val (defaultTitle, defaultDesc) =
       when (type) {
-        RewardType.FREE_25_COINS -> "Free Coins Bonus" to "Watch an ad to collect +25 Coins."
-        RewardType.WATCH_AD_100_COINS -> "Watch Ad +100 Coins" to "Watch an ad to collect +100 Coins."
+        RewardType.FREE_25_COINS -> "Free Coins Bonus" to "Watch an ad to collect +$freeCoins Coins."
+        RewardType.WATCH_AD_100_COINS -> "Watch Ad +$specialCoins Coins" to "Watch an ad to collect +$specialCoins Coins."
         RewardType.DOUBLE_COINS -> "2x Level Reward" to "Watch an ad to double your win reward (+$winCoins extra coins)!"
         RewardType.UNLOCK_GLASS -> "Unlock Extra Glass" to "Watch an ad to unlock this sealed glass on the board."
         RewardType.ADD_EMPTY_GLASS -> "Add Empty Glass" to "Watch an ad to add a free empty glass."
@@ -567,7 +732,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         description = description ?: defaultDesc,
       )
 
-    val admin = _uiState.value.progress.adminConfig
     if (!admin.adsEnabled || !admin.rewardedEnabled) {
       _uiState.update { it.copy(pendingReward = reward) }
       completePendingReward()
@@ -639,7 +803,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     if (reward != null) {
       requestReward(reward.type, reward.param, reward.title, reward.description)
     } else {
-      // Retry opening leaderboard if that's what failed offline
       openLeaderboardFromOffer()
     }
   }
@@ -659,17 +822,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
     val state = _uiState.value
     val winCoins = state.progress.adminConfig.levelWinCoins
+    val freeCoins = state.progress.adminConfig.freeCoinsBonus
+    val specialCoins = state.progress.adminConfig.specialOfferCoins
 
     when (reward.type) {
       RewardType.FREE_25_COINS -> {
-        saveProgress { awardEarnedCoins(it, 25) }
+        saveProgress { awardEarnedCoins(it, freeCoins) }
         soundEffects.playTubeComplete(state.progress.soundOn)
-        showToast("+25 Coins added!")
+        showToast("+$freeCoins Coins added!")
       }
       RewardType.WATCH_AD_100_COINS -> {
-        saveProgress { awardEarnedCoins(it, 100) }
+        saveProgress { awardEarnedCoins(it, specialCoins) }
         soundEffects.playTubeComplete(state.progress.soundOn)
-        showToast("+100 Coins added!")
+        showToast("+$specialCoins Coins added!")
       }
       RewardType.DOUBLE_COINS -> {
         if (!state.doubleCoinsClaimedThisWin) {
@@ -741,118 +906,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  // ---------------- Admin Panel Actions ----------------
-
-  fun openAdminPinModal() {
-    _uiState.update { it.copy(showAdminPinModal = true) }
-  }
-
-  fun closeAdminPinModal() {
-    _uiState.update { it.copy(showAdminPinModal = false) }
-  }
-
-  fun verifyAdminPinAndOpen(enteredPin: String): Boolean {
-    val correctPin = _uiState.value.progress.adminConfig.adminPin
-    return if (enteredPin.trim() == correctPin) {
-      _uiState.update { it.copy(showAdminPinModal = false, screen = ScreenRoute.ADMIN) }
-      true
-    } else {
-      showToast("Incorrect Admin PIN")
-      false
-    }
-  }
-
-  fun adminAddCoins(delta: Int) {
-    saveProgress { it.copy(coins = (it.coins + delta).coerceAtLeast(0)) }
-    showToast("Coins updated")
-  }
-
-  fun adminSetCoins(amount: Int) {
-    saveProgress { it.copy(coins = amount.coerceAtLeast(0)) }
-    showToast("Coins set to $amount")
-  }
-
-  fun adminSetTools(undos: Int, hints: Int, extraGlasses: Int) {
-    saveProgress {
-      it.copy(
-        undos = undos.coerceAtLeast(0),
-        hints = hints.coerceAtLeast(0),
-        extraGlasses = extraGlasses.coerceAtLeast(0),
-      )
-    }
-    showToast("Tool inventory updated")
-  }
-
-  fun adminUnlockAllLevels() {
-    saveProgress { it.copy(unlockedLevel = GameConstants.TOTAL_LEVELS) }
-    showToast("All 100 levels unlocked!")
-  }
-
-  fun adminJumpToLevel(level: Int) {
-    val target = level.coerceIn(1, GameConstants.TOTAL_LEVELS)
-    saveProgress {
-      it.copy(
-        currentLevel = target,
-        unlockedLevel = maxOf(it.unlockedLevel, target),
-      )
-    }
-    openGame(target)
-  }
-
-  fun adminUnlockAllStoreItems() {
-    saveProgress {
-      it.copy(
-        unlockedShapes = GlassDesign.entries.map { g -> g.id }.toSet(),
-        unlockedThemes = BgTheme.entries.map { t -> t.id }.toSet(),
-      )
-    }
-    showToast("All glass designs & themes unlocked!")
-  }
-
-  fun adminResetDailyBonus() {
-    saveProgress { it.copy(lastBonusClaimDayStr = "", lastClaimedDayIndex = -1) }
-    showToast("Daily bonus reset — ready to claim!")
-  }
-
-  fun adminResetTutorial() {
-    saveProgress { it.copy(tutorialDone = false) }
-    showToast("Level 1 tutorial reset!")
-  }
-
-  fun adminUpdateConfig(transform: (AdminConfig) -> AdminConfig) {
-    saveProgress { it.copy(adminConfig = transform(it.adminConfig)) }
-    showToast("Admin settings saved")
-  }
-
-  fun adminResetAdUnitIds() {
-    saveProgress {
-      it.copy(
-        adminConfig =
-          it.adminConfig.copy(
-            bannerAdUnitId = GameConstants.DEFAULT_BANNER_ID,
-            interstitialAdUnitId = GameConstants.DEFAULT_INTERSTITIAL_ID,
-            rewardedAdUnitId = GameConstants.DEFAULT_REWARDED_ID,
-          )
-      )
-    }
-    showToast("Reset to Google Test Ad Unit IDs")
-  }
-
-  fun adminResetAllProgress() {
-    val keepAdmin = _uiState.value.progress.adminConfig
-    saveProgress {
-      SavedProgress(
-        playerName = GameConstants.generateRandomPlayerName(),
-        playerAvatar = GameConstants.randomAvatar(),
-        adminConfig = keepAdmin,
-      )
-    }
-    showToast("Player progress reset to defaults")
-  }
-
   private fun refreshTutorialGuide() {
     val state = _uiState.value
-    // Always show the interactive finger tutorial whenever on Level 1; hide on Level 2+
     if (state.progress.currentLevel != 1 || state.isPouring) {
       _uiState.update { it.copy(tutorialTargetIdx = null) }
       return

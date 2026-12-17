@@ -54,7 +54,22 @@ class ProgressRepository(private val context: Context) {
     val REWARDED_ID = stringPreferencesKey("admin_rewarded_id")
     val INTERSTITIAL_FREQ = intPreferencesKey("admin_interstitial_freq")
     val LEVEL_WIN_COINS = intPreferencesKey("admin_level_win_coins")
-    val ADMIN_PIN = stringPreferencesKey("admin_pin")
+    val SPECIAL_OFFER_COINS = intPreferencesKey("admin_special_offer_coins")
+    val FREE_COINS_BONUS = intPreferencesKey("admin_free_coins_bonus")
+    val TOURNAMENT_PRIZE_POOL = intPreferencesKey("admin_tournament_prize_pool")
+    val STORE_DISCOUNT_PERCENT = intPreferencesKey("admin_store_discount_percent")
+    val DAILY_BONUS_MULTIPLIER = intPreferencesKey("admin_daily_bonus_multiplier")
+    val DAILY_BONUS_ENABLED = booleanPreferencesKey("admin_daily_bonus_enabled")
+    val STORE_ENABLED = booleanPreferencesKey("admin_store_enabled")
+    val LEADERBOARD_ENABLED = booleanPreferencesKey("admin_leaderboard_enabled")
+    val SPECIAL_OFFER_ENABLED = booleanPreferencesKey("admin_special_offer_enabled")
+    val HINTS_ENABLED = booleanPreferencesKey("admin_hints_enabled")
+    val EXTRA_GLASS_ENABLED = booleanPreferencesKey("admin_extra_glass_enabled")
+    val SKIP_LEVEL_ENABLED = booleanPreferencesKey("admin_skip_level_enabled")
+    val MAINTENANCE_MODE = booleanPreferencesKey("admin_maintenance_mode")
+    val MAINTENANCE_MESSAGE = stringPreferencesKey("admin_maintenance_message")
+    val ANNOUNCEMENT_ENABLED = booleanPreferencesKey("admin_announcement_enabled")
+    val ANNOUNCEMENT_TEXT = stringPreferencesKey("admin_announcement_text")
   }
 
   val progressFlow: Flow<SavedProgress> =
@@ -97,7 +112,23 @@ class ProgressRepository(private val context: Context) {
             rewardedAdUnitId = prefs[Keys.REWARDED_ID] ?: GameConstants.DEFAULT_REWARDED_ID,
             interstitialFrequency = prefs[Keys.INTERSTITIAL_FREQ] ?: 3,
             levelWinCoins = prefs[Keys.LEVEL_WIN_COINS] ?: GameConstants.LEVEL_WIN_COINS,
-            adminPin = prefs[Keys.ADMIN_PIN] ?: "1234",
+            specialOfferCoins = prefs[Keys.SPECIAL_OFFER_COINS] ?: 100,
+            freeCoinsBonus = prefs[Keys.FREE_COINS_BONUS] ?: 25,
+            tournamentPrizePool = prefs[Keys.TOURNAMENT_PRIZE_POOL] ?: GameConstants.TOURNAMENT_PRIZE_POOL,
+            storeDiscountPercent = prefs[Keys.STORE_DISCOUNT_PERCENT] ?: 0,
+            dailyBonusMultiplier = prefs[Keys.DAILY_BONUS_MULTIPLIER] ?: 1,
+            dailyBonusEnabled = prefs[Keys.DAILY_BONUS_ENABLED] ?: true,
+            storeEnabled = prefs[Keys.STORE_ENABLED] ?: true,
+            leaderboardEnabled = prefs[Keys.LEADERBOARD_ENABLED] ?: true,
+            specialOfferEnabled = prefs[Keys.SPECIAL_OFFER_ENABLED] ?: true,
+            hintsEnabled = prefs[Keys.HINTS_ENABLED] ?: true,
+            extraGlassEnabled = prefs[Keys.EXTRA_GLASS_ENABLED] ?: true,
+            skipLevelEnabled = prefs[Keys.SKIP_LEVEL_ENABLED] ?: true,
+            maintenanceMode = prefs[Keys.MAINTENANCE_MODE] ?: false,
+            maintenanceMessage = prefs[Keys.MAINTENANCE_MESSAGE]
+              ?: "LumiSort is updating with exciting new features. Back soon!",
+            announcementEnabled = prefs[Keys.ANNOUNCEMENT_ENABLED] ?: false,
+            announcementText = prefs[Keys.ANNOUNCEMENT_TEXT] ?: "",
           ),
       )
     }
@@ -141,7 +172,22 @@ class ProgressRepository(private val context: Context) {
       prefs[Keys.REWARDED_ID] = admin.rewardedAdUnitId
       prefs[Keys.INTERSTITIAL_FREQ] = admin.interstitialFrequency
       prefs[Keys.LEVEL_WIN_COINS] = admin.levelWinCoins
-      prefs[Keys.ADMIN_PIN] = admin.adminPin
+      prefs[Keys.SPECIAL_OFFER_COINS] = admin.specialOfferCoins
+      prefs[Keys.FREE_COINS_BONUS] = admin.freeCoinsBonus
+      prefs[Keys.TOURNAMENT_PRIZE_POOL] = admin.tournamentPrizePool
+      prefs[Keys.STORE_DISCOUNT_PERCENT] = admin.storeDiscountPercent
+      prefs[Keys.DAILY_BONUS_MULTIPLIER] = admin.dailyBonusMultiplier
+      prefs[Keys.DAILY_BONUS_ENABLED] = admin.dailyBonusEnabled
+      prefs[Keys.STORE_ENABLED] = admin.storeEnabled
+      prefs[Keys.LEADERBOARD_ENABLED] = admin.leaderboardEnabled
+      prefs[Keys.SPECIAL_OFFER_ENABLED] = admin.specialOfferEnabled
+      prefs[Keys.HINTS_ENABLED] = admin.hintsEnabled
+      prefs[Keys.EXTRA_GLASS_ENABLED] = admin.extraGlassEnabled
+      prefs[Keys.SKIP_LEVEL_ENABLED] = admin.skipLevelEnabled
+      prefs[Keys.MAINTENANCE_MODE] = admin.maintenanceMode
+      prefs[Keys.MAINTENANCE_MESSAGE] = admin.maintenanceMessage
+      prefs[Keys.ANNOUNCEMENT_ENABLED] = admin.announcementEnabled
+      prefs[Keys.ANNOUNCEMENT_TEXT] = admin.announcementText
     }
   }
 }

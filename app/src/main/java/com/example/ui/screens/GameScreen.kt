@@ -453,35 +453,41 @@ fun GameScreen(
         onClick = onUndo,
         modifier = Modifier.weight(1f),
       )
-      ToolDockButton(
-        icon = Icons.Filled.Lightbulb,
-        label = stringResource(R.string.tool_hint),
-        badgeText = progress.hints.toString(),
-        isAdBadge = false,
-        testTag = "tool_hint_button",
-        onClick = onHint,
-        modifier = Modifier.weight(1f),
-      )
-      ToolDockButton(
-        icon = Icons.Filled.AddCircleOutline,
-        label = stringResource(R.string.tool_add_glass),
-        badgeText =
-          if (progress.extraGlasses > 0) progress.extraGlasses.toString()
-          else stringResource(R.string.tag_ad),
-        isAdBadge = progress.extraGlasses <= 0,
-        testTag = "tool_add_glass_button",
-        onClick = onAddGlass,
-        modifier = Modifier.weight(1f),
-      )
-      ToolDockButton(
-        icon = Icons.Filled.SkipNext,
-        label = stringResource(R.string.tool_skip),
-        badgeText = stringResource(R.string.tag_ad),
-        isAdBadge = true,
-        testTag = "tool_skip_button",
-        onClick = onSkipLevel,
-        modifier = Modifier.weight(1f),
-      )
+      if (progress.adminConfig.hintsEnabled) {
+        ToolDockButton(
+          icon = Icons.Filled.Lightbulb,
+          label = stringResource(R.string.tool_hint),
+          badgeText = progress.hints.toString(),
+          isAdBadge = false,
+          testTag = "tool_hint_button",
+          onClick = onHint,
+          modifier = Modifier.weight(1f),
+        )
+      }
+      if (progress.adminConfig.extraGlassEnabled) {
+        ToolDockButton(
+          icon = Icons.Filled.AddCircleOutline,
+          label = stringResource(R.string.tool_add_glass),
+          badgeText =
+            if (progress.extraGlasses > 0) progress.extraGlasses.toString()
+            else stringResource(R.string.tag_ad),
+          isAdBadge = progress.extraGlasses <= 0,
+          testTag = "tool_add_glass_button",
+          onClick = onAddGlass,
+          modifier = Modifier.weight(1f),
+        )
+      }
+      if (progress.adminConfig.skipLevelEnabled) {
+        ToolDockButton(
+          icon = Icons.Filled.SkipNext,
+          label = stringResource(R.string.tool_skip),
+          badgeText = stringResource(R.string.tag_ad),
+          isAdBadge = true,
+          testTag = "tool_skip_button",
+          onClick = onSkipLevel,
+          modifier = Modifier.weight(1f),
+        )
+      }
     }
   }
 }

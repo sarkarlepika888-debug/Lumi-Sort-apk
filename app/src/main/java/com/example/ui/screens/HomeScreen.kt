@@ -7,11 +7,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -31,10 +30,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,29 +60,36 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.game.AdminConfig
 import com.example.ui.components.CoinPill
 import com.example.ui.theme.EmeraldAccent
 import com.example.ui.theme.EmeraldDark
+import com.example.ui.theme.GoldAccent
+import com.example.ui.theme.PanelBorder
 import com.example.ui.theme.SkyAccent
 import kotlin.math.cos
 import kotlin.math.sin
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
   coins: Int,
   currentLevel: Int,
   soundOn: Boolean,
+  adminConfig: AdminConfig = AdminConfig(),
+  signedInEmail: String? = null,
+  isLoadingAuth: Boolean = false,
+  onGoogleSignIn: () -> Unit = {},
   onPlayClick: () -> Unit,
   onOpenCoins: () -> Unit,
-  onOpenAdmin: () -> Unit,
   onOpenSpecialOffer: () -> Unit,
   onOpenSettings: () -> Unit,
   onToggleSound: () -> Unit,
@@ -112,16 +121,118 @@ fun HomeScreen(
         Modifier.fillMaxSize()
           .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-      // Clean Top Bar (removed side admin logo; CoinPill aligned right)
+      // Top Bar: Cloud Sign-In status on left, CoinPill on right
       Row(
         modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp),
-        horizontalArrangement = Arrangement.End,
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
+        if (signedInEmail == null) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier =
+              Modifier.testTag("home_google_signin_button")
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color.White.copy(alpha = 0.1f))
+                .border(1.dp, PanelBorder, RoundedCornerShape(999.dp))
+                .clickable(enabled = !isLoadingAuth, role = Role.Button, onClick = onGoogleSignIn)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+          ) {
+            if (isLoadingAuth) {
+              CircularProgressIndicator(
+                color = SkyAccent,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(16.dp),
+              )
+              Text(
+                text = "Signing in...",
+                color = Color.White,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+              )
+            } else {
+              Icon(
+                imageVector = Icons.Filled.CloudDone,
+                contentDescription = "Google Sign-In",
+                tint = SkyAccent,
+                modifier = Modifier.size(16.dp),
+              )
+              Text(
+                text = "Sign in",
+                color = Color.White,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+              )
+            }
+          }
+        } else {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier =
+              Modifier.testTag("home_synced_button")
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(EmeraldAccent.copy(alpha = 0.16f))
+                .border(1.dp, EmeraldAccent.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                .clickable(role = Role.Button, onClick = onOpenSettings)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Filled.CloudDone,
+              contentDescription = "Cloud Synced",
+              tint = EmeraldAccent,
+              modifier = Modifier.size(16.dp),
+            )
+            Text(
+              text = "Synced",
+              color = Color(0xFFA7F3D0),
+              style = MaterialTheme.typography.labelMedium,
+              fontWeight = FontWeight.Bold,
+            )
+          }
+        }
+
         CoinPill(coins = coins, onClick = onOpenCoins)
       }
 
-      // Stylized Title (long-press opens Admin Panel discreetly without side clutter)
+      // Live Cloud Announcement Banner
+      if (adminConfig.announcementEnabled && adminConfig.announcementText.isNotBlank()) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          modifier =
+            Modifier.fillMaxWidth()
+              .widthIn(max = 520.dp)
+              .clip(RoundedCornerShape(14.dp))
+              .background(
+                Brush.horizontalGradient(
+                  listOf(Color(0xFF0284C7).copy(alpha = 0.35f), Color(0xFF7C3AED).copy(alpha = 0.35f))
+                )
+              )
+              .border(1.dp, SkyAccent.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+              .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Campaign,
+            contentDescription = "Announcement",
+            tint = GoldAccent,
+            modifier = Modifier.size(18.dp),
+          )
+          Text(
+            text = adminConfig.announcementText,
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+
+      // Stylized Title
       Text(
         text =
           buildAnnotatedString {
@@ -133,11 +244,6 @@ fun HomeScreen(
         style = MaterialTheme.typography.displayLarge,
         fontSize = 36.sp,
         fontWeight = FontWeight.Black,
-        modifier =
-          Modifier.combinedClickable(
-            onClick = {},
-            onLongClick = onOpenAdmin,
-          ),
       )
 
       // Crown Level Badge
@@ -149,7 +255,7 @@ fun HomeScreen(
             .clip(RoundedCornerShape(999.dp))
             .background(Color.White.copy(alpha = 0.04f))
             .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(999.dp))
-            .clickable(onClick = onOpenLevels)
+            .clickable(role = Role.Button, onClick = onOpenLevels)
             .padding(horizontal = 30.dp, vertical = 18.dp),
       ) {
         CrownVector(modifier = Modifier.size(width = 62.dp, height = 46.dp))
@@ -172,20 +278,26 @@ fun HomeScreen(
             .shadow(16.dp, RoundedCornerShape(20.dp), ambientColor = EmeraldAccent, spotColor = EmeraldAccent)
             .clip(RoundedCornerShape(20.dp))
             .background(EmeraldDark)
-            .padding(bottom = 5.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brush.verticalGradient(listOf(EmeraldAccent, Color(0xFF059669))))
-            .clickable(onClick = onPlayClick),
+            .clickable(role = Role.Button, onClick = onPlayClick)
+            .padding(bottom = 5.dp),
       ) {
-        Icon(
-          imageVector = Icons.Filled.PlayArrow,
-          contentDescription = "Play Level $currentLevel",
-          tint = Color.White,
-          modifier = Modifier.size(48.dp),
-        )
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier =
+            Modifier.fillMaxSize()
+              .clip(RoundedCornerShape(18.dp))
+              .background(Brush.verticalGradient(listOf(EmeraldAccent, Color(0xFF059669)))),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.PlayArrow,
+            contentDescription = "Play Level $currentLevel",
+            tint = Color.White,
+            modifier = Modifier.size(48.dp),
+          )
+        }
       }
 
-      // 5 Compact Home Action Buttons (including Settings for Name & Cute Banners)
+      // Compact Home Action Buttons (respecting Admin feature toggles)
       Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.Top,
@@ -200,24 +312,28 @@ fun HomeScreen(
           testTag = "home_sound_button",
           onClick = onToggleSound,
         )
-        HomeActionButton(
-          icon = Icons.Filled.CardGiftcard,
-          label = "Bonus",
-          topColor = Color(0xFF7C5DFA),
-          bottomColor = Color(0xFF5C3EE0),
-          lipColor = Color(0xFF4229B0),
-          testTag = "home_bonus_button",
-          onClick = onOpenDailyBonus,
-        )
-        HomeActionButton(
-          icon = Icons.Filled.ShoppingBag,
-          label = stringResource(R.string.action_store),
-          topColor = Color(0xFF2596BE),
-          bottomColor = Color(0xFF197496),
-          lipColor = Color(0xFF105169),
-          testTag = "home_store_button",
-          onClick = onOpenStore,
-        )
+        if (adminConfig.dailyBonusEnabled) {
+          HomeActionButton(
+            icon = Icons.Filled.CardGiftcard,
+            label = "Bonus",
+            topColor = Color(0xFF7C5DFA),
+            bottomColor = Color(0xFF5C3EE0),
+            lipColor = Color(0xFF4229B0),
+            testTag = "home_bonus_button",
+            onClick = onOpenDailyBonus,
+          )
+        }
+        if (adminConfig.storeEnabled) {
+          HomeActionButton(
+            icon = Icons.Filled.ShoppingBag,
+            label = stringResource(R.string.action_store),
+            topColor = Color(0xFF2596BE),
+            bottomColor = Color(0xFF197496),
+            lipColor = Color(0xFF105169),
+            testTag = "home_store_button",
+            onClick = onOpenStore,
+          )
+        }
         HomeActionButton(
           icon = Icons.AutoMirrored.Filled.FormatListBulleted,
           label = stringResource(R.string.action_levels),
@@ -239,14 +355,16 @@ fun HomeScreen(
       }
     }
 
-    // Floating Special Offer gift button on the right side (exact position & style from screenshot)
-    SpecialOfferBadge(
-      onClick = onOpenSpecialOffer,
-      modifier =
-        Modifier.align(Alignment.CenterEnd)
-          .offset(y = (-42).dp)
-          .padding(end = 10.dp),
-    )
+    // Floating Special Offer gift button on the right side (toggleable by Admin)
+    if (adminConfig.specialOfferEnabled) {
+      SpecialOfferBadge(
+        onClick = onOpenSpecialOffer,
+        modifier =
+          Modifier.align(Alignment.CenterEnd)
+            .offset(y = (-42).dp)
+            .padding(end = 10.dp),
+      )
+    }
   }
 }
 
@@ -271,7 +389,7 @@ private fun SpecialOfferBadge(onClick: () -> Unit, modifier: Modifier = Modifier
       modifier
         .testTag("home_special_offer_button")
         .clip(RoundedCornerShape(16.dp))
-        .clickable(onClick = onClick)
+        .clickable(role = Role.Button, onClick = onClick)
         .padding(horizontal = 6.dp, vertical = 6.dp),
   ) {
     Box(
@@ -283,7 +401,6 @@ private fun SpecialOfferBadge(onClick: () -> Unit, modifier: Modifier = Modifier
         val cy = size.height / 2f
         val maxR = size.minDimension / 2f
 
-        // Radial sunburst glow behind gift box
         drawCircle(
           brush =
             Brush.radialGradient(
@@ -315,40 +432,34 @@ private fun SpecialOfferBadge(onClick: () -> Unit, modifier: Modifier = Modifier
           drawPath(rayPath, color = Color.White.copy(alpha = 0.13f))
         }
 
-        // Slightly tilted 3D red & gold gift box
         rotate(degrees = -12f, pivot = Offset(cx, cy)) {
           val boxW = size.width * 0.48f
           val boxH = size.height * 0.42f
           val bx = cx - boxW / 2f
           val by = cy - boxH / 2f + size.height * 0.06f
 
-          // Box body
           drawRoundRect(
             brush = Brush.verticalGradient(listOf(Color(0xFFEF4444), Color(0xFFB91C1C))),
             topLeft = Offset(bx, by),
             size = Size(boxW, boxH),
             cornerRadius = CornerRadius(6f, 6f),
           )
-          // Lid
           drawRoundRect(
             brush = Brush.verticalGradient(listOf(Color(0xFFF87171), Color(0xFFDC2626))),
             topLeft = Offset(bx - boxW * 0.07f, by - boxH * 0.14f),
             size = Size(boxW * 1.14f, boxH * 0.28f),
             cornerRadius = CornerRadius(5f, 5f),
           )
-          // Gold vertical ribbon
           drawRect(
             brush = Brush.horizontalGradient(listOf(Color(0xFFFDE047), Color(0xFFF59E0B))),
             topLeft = Offset(cx - boxW * 0.11f, by - boxH * 0.14f),
             size = Size(boxW * 0.22f, boxH * 1.14f),
           )
-          // Gold horizontal ribbon across box
           drawRect(
             color = Color(0xFFFBBF24),
             topLeft = Offset(bx, by + boxH * 0.42f),
             size = Size(boxW, boxH * 0.18f),
           )
-          // Golden ribbon bow loops on top
           val bowY = by - boxH * 0.22f
           drawOval(
             color = Color(0xFFFACC15),
@@ -389,7 +500,11 @@ private fun HomeActionButton(
   Column(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(5.dp),
-    modifier = Modifier.width(56.dp),
+    modifier =
+      Modifier.width(56.dp)
+        .clip(RoundedCornerShape(14.dp))
+        .clickable(role = Role.Button, onClick = onClick)
+        .padding(vertical = 2.dp),
   ) {
     Box(
       contentAlignment = Alignment.Center,
@@ -398,17 +513,22 @@ private fun HomeActionButton(
           .size(52.dp)
           .clip(RoundedCornerShape(15.dp))
           .background(lipColor)
-          .padding(bottom = 4.dp)
-          .clip(RoundedCornerShape(14.dp))
-          .background(Brush.verticalGradient(listOf(topColor, bottomColor)))
-          .clickable(onClick = onClick),
+          .padding(bottom = 4.dp),
     ) {
-      Icon(
-        imageVector = icon,
-        contentDescription = label,
-        tint = Color.White,
-        modifier = Modifier.size(26.dp),
-      )
+      Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+          Modifier.fillMaxSize()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brush.verticalGradient(listOf(topColor, bottomColor))),
+      ) {
+        Icon(
+          imageVector = icon,
+          contentDescription = label,
+          tint = Color.White,
+          modifier = Modifier.size(26.dp),
+        )
+      }
     }
     Text(
       text = label,

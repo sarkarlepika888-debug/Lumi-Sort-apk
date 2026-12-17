@@ -1,7 +1,10 @@
 package com.example
 
+import com.example.cloud.CloudAppConfigDoc
+import com.example.game.AdminConfig
 import com.example.game.GameConstants
 import com.example.game.LevelGenerator
+import com.example.game.ScreenRoute
 import com.example.game.TubeState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -53,5 +56,27 @@ class ExampleUnitTest {
     assertTrue(name.length >= 6)
     val avatar = GameConstants.randomAvatar()
     assertNotNull(avatar)
+  }
+
+  @Test
+  fun cloudConfigToDomainClampsBoundsAndKeepsDefaults() {
+    val raw =
+      CloudAppConfigDoc(
+        interstitialFrequency = 99L,
+        levelWinCoins = 0L,
+        storeDiscountPercent = 120L,
+        dailyBonusMultiplier = 50L,
+        tournamentPrizePool = 5L,
+        bannerAdUnitId = "",
+      )
+    val domain = raw.toDomain()
+    assertEquals(20, domain.interstitialFrequency)
+    assertEquals(1, domain.levelWinCoins)
+    assertEquals(90, domain.storeDiscountPercent)
+    assertEquals(10, domain.dailyBonusMultiplier)
+    assertEquals(100, domain.tournamentPrizePool)
+    assertEquals(GameConstants.DEFAULT_BANNER_ID, domain.bannerAdUnitId)
+    assertFalse(AdminConfig().maintenanceMode)
+    assertEquals(5, ScreenRoute.entries.size)
   }
 }

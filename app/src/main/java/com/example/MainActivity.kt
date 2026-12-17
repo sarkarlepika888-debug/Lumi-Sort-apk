@@ -13,13 +13,20 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,18 +35,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cloud.authStateFlow
+import com.example.cloud.onGoogleSignInClicked
+import com.example.cloud.signOutGoogle
 import com.example.game.AdPromptState
 import com.example.game.GameConstants
 import com.example.game.GameViewModel
@@ -47,7 +61,7 @@ import com.example.game.NetworkStatus
 import com.example.game.RewardType
 import com.example.game.ScreenRoute
 import com.example.ui.components.AdLoadingModal
-import com.example.ui.components.AdminPinModal
+import com.example.ui.components.AuthFeedbackModal
 import com.example.ui.components.BonusCongratsModal
 import com.example.ui.components.CoinModal
 import com.example.ui.components.DailyBonusModal
@@ -58,14 +72,17 @@ import com.example.ui.components.SlowInternetRetryModal
 import com.example.ui.components.SpecialOfferModal
 import com.example.ui.components.ToolRefillModal
 import com.example.ui.components.WinModal
-import com.example.ui.screens.AdminPanelScreen
 import com.example.ui.screens.GameScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LevelSelectScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.StoreScreen
+import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.LumiSortTheme
 import com.example.ui.theme.PanelBorder
+import com.example.ui.theme.TextMuted
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
 import com.google.android.libraries.ads.mobile.sdk.banner.AdView
@@ -284,11 +301,65 @@ fun LumiSortApp(
   onShowRewarded: (rewardedId: String, onEarned: () -> Unit, onDismissed: () -> Unit) -> Boolean,
   viewModel: GameViewModel = viewModel(),
 ) {
+  val context = LocalContext.current
+  val scope = rememberCoroutineScope()
+  val credentialManager = remember(context) { CredentialManager.create(context) }
+  val firebaseAuth = remember { runCatching { Firebase.auth }.getOrNull() }
+  val authFlow =
+    remember(firebaseAuth) {
+      firebaseAuth?.authStateFlow() ?: kotlinx.coroutines.flow.flowOf(null)
+    }
+  val currentUser by
+    authFlow.collectAsStateWithLifecycle(initialValue = firebaseAuth?.currentUser)
+
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val activeTheme = uiState.progress.activeTheme
   val admin = uiState.progress.adminConfig
   var completedCount by remember { mutableIntStateOf(0) }
   var leaderboardOpenCount by remember { mutableIntStateOf(0) }
+  var isLoadingAuth by remember { mutableStateOf(false) }
+  var authError by remember { mutableStateOf<String?>(null) }
+
+  LaunchedEffect(currentUser?.uid, currentUser?.email) {
+    viewModel.onAuthUserChanged(currentUser)
+  }
+
+  fun triggerGoogleSignIn() {
+    isLoadingAuth = true
+    authError = null
+    onGoogleSignInClicked(
+      context = context,
+      credentialManager = credentialManager,
+      onAuthSuccess = {
+        isLoadingAuth = false
+        authError = null
+        viewModel.onAuthUserChanged(firebaseAuth?.currentUser)
+        viewModel.showToast("Signed in with Google!")
+      },
+      onAuthError = { msg ->
+        isLoadingAuth = false
+        authError = msg
+        viewModel.showToast(msg)
+      },
+      onAuthCancelled = {
+        isLoadingAuth = false
+        authError = null
+      },
+      scope = scope,
+    )
+  }
+
+  fun triggerSignOut() {
+    viewModel.prepareSignOut {
+      signOutGoogle(
+        credentialManager = credentialManager,
+        scope = scope,
+        onSignOutComplete = {
+          viewModel.showToast("Signed out")
+        },
+      )
+    }
+  }
 
   LaunchedEffect(isSdkReady, uiState.networkStatus, admin.adsEnabled) {
     if (isSdkReady && uiState.networkStatus != NetworkStatus.OFFLINE && admin.adsEnabled) {
@@ -365,9 +436,12 @@ fun LumiSortApp(
               coins = uiState.progress.coins,
               currentLevel = uiState.progress.currentLevel,
               soundOn = uiState.progress.soundOn,
+              adminConfig = admin,
+              signedInEmail = uiState.signedInEmail,
+              isLoadingAuth = isLoadingAuth,
+              onGoogleSignIn = { triggerGoogleSignIn() },
               onPlayClick = { viewModel.openGame(uiState.progress.currentLevel) },
               onOpenCoins = { viewModel.openCoinModal() },
-              onOpenAdmin = { viewModel.openAdminPinModal() },
               onOpenSpecialOffer = { viewModel.openSpecialOfferModal() },
               onOpenSettings = { viewModel.openSettingsModal() },
               onToggleSound = { viewModel.toggleSound() },
@@ -410,32 +484,16 @@ fun LumiSortApp(
               onSkipLevel = { viewModel.requestReward(RewardType.SKIP_LEVEL) },
             )
           }
-          ScreenRoute.ADMIN -> {
-            AdminPanelScreen(
-              uiState = uiState,
-              onBack = { viewModel.navigateTo(ScreenRoute.HOME) },
-              onReloadAds = {
-                if (viewModel.refreshNetworkStatus() == NetworkStatus.OFFLINE) {
-                  viewModel.showToast("Offline — turn on internet to load ads")
-                } else {
-                  onReloadAllAds(admin.interstitialAdUnitId, admin.rewardedAdUnitId)
-                  viewModel.showToast("Reloading AdMob ads...")
-                }
-              },
-              onAddCoins = { viewModel.adminAddCoins(it) },
-              onSetCoins = { viewModel.adminSetCoins(it) },
-              onSetTools = { u, h, g -> viewModel.adminSetTools(u, h, g) },
-              onUnlockAllLevels = { viewModel.adminUnlockAllLevels() },
-              onJumpToLevel = { viewModel.adminJumpToLevel(it) },
-              onUnlockAllStore = { viewModel.adminUnlockAllStoreItems() },
-              onResetDailyBonus = { viewModel.adminResetDailyBonus() },
-              onResetTutorial = { viewModel.adminResetTutorial() },
-              onUpdateConfig = { viewModel.adminUpdateConfig(it) },
-              onResetAdIds = { viewModel.adminResetAdUnitIds() },
-              onResetAllProgress = { viewModel.adminResetAllProgress() },
-            )
-          }
         }
+      }
+
+      // Maintenance Mode Gate (controlled remotely via external Admin Web Portal)
+      if (admin.maintenanceMode && uiState.screen != ScreenRoute.SPLASH) {
+        MaintenanceOverlay(
+          message = admin.maintenanceMessage.ifBlank {
+            "LumiSort is updating with exciting new features. Back soon!"
+          },
+        )
       }
 
       // Modals
@@ -466,6 +524,8 @@ fun LumiSortApp(
         SpecialOfferModal(
           currentLevel = uiState.progress.currentLevel,
           coins = uiState.progress.coins,
+          specialOfferCoins = admin.specialOfferCoins,
+          leaderboardEnabled = admin.leaderboardEnabled,
           onDismiss = { viewModel.closeSpecialOfferModal() },
           onOpenLeaderboard = {
             if (viewModel.openLeaderboardFromOffer()) {
@@ -492,6 +552,10 @@ fun LumiSortApp(
           playerLevel = uiState.progress.currentLevel,
           dailyCoinsEarned = uiState.progress.dailyCoinsEarned,
           totalCoins = uiState.progress.coins,
+          tournamentPrizePool = admin.tournamentPrizePool,
+          cloudPlayers = uiState.cloudLeaderboardPlayers,
+          isSignedIn = uiState.signedInUid != null,
+          onGoogleSignIn = { triggerGoogleSignIn() },
           lastWinnerName = uiState.progress.lastWinnerName,
           lastWinnerCoins = uiState.progress.lastWinnerCoins,
           lastWinnerPrize = uiState.progress.lastWinnerPrize,
@@ -505,6 +569,10 @@ fun LumiSortApp(
           currentName = uiState.progress.playerName.ifBlank { "Player" },
           currentAvatar = uiState.progress.playerAvatar,
           soundOn = uiState.progress.soundOn,
+          signedInEmail = uiState.signedInEmail,
+          isLoadingAuth = isLoadingAuth,
+          onGoogleSignIn = { triggerGoogleSignIn() },
+          onGoogleSignOut = { triggerSignOut() },
           onSaveProfile = { name, avatar -> viewModel.updatePlayerProfile(name, avatar) },
           onToggleSound = { viewModel.toggleSound() },
           onDismiss = { viewModel.closeSettingsModal() },
@@ -514,6 +582,7 @@ fun LumiSortApp(
       if (uiState.showCoinModal) {
         CoinModal(
           coins = uiState.progress.coins,
+          freeCoinsBonus = admin.freeCoinsBonus,
           onDismiss = { viewModel.closeCoinModal() },
           onWatchBonus = { viewModel.requestReward(RewardType.FREE_25_COINS) },
         )
@@ -534,6 +603,7 @@ fun LumiSortApp(
           bonusDayIndex = uiState.progress.bonusDayIndex,
           lastClaimedDayIndex = uiState.progress.lastClaimedDayIndex,
           alreadyClaimedToday = viewModel.isDailyBonusClaimedToday(),
+          dailyBonusMultiplier = admin.dailyBonusMultiplier,
           onDismiss = { viewModel.closeDailyBonusModal() },
           onClaim = { viewModel.claimDailyBonus() },
         )
@@ -548,10 +618,15 @@ fun LumiSortApp(
         )
       }
 
-      if (uiState.showAdminPinModal) {
-        AdminPinModal(
-          onVerify = { entered -> viewModel.verifyAdminPinAndOpen(entered) },
-          onDismiss = { viewModel.closeAdminPinModal() },
+      val currentAuthError = authError
+      if (currentAuthError != null) {
+        AuthFeedbackModal(
+          message = currentAuthError,
+          onRetry = {
+            authError = null
+            triggerGoogleSignIn()
+          },
+          onDismiss = { authError = null },
         )
       }
 
@@ -603,10 +678,9 @@ fun LumiSortApp(
       }
     }
 
-    // Anchored Bottom Banner Ad (shown when SDK is ready, online, and enabled in Admin Panel)
+    // Anchored Bottom Banner Ad (shown when SDK is ready, online, and enabled in Admin Portal)
     if (isSdkReady &&
         uiState.screen != ScreenRoute.SPLASH &&
-        uiState.screen != ScreenRoute.ADMIN &&
         admin.adsEnabled &&
         admin.bannerEnabled &&
         uiState.networkStatus != NetworkStatus.OFFLINE) {
@@ -643,6 +717,50 @@ fun LumiSortApp(
           )
         }
       }
+    }
+  }
+}
+
+@Composable
+private fun MaintenanceOverlay(message: String) {
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier =
+      Modifier.fillMaxSize()
+        .background(Color(0xEB050814))
+        .safeDrawingPadding()
+        .padding(24.dp),
+  ) {
+    Column(
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(14.dp),
+      modifier =
+        Modifier.fillMaxWidth()
+          .widthIn(max = 380.dp)
+          .clip(RoundedCornerShape(24.dp))
+          .background(Color(0xFF111827))
+          .border(1.dp, PanelBorder, RoundedCornerShape(24.dp))
+          .padding(24.dp),
+    ) {
+      Icon(
+        imageVector = Icons.Filled.Build,
+        contentDescription = "Maintenance Mode",
+        tint = GoldAccent,
+        modifier = Modifier.size(48.dp),
+      )
+      Text(
+        text = "Maintenance in Progress",
+        color = Color.White,
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Black,
+        textAlign = TextAlign.Center,
+      )
+      Text(
+        text = message,
+        color = TextMuted,
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+      )
     }
   }
 }

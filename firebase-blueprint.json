@@ -1,0 +1,185 @@
+{
+  "entities": {
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global remote configuration controlling all LumiSort ads, economy, feature flags, announcements, and maintenance mode.",
+      "type": "object",
+      "properties": {
+        "adsEnabled": { "type": "boolean" },
+        "bannerEnabled": { "type": "boolean" },
+        "interstitialEnabled": { "type": "boolean" },
+        "rewardedEnabled": { "type": "boolean" },
+        "bannerAdUnitId": { "type": "string" },
+        "interstitialAdUnitId": { "type": "string" },
+        "rewardedAdUnitId": { "type": "string" },
+        "interstitialFrequency": { "type": "integer" },
+        "levelWinCoins": { "type": "integer" },
+        "specialOfferCoins": { "type": "integer" },
+        "freeCoinsBonus": { "type": "integer" },
+        "tournamentPrizePool": { "type": "integer" },
+        "storeDiscountPercent": { "type": "integer" },
+        "dailyBonusMultiplier": { "type": "integer" },
+        "dailyBonusEnabled": { "type": "boolean" },
+        "storeEnabled": { "type": "boolean" },
+        "leaderboardEnabled": { "type": "boolean" },
+        "specialOfferEnabled": { "type": "boolean" },
+        "hintsEnabled": { "type": "boolean" },
+        "extraGlassEnabled": { "type": "boolean" },
+        "skipLevelEnabled": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" },
+        "maintenanceMessage": { "type": "string" },
+        "announcementEnabled": { "type": "boolean" },
+        "announcementText": { "type": "string" },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "adsEnabled",
+        "bannerEnabled",
+        "interstitialEnabled",
+        "rewardedEnabled",
+        "bannerAdUnitId",
+        "interstitialAdUnitId",
+        "rewardedAdUnitId",
+        "interstitialFrequency",
+        "levelWinCoins",
+        "specialOfferCoins",
+        "freeCoinsBonus",
+        "tournamentPrizePool",
+        "storeDiscountPercent",
+        "dailyBonusMultiplier",
+        "dailyBonusEnabled",
+        "storeEnabled",
+        "leaderboardEnabled",
+        "specialOfferEnabled",
+        "hintsEnabled",
+        "extraGlassEnabled",
+        "skipLevelEnabled",
+        "maintenanceMode",
+        "maintenanceMessage",
+        "announcementEnabled",
+        "announcementText",
+        "updatedAt"
+      ]
+    },
+    "AdminSecurity": {
+      "title": "AdminSecurity",
+      "description": "Owner-only secret Admin Password hash and hint for secondary Admin Panel lock.",
+      "type": "object",
+      "properties": {
+        "passwordHash": { "type": "string" },
+        "hint": { "type": "string" },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["passwordHash", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Authorized secondary admin user mapping keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "label", "createdAt"]
+    },
+    "PlayerAnalytics": {
+      "title": "PlayerAnalytics",
+      "description": "Per-player activity, download region/country, and heartbeat telemetry (owner + admin readable).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "countryCode": { "type": "string" },
+        "countryName": { "type": "string" },
+        "timeZoneRegion": { "type": "string" },
+        "appVersion": { "type": "string" },
+        "unlockedLevel": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "activeDayKey": { "type": "string" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable install registration timestamp written via FieldValue.serverTimestamp()."
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Heartbeat timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "countryCode",
+        "countryName",
+        "timeZoneRegion",
+        "appVersion",
+        "unlockedLevel",
+        "coins",
+        "activeDayKey",
+        "createdAt",
+        "lastSeenAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public tournament leaderboard entry without PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "playerName": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "currentLevel": { "type": "integer" },
+        "dailyCoinsEarned": { "type": "integer" },
+        "dayKey": { "type": "string" },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "playerName",
+        "avatarId",
+        "currentLevel",
+        "dailyCoinsEarned",
+        "dayKey",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Global live app configuration document ('global')."
+    },
+    "/admin_private/{docId}": {
+      "schema": { "$ref": "#/entities/AdminSecurity" },
+      "description": "Owner-only secret Admin password hash ('security')."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Additional authorized admin UIDs managed by primary owner."
+    },
+    "/players/{uid}": {
+      "schema": { "$ref": "#/entities/PlayerAnalytics" },
+      "description": "Player install region, daily activity, and live online heartbeat."
+    },
+    "/leaderboard_entries/{uid}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Daily tournament player rankings visible to signed-in players."
+    }
+  }
+}

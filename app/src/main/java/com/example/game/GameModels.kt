@@ -59,6 +59,8 @@ object GameConstants {
       rank in 21..50 -> 10 // 30 * 10 = 300 (Total = 5,000)
       else -> 0
     }
+
+  const val OWNER_ADMIN_EMAIL = "sarkarlepika888@gmail.com"
 }
 
 enum class PlayerAvatar(
@@ -168,7 +170,6 @@ enum class ScreenRoute {
   STORE,
   LEVELS,
   GAME,
-  ADMIN,
 }
 
 enum class RewardType {
@@ -215,7 +216,31 @@ data class AdminConfig(
   val rewardedAdUnitId: String = GameConstants.DEFAULT_REWARDED_ID,
   val interstitialFrequency: Int = 3,
   val levelWinCoins: Int = GameConstants.LEVEL_WIN_COINS,
-  val adminPin: String = "1234",
+  val specialOfferCoins: Int = 100,
+  val freeCoinsBonus: Int = 25,
+  val tournamentPrizePool: Int = GameConstants.TOURNAMENT_PRIZE_POOL,
+  val storeDiscountPercent: Int = 0,
+  val dailyBonusMultiplier: Int = 1,
+  val dailyBonusEnabled: Boolean = true,
+  val storeEnabled: Boolean = true,
+  val leaderboardEnabled: Boolean = true,
+  val specialOfferEnabled: Boolean = true,
+  val hintsEnabled: Boolean = true,
+  val extraGlassEnabled: Boolean = true,
+  val skipLevelEnabled: Boolean = true,
+  val maintenanceMode: Boolean = false,
+  val maintenanceMessage: String = "LumiSort is updating with exciting new features. Back soon!",
+  val announcementEnabled: Boolean = false,
+  val announcementText: String = "",
+)
+
+data class CloudLeaderboardPlayer(
+  val userId: String,
+  val playerName: String,
+  val avatar: PlayerAvatar,
+  val currentLevel: Int,
+  val dailyCoinsEarned: Int,
+  val isCurrentUser: Boolean,
 )
 
 data class SavedProgress(
@@ -269,10 +294,13 @@ data class GameUiState(
   val showBonusCongratsModal: Boolean = false,
   val lastBonusBaseAmt: Int = 10,
   val bonusDoubleClaimed: Boolean = false,
-  val showAdminPinModal: Boolean = false,
   val showSpecialOfferModal: Boolean = false,
   val showLeaderboardModal: Boolean = false,
   val showSettingsModal: Boolean = false,
   val pendingReward: PendingReward? = null,
   val toastMessage: String? = null,
+  val signedInUid: String? = null,
+  val signedInEmail: String? = null,
+  val cloudConfigError: String? = null,
+  val cloudLeaderboardPlayers: List<CloudLeaderboardPlayer> = emptyList(),
 )

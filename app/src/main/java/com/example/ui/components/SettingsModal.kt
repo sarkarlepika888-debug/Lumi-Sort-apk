@@ -31,8 +31,10 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -56,6 +58,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -68,6 +71,10 @@ fun SettingsModal(
   currentName: String,
   currentAvatar: PlayerAvatar,
   soundOn: Boolean,
+  signedInEmail: String? = null,
+  isLoadingAuth: Boolean = false,
+  onGoogleSignIn: () -> Unit = {},
+  onGoogleSignOut: () -> Unit = {},
   onSaveProfile: (name: String, avatar: PlayerAvatar) -> Unit,
   onToggleSound: () -> Unit,
   onDismiss: () -> Unit,
@@ -360,6 +367,79 @@ fun SettingsModal(
                 checkedTrackColor = Color(0xFF8B5CF6),
               ),
           )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Cloud Google Account Row
+        Row(
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+          modifier =
+            Modifier.fillMaxWidth()
+              .shadow(4.dp, RoundedCornerShape(16.dp))
+              .clip(RoundedCornerShape(16.dp))
+              .background(Color.White)
+              .border(1.dp, Color(0xFFE9E2FC), RoundedCornerShape(16.dp))
+              .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f),
+          ) {
+            Icon(
+              imageVector = Icons.Filled.CloudDone,
+              contentDescription = "Cloud Sync",
+              tint = if (signedInEmail != null) Color(0xFF10B981) else Color(0xFF6366F1),
+              modifier = Modifier.size(22.dp),
+            )
+            Column {
+              Text(
+                text = if (signedInEmail != null) "Cloud Synced" else "Google Cloud Sync",
+                color = Color(0xFF3B1947),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+              )
+              Text(
+                text = signedInEmail ?: "Sign in to sync leaderboard & rewards",
+                color = Color(0xFF7E7196),
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+          }
+          Spacer(modifier = Modifier.width(8.dp))
+          Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+              Modifier.testTag("settings_google_auth_button")
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                  if (signedInEmail != null) Color(0xFFFEE2E2) else Color(0xFFEDE9FE)
+                )
+                .clickable(enabled = !isLoadingAuth) {
+                  if (signedInEmail != null) onGoogleSignOut() else onGoogleSignIn()
+                }
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+          ) {
+            if (isLoadingAuth) {
+              CircularProgressIndicator(
+                color = Color(0xFF6D28D9),
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(18.dp),
+              )
+            } else {
+              Text(
+                text = if (signedInEmail != null) "Sign Out" else "Sign In",
+                color = if (signedInEmail != null) Color(0xFFB91C1C) else Color(0xFF6D28D9),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+              )
+            }
+          }
         }
 
         Spacer(modifier = Modifier.height(20.dp))

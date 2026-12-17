@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LumiSort 3D — Owner Admin Portal</title>
+  <style>
+    :root {
+      --bg-0: #050814;
+      --bg-1: #0c1326;
+      --card: rgba(17, 24, 39, 0.84);
+      --card-soft: rgba(255, 255, 255, 0.04);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --sky: #38bdf8;
+      --gold: #fbbf24;
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.14), transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(251, 191, 36, 0.11), transparent 42%),
+        linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--emerald), var(--sky));
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 20px;
+      color: #052e16;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.25);
+    }
+
+    .brand h1 {
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--card-soft);
+      color: var(--text);
+    }
+
+    .pill.live {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+
+    .pill.warn {
+      border-color: rgba(251, 191, 36, 0.5);
+      background: rgba(251, 191, 36, 0.14);
+      color: #fde68a;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      min-height: 44px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, opacity 0.12s ease, filter 0.12s ease;
+      text-decoration: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--emerald), var(--emerald-dark));
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: var(--card-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .auth-wrapper {
+      max-width: 470px;
+      margin: 38px auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .auth-wrapper h2 {
+      font-size: 22px;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    .auth-wrapper p {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .field {
+      text-align: left;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+
+    .input, .textarea {
+      width: 100%;
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .input:focus, .textarea:focus {
+      border-color: var(--sky);
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    .error-box {
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      text-align: left;
+      margin-bottom: 14px;
+      word-break: break-word;
+    }
+
+    .info-box {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #bae6fd;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      text-align: left;
+      margin-top: 14px;
+    }
+
+    .grid-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .metric-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .metric-card .label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .metric-card .value {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .metric-card .sub {
+      font-size: 11px;
+      color: var(--sky);
+      margin-top: 2px;
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .card-header h3 {
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .card-header small {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    .toggle-row:last-child {
+      border-bottom: none;
+    }
+
+    .toggle-title {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .toggle-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--emerald);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .region-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.45);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      margin-bottom: 8px;
+    }
+
+    .region-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .bar-bg {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--sky), var(--emerald));
+    }
+
+    .num-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+    }
+
+    .sticky-save {
+      position: sticky;
+      bottom: 14px;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 18px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(12px);
+      margin-bottom: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 999;
+      background: #0f172a;
+      border: 1px solid var(--sky);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    .footer-note {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 12px 0 28px;
+    }
+
+    .footer-note a {
+      color: var(--sky);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="container">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">LS</div>
+        <div>
+          <h1>LumiSort 3D — Admin Portal</h1>
+          <p>বাইরের আলাদা ড্যাশবোর্ড • লাইভ ইউজার, ডাউনলোড লোকেশন ও ফুল অ্যাপ কন্ট্রোল</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="statusPill" class="pill warn">Signed Out</span>
+        <a
+          class="btn btn-ghost"
+          href="https://github.com/sarkarlepika888-debug/Lumi-Sort-apk/blob/main/docs/index.html"
+          target="_blank"
+          rel="noopener noreferrer"
+        >Edit Source on GitHub</a>
+        <button id="signOutBtn" class="btn btn-danger hidden" type="button">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- Gate 1: Google Sign-In -->
+    <section id="loginGate" class="auth-wrapper">
+      <h2>Owner Google Login</h2>
+      <p>
+        অ্যাডমিন প্যানেলে ঢুকতে আপনার ওনার গুগল অ্যাকাউন্ট (<strong>sarkarlepika888@gmail.com</strong>) দিয়ে সাইন-ইন করুন।
+      </p>
+      <div id="loginError" class="error-box hidden"></div>
+      <button id="googleSignInBtn" class="btn btn-gold" style="width: 100%;" type="button">
+        Sign in with Owner Google Account
+      </button>
+      <div class="info-box">
+        <strong>নোট (প্রথমবার লাইভ লিংক চালানোর জন্য):</strong> যদি এখানে <code>auth/unauthorized-domain</code> এরর দেখায়, তাহলে Firebase Console → Authentication → Settings → <strong>Authorized domains</strong>-এ আপনার <code>sarkarlepika888-debug.github.io</code> ডোমেইনটি Add করুন।
+      </div>
+    </section>
+
+    <!-- Gate 2: Not Owner -->
+    <section id="deniedGate" class="auth-wrapper hidden">
+      <h2 style="color: #fca5a5;">Owner Access Only</h2>
+      <p>
+        আপনি এখন লগইন আছেন: <strong id="deniedEmail">-</strong><br />
+        শুধুমাত্র ওনার অ্যাকাউন্ট থেকেই অ্যাপ কন্ট্রোল করা যাবে।
+      </p>
+      <button id="switchAccountBtn" class="btn btn-primary" style="width: 100%;" type="button">
+        Switch Google Account
+      </button>
+    </section>
+
+    <!-- Gate 3: Secret Password Create / Unlock -->
+    <section id="passwordGate" class="auth-wrapper hidden">
+      <h2 id="pwGateTitle">Secret Admin Password</h2>
+      <p id="pwGateSubtitle">আপনার প্রাইভেট অ্যাডমিন পাসওয়ার্ড দিন যেটা শুধু আপনিই জানেন।</p>
+      <div id="pwError" class="error-box hidden"></div>
+      <div id="pwHintDisplay" class="info-box hidden" style="margin-top: 0; margin-bottom: 12px;"></div>
+
+      <form id="pwForm">
+        <div class="field">
+          <label for="pwInput">Secret Admin Password (কমপক্ষে ৪ অক্ষর)</label>
+          <input id="pwInput" class="input" type="password" autocomplete="current-password" minlength="4" maxlength="32" required />
+        </div>
+        <div id="pwConfirmGroup" class="field hidden">
+          <label for="pwConfirmInput">Confirm Password</label>
+          <input id="pwConfirmInput" class="input" type="password" maxlength="32" />
+        </div>
+        <div id="pwHintGroup" class="field hidden">
+          <label for="pwHintInput">Optional Hint (শুধু আপনি দেখবেন)</label>
+          <input id="pwHintInput" class="input" type="text" maxlength="60" placeholder="যেমন: আমার জন্মসাল বা প্রিয় শব্দ" />
+        </div>
+        <button id="pwSubmitBtn" class="btn btn-primary" style="width: 100%; margin-top: 6px;" type="submit">
+          Unlock Admin Panel
+        </button>
+      </form>
+    </section>
+
+    <!-- Main Admin Dashboard -->
+    <main id="dashboard" class="hidden">
+      <!-- Live Analytics Metrics -->
+      <section class="grid-metrics">
+        <div class="metric-card">
+          <div class="label">Online Now (এখন অনলাইন)</div>
+          <div class="value" id="mOnlineNow">0</div>
+          <div class="sub">Last 5 minutes active</div>
+        </div>
+        <div class="metric-card">
+          <div class="label">Active Today (আজকে খেলেছে)</div>
+          <div class="value" id="mDailyActive">0</div>
+          <div class="sub" id="mTodayKey">Today</div>
+        </div>
+        <div class="metric-card">
+          <div class="label">Total Downloads (মোট ডাউনলোড)</div>
+          <div class="value" id="mTotalDownloads">0</div>
+          <div class="sub">Unique synced players</div>
+        </div>
+        <div class="metric-card">
+          <div class="label">Avg Unlocked Level</div>
+          <div class="value" id="mAvgLevel">1</div>
+          <div class="sub">Out of 100 levels</div>
+        </div>
+      </section>
+
+      <!-- Geography + Announcement / Maintenance -->
+      <section class="grid-main">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Top Download Locations</h3>
+              <small>কোন দেশ ও জোন থেকে সবচেয়ে বেশি ডাউনলোড এসেছে</small>
+            </div>
+            <span class="pill live">Live</span>
+          </div>
+          <div id="regionsList">
+            <p style="color: var(--muted); font-size: 13px;">Loading download locations...</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Maintenance &amp; Live Notice</h3>
+              <small>যেকোনো সময় অ্যাপ আপডেট নোটিশ বা মেইনটেন্যান্স চালু করুন</small>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">Maintenance Mode (অ্যাপ লক)</div>
+              <div class="toggle-sub">চালু করলে সব ইউজার আপডেট স্ক্রিন দেখবে</div>
+            </div>
+            <label class="switch">
+              <input id="maintenanceMode" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="field" style="margin-top: 8px;">
+            <label for="maintenanceMessage">Maintenance Message</label>
+            <textarea id="maintenanceMessage" class="textarea" maxlength="240"></textarea>
+          </div>
+
+          <div class="toggle-row" style="margin-top: 6px;">
+            <div>
+              <div class="toggle-title">Home Notice Banner (ঘোষণা ব্যানার)</div>
+              <div class="toggle-sub">হোম স্ক্রিনে লাইভ মেসেজ দেখান</div>
+            </div>
+            <label class="switch">
+              <input id="announcementEnabled" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="field" style="margin-top: 8px;">
+            <label for="announcementText">Announcement Text</label>
+            <input id="announcementText" class="input" type="text" maxlength="200" placeholder="যেমন: আজ ডাবল বোনাস ইভেন্ট চলছে!" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Features + Economy Controls -->
+      <section class="grid-main">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>App Feature Toggles</h3>
+              <small>গেমের যেকোনো ফিচার অন/অফ করুন</small>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">7-Day Daily Bonus</div>
+              <div class="toggle-sub">হোম স্ক্রিনের ডেইলি বোনাস বাটন</div>
+            </div>
+            <label class="switch"><input id="dailyBonusEnabled" type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">3D Glass &amp; Theme Store</div>
+              <div class="toggle-sub">স্টোর স্ক্রিন চালু বা বন্ধ</div>
+            </div>
+            <label class="switch"><input id="storeEnabled" type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">Daily Tournament Leaderboard</div>
+              <div class="toggle-sub">লিডারবোর্ড প্রতিযোগিতা</div>
+            </div>
+            <label class="switch"><input id="leaderboardEnabled" type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">Special Offer Gift Button</div>
+              <div class="toggle-sub">হোমের ডানপাশের গিফট ব্যাজ</div>
+            </div>
+            <label class="switch"><input id="specialOfferEnabled" type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">Hint Tool</div>
+              <div class="toggle-sub">গেমের ভেতরের Hint বাটন</div>
+            </div>
+            <label class="switch"><input id="hintsEnabled" type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">+Extra Glass Tool</div>
+              <div class="toggle-sub">নতুন খালি গ্লাস যোগ করার অপশন</div>
+            </div>
+            <label class="switch"><input id="extraGlassEnabled" type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">Skip Level Tool</div>
+              <label class="toggle-sub">লেভেল স্কিপ করার অপশন</label>
+            </div>
+            <label class="switch"><input id="skipLevelEnabled" type="checkbox" /><span class="slider"></span></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Coin Economy &amp; Events</h3>
+              <small>পুরস্কার, ডিসকাউন্ট ও টুর্নামেন্ট প্রাইজ নিয়ন্ত্রণ</small>
+            </div>
+          </div>
+          <div class="num-grid">
+            <div class="field">
+              <label for="levelWinCoins">Level Win Coins (1-5000)</label>
+              <input id="levelWinCoins" class="input" type="number" min="1" max="5000" />
+            </div>
+            <div class="field">
+              <label for="specialOfferCoins">Special Offer Coins (1-5000)</label>
+              <input id="specialOfferCoins" class="input" type="number" min="1" max="5000" />
+            </div>
+            <div class="field">
+              <label for="freeCoinsBonus">Free Coins Bonus (1-2000)</label>
+              <input id="freeCoinsBonus" class="input" type="number" min="1" max="2000" />
+            </div>
+            <div class="field">
+              <label for="tournamentPrizePool">Prize Pool (100-1M)</label>
+              <input id="tournamentPrizePool" class="input" type="number" min="100" max="1000000" />
+            </div>
+            <div class="field">
+              <label for="storeDiscountPercent">Store Discount % (0-90)</label>
+              <input id="storeDiscountPercent" class="input" type="number" min="0" max="90" />
+            </div>
+            <div class="field">
+              <label for="dailyBonusMultiplier">Daily Bonus Multiplier (1-10x)</label>
+              <input id="dailyBonusMultiplier" class="input" type="number" min="1" max="10" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AdMob & Admin Password Update -->
+      <section class="grid-main">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>AdMob Ads Control</h3>
+              <small>ব্যানার, ইন্টারস্টিশিয়াল ও রিওয়ার্ডেড বিজ্ঞাপন</small>
+            </div>
+            <button id="resetAdIdsBtn" class="btn btn-ghost" style="min-height: 36px; padding: 6px 10px; font-size: 12px;" type="button">
+              Reset Test IDs
+            </button>
+          </div>
+
+          <div class="toggle-row">
+            <div><div class="toggle-title">Master Ads Switch</div></div>
+            <label class="switch"><input id="adsEnabled" type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div><div class="toggle-title">Banner Ads</div></div>
+            <label class="switch"><input id="bannerEnabled" type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div><div class="toggle-title">Interstitial Ads</div></div>
+            <label class="switch"><input id="interstitialEnabled" type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div><div class="toggle-title">Rewarded Video Ads</div></div>
+            <label class="switch"><input id="rewardedEnabled" type="checkbox" /><span class="slider"></span></label>
+          </div>
+
+          <div class="num-grid" style="margin-top: 10px;">
+            <div class="field">
+              <label for="interstitialFrequency">Interstitial Frequency (Every N Wins, 1-20)</label>
+              <input id="interstitialFrequency" class="input" type="number" min="1" max="20" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="bannerAdUnitId">Banner Ad Unit ID</label>
+            <input id="bannerAdUnitId" class="input" type="text" maxlength="120" />
+          </div>
+          <div class="field">
+            <label for="interstitialAdUnitId">Interstitial Ad Unit ID</label>
+            <input id="interstitialAdUnitId" class="input" type="text" maxlength="120" />
+          </div>
+          <div class="field">
+            <label for="rewardedAdUnitId">Rewarded Ad Unit ID</label>
+            <input id="rewardedAdUnitId" class="input" type="text" maxlength="120" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Change Secret Admin Password</h3>
+              <small>আপনার প্রাইভেট পাসওয়ার্ড আপডেট করুন</small>
+            </div>
+          </div>
+          <form id="changePwForm">
+            <div class="field">
+              <label for="newPwInput">New Secret Password (min 4 chars)</label>
+              <input id="newPwInput" class="input" type="password" minlength="4" maxlength="32" required />
+            </div>
+            <div class="field">
+              <label for="newPwConfirmInput">Confirm New Password</label>
+              <input id="newPwConfirmInput" class="input" type="password" minlength="4" maxlength="32" required />
+            </div>
+            <div class="field">
+              <label for="newPwHintInput">Optional Hint</label>
+              <input id="newPwHintInput" class="input" type="text" maxlength="60" />
+            </div>
+            <button id="changePwBtn" class="btn btn-gold" style="width: 100%;" type="submit">
+              Update Admin Password
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Sticky Publish Bar -->
+      <div class="sticky-save">
+        <div>
+          <strong style="font-size: 14px;">Live Sync Ready</strong>
+          <div id="saveSubStatus" style="font-size: 12px; color: var(--muted);">
+            Save ক্লিক করলে সব প্লেয়ারের গেমে সাথে সাথে পরিবর্তন চলে যাবে।
+          </div>
+        </div>
+        <button id="publishConfigBtn" class="btn btn-primary" type="button">
+          Publish All Changes Live
+        </button>
+      </div>
+    </main>
+
+    <footer class="footer-note">
+      Standalone Portal File: <a href="https://github.com/sarkarlepika888-debug/Lumi-Sort-apk/blob/main/docs/index.html" target="_blank" rel="noopener noreferrer">docs/index.html</a> • Download Game APK from <a href="https://github.com/sarkarlepika888-debug/Lumi-Sort-apk/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+    </footer>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged,
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    import {
+      initializeFirestore,
+      doc,
+      collection,
+      getDoc,
+      setDoc,
+      updateDoc,
+      onSnapshot,
+      serverTimestamp,
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAvxRy-Yun56TFnqDXXjdVjbYxhCojFAYU",
+      authDomain: "gen-lang-client-0743512933.firebaseapp.com",
+      projectId: "gen-lang-client-0743512933",
+      storageBucket: "gen-lang-client-0743512933.firebasestorage.app",
+      messagingSenderId: "186386684966",
+      appId: "1:186386684966:android:2355a2af7d82b562fc1ae7",
+    };
+
+    const DATABASE_ID = "ai-studio-android-lumisort-4101078d-7e60-4a86-8ca4-8057160ea376";
+    const OWNER_EMAIL = "sarkarlepika888@gmail.com";
+    const TEST_ADS = {
+      banner: "ca-app-pub-3940256099942544/6300978111",
+      interstitial: "ca-app-pub-3940256099942544/1033173712",
+      rewarded: "ca-app-pub-3940256099942544/5224354917",
+    };
+
+    const DEFAULT_CONFIG = {
+      adsEnabled: true,
+      bannerEnabled: true,
+      interstitialEnabled: true,
+      rewardedEnabled: true,
+      bannerAdUnitId: TEST_ADS.banner,
+      interstitialAdUnitId: TEST_ADS.interstitial,
+      rewardedAdUnitId: TEST_ADS.rewarded,
+      interstitialFrequency: 3,
+      levelWinCoins: 25,
+      specialOfferCoins: 100,
+      freeCoinsBonus: 25,
+      tournamentPrizePool: 5000,
+      storeDiscountPercent: 0,
+      dailyBonusMultiplier: 1,
+      dailyBonusEnabled: true,
+      storeEnabled: true,
+      leaderboardEnabled: true,
+      specialOfferEnabled: true,
+      hintsEnabled: true,
+      extraGlassEnabled: true,
+      skipLevelEnabled: true,
+      maintenanceMode: false,
+      maintenanceMessage: "LumiSort is updating with exciting new features. Back soon!",
+      announcementEnabled: false,
+      announcementText: "",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = initializeFirestore(app, {}, DATABASE_ID);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+
+    // UI Elements
+    const $ = (id) => document.getElementById(id);
+    const statusPill = $("statusPill");
+    const signOutBtn = $("signOutBtn");
+    const loginGate = $("loginGate");
+    const loginError = $("loginError");
+    const deniedGate = $("deniedGate");
+    const passwordGate = $("passwordGate");
+    const dashboard = $("dashboard");
+    const pwError = $("pwError");
+    const pwHintDisplay = $("pwHintDisplay");
+    const pwConfirmGroup = $("pwConfirmGroup");
+    const pwHintGroup = $("pwHintGroup");
+
+    let unsubConfig = null;
+    let unsubPlayers = null;
+    let currentSecurityDoc = null;
+    let isPasswordUnlocked = false;
+    let currentConfigExists = false;
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
+    }
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    }
+
+    async function hashAdminPassword(raw) {
+      const text = `lumisort-admin-v1:${raw.trim()}`;
+      const buf = new TextEncoder().encode(text);
+      const digest = await crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    function countryFlag(code) {
+      const clean = (code || "").trim().toUpperCase();
+      if (!/^[A-Z]{2}$/.test(clean) || clean === "ZZ") return "🌍";
+      return String.fromCodePoint(
+        0x1f1e6 + clean.charCodeAt(0) - 65,
+        0x1f1e6 + clean.charCodeAt(1) - 65
+      );
+    }
+
+    function clampInt(val, min, max, fallback) {
+      const n = parseInt(val, 10);
+      if (Number.isNaN(n)) return fallback;
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function stopDashboardListeners() {
+      if (unsubConfig) { unsubConfig(); unsubConfig = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+    }
+
+    function showOnly(section) {
+      [loginGate, deniedGate, passwordGate, dashboard].forEach((el) => {
+        el.classList.toggle("hidden", el !== section);
+      });
+    }
+
+    function setConfigFormValues(cfg) {
+      const c = { ...DEFAULT_CONFIG, ...(cfg || {}) };
+      $("adsEnabled").checked = Boolean(c.adsEnabled);
+      $("bannerEnabled").checked = Boolean(c.bannerEnabled);
+      $("interstitialEnabled").checked = Boolean(c.interstitialEnabled);
+      $("rewardedEnabled").checked = Boolean(c.rewardedEnabled);
+      $("bannerAdUnitId").value = c.bannerAdUnitId || TEST_ADS.banner;
+      $("interstitialAdUnitId").value = c.interstitialAdUnitId || TEST_ADS.interstitial;
+      $("rewardedAdUnitId").value = c.rewardedAdUnitId || TEST_ADS.rewarded;
+      $("interstitialFrequency").value = clampInt(c.interstitialFrequency, 1, 20, 3);
+      $("levelWinCoins").value = clampInt(c.levelWinCoins, 1, 5000, 25);
+      $("specialOfferCoins").value = clampInt(c.specialOfferCoins, 1, 5000, 100);
+      $("freeCoinsBonus").value = clampInt(c.freeCoinsBonus, 1, 2000, 25);
+      $("tournamentPrizePool").value = clampInt(c.tournamentPrizePool, 100, 1000000, 5000);
+      $("storeDiscountPercent").value = clampInt(c.storeDiscountPercent, 0, 90, 0);
+      $("dailyBonusMultiplier").value = clampInt(c.dailyBonusMultiplier, 1, 10, 1);
+
+      $("dailyBonusEnabled").checked = Boolean(c.dailyBonusEnabled);
+      $("storeEnabled").checked = Boolean(c.storeEnabled);
+      $("leaderboardEnabled").checked = Boolean(c.leaderboardEnabled);
+      $("specialOfferEnabled").checked = Boolean(c.specialOfferEnabled);
+      $("hintsEnabled").checked = Boolean(c.hintsEnabled);
+      $("extraGlassEnabled").checked = Boolean(c.extraGlassEnabled);
+      $("skipLevelEnabled").checked = Boolean(c.skipLevelEnabled);
+
+      $("maintenanceMode").checked = Boolean(c.maintenanceMode);
+      $("maintenanceMessage").value = c.maintenanceMessage || DEFAULT_CONFIG.maintenanceMessage;
+      $("announcementEnabled").checked = Boolean(c.announcementEnabled);
+      $("announcementText").value = c.announcementText || "";
+    }
+
+    function readConfigPayload() {
+      return {
+        adsEnabled: $("adsEnabled").checked,
+        bannerEnabled: $("bannerEnabled").checked,
+        interstitialEnabled: $("interstitialEnabled").checked,
+        rewardedEnabled: $("rewardedEnabled").checked,
+        bannerAdUnitId: ($("bannerAdUnitId").value || "").trim().slice(0, 120),
+        interstitialAdUnitId: ($("interstitialAdUnitId").value || "").trim().slice(0, 120),
+        rewardedAdUnitId: ($("rewardedAdUnitId").value || "").trim().slice(0, 120),
+        interstitialFrequency: clampInt($("interstitialFrequency").value, 1, 20, 3),
+        levelWinCoins: clampInt($("levelWinCoins").value, 1, 5000, 25),
+        specialOfferCoins: clampInt($("specialOfferCoins").value, 1, 5000, 100),
+        freeCoinsBonus: clampInt($("freeCoinsBonus").value, 1, 2000, 25),
+        tournamentPrizePool: clampInt($("tournamentPrizePool").value, 100, 1000000, 5000),
+        storeDiscountPercent: clampInt($("storeDiscountPercent").value, 0, 90, 0),
+        dailyBonusMultiplier: clampInt($("dailyBonusMultiplier").value, 1, 10, 1),
+        dailyBonusEnabled: $("dailyBonusEnabled").checked,
+        storeEnabled: $("storeEnabled").checked,
+        leaderboardEnabled: $("leaderboardEnabled").checked,
+        specialOfferEnabled: $("specialOfferEnabled").checked,
+        hintsEnabled: $("hintsEnabled").checked,
+        extraGlassEnabled: $("extraGlassEnabled").checked,
+        skipLevelEnabled: $("skipLevelEnabled").checked,
+        maintenanceMode: $("maintenanceMode").checked,
+        maintenanceMessage: ($("maintenanceMessage").value || "").trim().slice(0, 240),
+        announcementEnabled: $("announcementEnabled").checked,
+        announcementText: ($("announcementText").value || "").trim().slice(0, 200),
+        updatedAt: serverTimestamp(),
+      };
+    }
+
+    function renderPlayersAnalytics(docs) {
+      const now = Date.now();
+      const onlineCutoff = now - 5 * 60 * 1000;
+      const tKey = todayKey();
+      let online = 0;
+      let daily = 0;
+      let sumLvl = 0;
+      const groups = new Map();
+
+      docs.forEach((p) => {
+        const seenMs = p.lastSeenAt && typeof p.lastSeenAt.toMillis === "function" ? p.lastSeenAt.toMillis() : 0;
+        if (seenMs >= onlineCutoff) online++;
+        if (p.activeDayKey === tKey) daily++;
+        sumLvl += Number(p.unlockedLevel || 1);
+
+        const code = (p.countryCode || "ZZ").toUpperCase();
+        const name = p.countryName || "Global";
+        const key = `${code}|${name}`;
+        if (!groups.has(key)) {
+          groups.set(key, { code, name, count: 0, zones: new Map() });
+        }
+        const g = groups.get(key);
+        g.count++;
+        const rawZone = (p.timeZoneRegion || "Global").split("/").pop().replace(/_/g, " ");
+        g.zones.set(rawZone, (g.zones.get(rawZone) || 0) + 1);
+      });
+
+      const total = docs.length;
+      $("mOnlineNow").textContent = online;
+      $("mDailyActive").textContent = daily;
+      $("mTodayKey").textContent = `Today (${tKey})`;
+      $("mTotalDownloads").textContent = total;
+      $("mAvgLevel").textContent = total > 0 ? Math.max(1, Math.min(100, Math.round(sumLvl / total))) : 1;
+
+      const regionsEl = $("regionsList");
+      if (total === 0) {
+        regionsEl.innerHTML = `<p style="color: var(--muted); font-size: 13px;">এখনো কোনো প্লেয়ার Google Sign-In করেনি। প্লেয়াররা খেললে এখান থেকে দেশ ও জোন দেখতে পারবেন।</p>`;
+        return;
+      }
+
+      const sorted = Array.from(groups.values()).sort((a, b) => b.count - a.count);
+      regionsEl.innerHTML = sorted
+        .map((g) => {
+          const pct = Math.round((g.count / total) * 100);
+          let topZone = "Global";
+          let topCount = -1;
+          g.zones.forEach((cnt, z) => {
+            if (cnt > topCount) { topCount = cnt; topZone = z; }
+          });
+          return `
+            <div class="region-item">
+              <div class="region-top">
+                <span>${countryFlag(g.code)} ${g.name} <small style="color: var(--muted); font-weight: 500;">(${topZone})</small></span>
+                <span style="color: var(--gold);">${g.count} (${pct}%)</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width: ${pct}%;"></div></div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function startDashboard() {
+      stopDashboardListeners();
+      setConfigFormValues(DEFAULT_CONFIG);
+      showOnly(dashboard);
+      statusPill.textContent = "Admin Live";
+      statusPill.className = "pill live";
+
+      unsubConfig = onSnapshot(
+        doc(db, "app_config", "global"),
+        (snap) => {
+          currentConfigExists = snap.exists();
+          if (snap.exists()) {
+            setConfigFormValues(snap.data());
+          }
+        },
+        (err) => showToast(`Config sync error: ${err.message}`)
+      );
+
+      unsubPlayers = onSnapshot(
+        collection(db, "players"),
+        (snap) => {
+          const docs = snap.docs.map((d) => d.data());
+          renderPlayersAnalytics(docs);
+        },
+        (err) => {
+          $("regionsList").innerHTML = `<div class="error-box">${err.message}</div>`;
+        }
+      );
+    }
+
+    async function checkIsAdmin(user) {
+      if (user.email === OWNER_EMAIL && user.emailVerified) return true;
+      try {
+        const snap = await getDoc(doc(db, "admins", user.uid));
+        return snap.exists();
+      } catch {
+        return false;
+      }
+    }
+
+    async function loadPasswordGate(user) {
+      pwError.classList.add("hidden");
+      $("pwInput").value = "";
+      $("pwConfirmInput").value = "";
+      $("pwHintInput").value = "";
+
+      try {
+        const secSnap = await getDoc(doc(db, "admin_private", "security"));
+        currentSecurityDoc = secSnap.exists() ? secSnap.data() : null;
+      } catch (err) {
+        currentSecurityDoc = null;
+        pwError.textContent = `Security check failed: ${err.message}`;
+        pwError.classList.remove("hidden");
+      }
+
+      const configured = Boolean(
+        currentSecurityDoc &&
+        typeof currentSecurityDoc.passwordHash === "string" &&
+        currentSecurityDoc.passwordHash.length === 64
+      );
+
+      if (!configured) {
+        $("pwGateTitle").textContent = "Set Secret Admin Password";
+        $("pwGateSubtitle").textContent = `Verified Owner (${user.email}): প্রথমবার একটি প্রাইভেট পাসওয়ার্ড সেট করুন।`;
+        pwConfirmGroup.classList.remove("hidden");
+        pwHintGroup.classList.remove("hidden");
+        pwHintDisplay.classList.add("hidden");
+        $("pwSubmitBtn").textContent = "Save Password & Open Dashboard";
+      } else {
+        $("pwGateTitle").textContent = "Unlock Admin Portal";
+        $("pwGateSubtitle").textContent = `Owner: ${user.email}`;
+        pwConfirmGroup.classList.add("hidden");
+        pwHintGroup.classList.add("hidden");
+        if (currentSecurityDoc.hint) {
+          pwHintDisplay.textContent = `Hint: ${currentSecurityDoc.hint}`;
+          pwHintDisplay.classList.remove("hidden");
+        } else {
+          pwHintDisplay.classList.add("hidden");
+        }
+        $("pwSubmitBtn").textContent = "Unlock Admin Panel";
+      }
+      showOnly(passwordGate);
+    }
+
+    $("googleSignInBtn").addEventListener("click", async () => {
+      loginError.classList.add("hidden");
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        const msg = err.code === "auth/unauthorized-domain"
+          ? `Unauthorized Domain (${location.hostname}): Firebase Console → Authentication → Settings → Authorized domains-এ "${location.hostname}" যোগ করুন।`
+          : err.message;
+        loginError.textContent = msg;
+        loginError.classList.remove("hidden");
+      }
+    });
+
+    $("switchAccountBtn").addEventListener("click", async () => {
+      await signOut(auth);
+      await signInWithPopup(auth, provider).catch(() => {});
+    });
+
+    signOutBtn.addEventListener("click", async () => {
+      isPasswordUnlocked = false;
+      stopDashboardListeners();
+      await signOut(auth);
+      showToast("Signed out");
+    });
+
+    $("pwForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      pwError.classList.add("hidden");
+      const rawPw = ($("pwInput").value || "").trim();
+      if (rawPw.length < 4) {
+        pwError.textContent = "পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।";
+        pwError.classList.remove("hidden");
+        return;
+      }
+
+      const configured = Boolean(
+        currentSecurityDoc &&
+        typeof currentSecurityDoc.passwordHash === "string" &&
+        currentSecurityDoc.passwordHash.length === 64
+      );
+
+      if (!configured) {
+        const confirmPw = ($("pwConfirmInput").value || "").trim();
+        if (rawPw !== confirmPw) {
+          pwError.textContent = "দুইবারের পাসওয়ার্ড মিলছে না।";
+          pwError.classList.remove("hidden");
+          return;
+        }
+        const hint = ($("pwHintInput").value || "").trim().slice(0, 60);
+        const hash = await hashAdminPassword(rawPw);
+        const payload = { passwordHash: hash, updatedAt: serverTimestamp() };
+        if (hint) payload.hint = hint;
+        await setDoc(doc(db, "admin_private", "security"), payload);
+        isPasswordUnlocked = true;
+        showToast("Secret password saved!");
+        startDashboard();
+      } else {
+        const enteredHash = await hashAdminPassword(rawPw);
+        if (enteredHash === currentSecurityDoc.passwordHash) {
+          isPasswordUnlocked = true;
+          startDashboard();
+        } else {
+          pwError.textContent = "ভুল অ্যাডমিন পাসওয়ার্ড দিয়েছেন!";
+          pwError.classList.remove("hidden");
+        }
+      }
+    });
+
+    $("publishConfigBtn").addEventListener("click", async () => {
+      const btn = $("publishConfigBtn");
+      btn.disabled = true;
+      btn.textContent = "Publishing...";
+      try {
+        const payload = readConfigPayload();
+        const ref = doc(db, "app_config", "global");
+        if (currentConfigExists) {
+          await updateDoc(ref, payload);
+        } else {
+          await setDoc(ref, payload);
+          currentConfigExists = true;
+        }
+        $("saveSubStatus").textContent = `Last published at ${new Date().toLocaleTimeString()}`;
+        showToast("All settings synced live to players!");
+      } catch (err) {
+        showToast(`Publish failed: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Publish All Changes Live";
+      }
+    });
+
+    $("resetAdIdsBtn").addEventListener("click", () => {
+      $("bannerAdUnitId").value = TEST_ADS.banner;
+      $("interstitialAdUnitId").value = TEST_ADS.interstitial;
+      $("rewardedAdUnitId").value = TEST_ADS.rewarded;
+      showToast("Google Test Ad IDs filled — click Publish to save.");
+    });
+
+    $("changePwForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pw = ($("newPwInput").value || "").trim();
+      const confirm = ($("newPwConfirmInput").value || "").trim();
+      const hint = ($("newPwHintInput").value || "").trim().slice(0, 60);
+      if (pw.length < 4) return showToast("পাসওয়ার্ড কমপক্ষে ৪ অক্ষর দিন।");
+      if (pw !== confirm) return showToast("নতুন পাসওয়ার্ড মিলছে না।");
+      try {
+        const hash = await hashAdminPassword(pw);
+        const payload = { passwordHash: hash, updatedAt: serverTimestamp() };
+        if (hint) payload.hint = hint;
+        const secRef = doc(db, "admin_private", "security");
+        await setDoc(secRef, payload);
+        $("newPwInput").value = "";
+        $("newPwConfirmInput").value = "";
+        showToast("Admin password updated successfully!");
+      } catch (err) {
+        showToast(`Update failed: ${err.message}`);
+      }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      stopDashboardListeners();
+      if (!user) {
+        isPasswordUnlocked = false;
+        signOutBtn.classList.add("hidden");
+        statusPill.textContent = "Signed Out";
+        statusPill.className = "pill warn";
+        showOnly(loginGate);
+        return;
+      }
+
+      signOutBtn.classList.remove("hidden");
+      const allowed = await checkIsAdmin(user);
+      if (!allowed) {
+        statusPill.textContent = "Access Denied";
+        statusPill.className = "pill warn";
+        $("deniedEmail").textContent = user.email || user.uid;
+        showOnly(deniedGate);
+        return;
+      }
+
+      if (isPasswordUnlocked) {
+        startDashboard();
+      } else {
+        statusPill.textContent = "Owner Verified";
+        statusPill.className = "pill";
+        await loadPasswordGate(user);
+      }
+    });
+  </script>
+</body>
+</html>
