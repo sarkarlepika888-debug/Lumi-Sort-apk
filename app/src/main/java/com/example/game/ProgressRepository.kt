@@ -70,6 +70,14 @@ class ProgressRepository(private val context: Context) {
     val MAINTENANCE_MESSAGE = stringPreferencesKey("admin_maintenance_message")
     val ANNOUNCEMENT_ENABLED = booleanPreferencesKey("admin_announcement_enabled")
     val ANNOUNCEMENT_TEXT = stringPreferencesKey("admin_announcement_text")
+    val DAILY_BONUS_COINS = intPreferencesKey("admin_daily_bonus_coins")
+    val DOUBLE_COIN_MULTIPLIER = intPreferencesKey("admin_double_coin_multiplier")
+    val ADMOB_ENABLED = booleanPreferencesKey("admin_admob_enabled")
+    val MONETAG_ENABLED = booleanPreferencesKey("admin_monetag_enabled")
+    val ADSTERRA_ENABLED = booleanPreferencesKey("admin_adsterra_enabled")
+    val MONETAG_ZONE_ID = stringPreferencesKey("admin_monetag_zone_id")
+    val ADSTERRA_KEY = stringPreferencesKey("admin_adsterra_key")
+    val ADMIN_COIN_SYNC_ID = intPreferencesKey("admin_coin_sync_id")
   }
 
   val progressFlow: Flow<SavedProgress> =
@@ -101,17 +109,25 @@ class ProgressRepository(private val context: Context) {
         bonusDayIndex = prefs[Keys.BONUS_DAY_INDEX] ?: 0,
         lastBonusClaimDayStr = prefs[Keys.LAST_BONUS_DAY_STR] ?: "",
         lastClaimedDayIndex = prefs[Keys.LAST_CLAIMED_DAY_INDEX] ?: -1,
+        adminCoinSyncId = prefs[Keys.ADMIN_COIN_SYNC_ID] ?: 0,
         adminConfig =
           AdminConfig(
             adsEnabled = prefs[Keys.ADS_ENABLED] ?: true,
             bannerEnabled = prefs[Keys.BANNER_ENABLED] ?: true,
             interstitialEnabled = prefs[Keys.INTERSTITIAL_ENABLED] ?: true,
             rewardedEnabled = prefs[Keys.REWARDED_ENABLED] ?: true,
+            admobEnabled = prefs[Keys.ADMOB_ENABLED] ?: true,
+            monetagEnabled = prefs[Keys.MONETAG_ENABLED] ?: false,
+            adsterraEnabled = prefs[Keys.ADSTERRA_ENABLED] ?: false,
             bannerAdUnitId = prefs[Keys.BANNER_ID] ?: GameConstants.DEFAULT_BANNER_ID,
             interstitialAdUnitId = prefs[Keys.INTERSTITIAL_ID] ?: GameConstants.DEFAULT_INTERSTITIAL_ID,
             rewardedAdUnitId = prefs[Keys.REWARDED_ID] ?: GameConstants.DEFAULT_REWARDED_ID,
+            monetagZoneId = prefs[Keys.MONETAG_ZONE_ID] ?: "",
+            adsterraKey = prefs[Keys.ADSTERRA_KEY] ?: "",
             interstitialFrequency = prefs[Keys.INTERSTITIAL_FREQ] ?: 3,
             levelWinCoins = prefs[Keys.LEVEL_WIN_COINS] ?: GameConstants.LEVEL_WIN_COINS,
+            dailyBonusCoins = prefs[Keys.DAILY_BONUS_COINS] ?: 10,
+            doubleCoinMultiplier = prefs[Keys.DOUBLE_COIN_MULTIPLIER] ?: 2,
             specialOfferCoins = prefs[Keys.SPECIAL_OFFER_COINS] ?: 100,
             freeCoinsBonus = prefs[Keys.FREE_COINS_BONUS] ?: 25,
             tournamentPrizePool = prefs[Keys.TOURNAMENT_PRIZE_POOL] ?: GameConstants.TOURNAMENT_PRIZE_POOL,
@@ -161,17 +177,25 @@ class ProgressRepository(private val context: Context) {
       prefs[Keys.BONUS_DAY_INDEX] = progress.bonusDayIndex
       prefs[Keys.LAST_BONUS_DAY_STR] = progress.lastBonusClaimDayStr
       prefs[Keys.LAST_CLAIMED_DAY_INDEX] = progress.lastClaimedDayIndex
+      prefs[Keys.ADMIN_COIN_SYNC_ID] = progress.adminCoinSyncId
 
       val admin = progress.adminConfig
       prefs[Keys.ADS_ENABLED] = admin.adsEnabled
       prefs[Keys.BANNER_ENABLED] = admin.bannerEnabled
       prefs[Keys.INTERSTITIAL_ENABLED] = admin.interstitialEnabled
       prefs[Keys.REWARDED_ENABLED] = admin.rewardedEnabled
+      prefs[Keys.ADMOB_ENABLED] = admin.admobEnabled
+      prefs[Keys.MONETAG_ENABLED] = admin.monetagEnabled
+      prefs[Keys.ADSTERRA_ENABLED] = admin.adsterraEnabled
       prefs[Keys.BANNER_ID] = admin.bannerAdUnitId
       prefs[Keys.INTERSTITIAL_ID] = admin.interstitialAdUnitId
       prefs[Keys.REWARDED_ID] = admin.rewardedAdUnitId
+      prefs[Keys.MONETAG_ZONE_ID] = admin.monetagZoneId
+      prefs[Keys.ADSTERRA_KEY] = admin.adsterraKey
       prefs[Keys.INTERSTITIAL_FREQ] = admin.interstitialFrequency
       prefs[Keys.LEVEL_WIN_COINS] = admin.levelWinCoins
+      prefs[Keys.DAILY_BONUS_COINS] = admin.dailyBonusCoins
+      prefs[Keys.DOUBLE_COIN_MULTIPLIER] = admin.doubleCoinMultiplier
       prefs[Keys.SPECIAL_OFFER_COINS] = admin.specialOfferCoins
       prefs[Keys.FREE_COINS_BONUS] = admin.freeCoinsBonus
       prefs[Keys.TOURNAMENT_PRIZE_POOL] = admin.tournamentPrizePool

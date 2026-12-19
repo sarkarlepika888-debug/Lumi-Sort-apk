@@ -216,6 +216,7 @@ private fun OutlinedGoldStar(size: Dp = 44.dp) {
 fun WinModal(
   totalCoins: Int,
   winCoins: Int,
+  doubleMultiplier: Int = 2,
   doubleClaimed: Boolean,
   onHome: () -> Unit,
   onLevels: () -> Unit,
@@ -309,7 +310,7 @@ fun WinModal(
         ) {
           StylishCoinIcon(size = 28.dp)
           Text(
-            text = "+${if (doubleClaimed) winCoins * 2 else winCoins}",
+            text = "+${if (doubleClaimed) winCoins * doubleMultiplier.coerceIn(2, 10) else winCoins}",
             color = Color(0xFFFACC15),
             fontSize = 24.sp,
             fontWeight = FontWeight.Black,
@@ -391,7 +392,7 @@ fun WinModal(
         ) {
           AdTvIcon(tint = Color.White, modifier = Modifier.size(22.dp))
           Text(
-            text = if (doubleClaimed) "2X Reward Claimed" else "Watch Ad – 2X Reward",
+            text = if (doubleClaimed) "${doubleMultiplier.coerceIn(2, 10)}X Reward Claimed" else "Watch Ad – ${doubleMultiplier.coerceIn(2, 10)}X Reward",
             color = Color.White,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.ExtraBold,
@@ -602,15 +603,18 @@ fun DailyBonusModal(
   bonusDayIndex: Int,
   lastClaimedDayIndex: Int,
   alreadyClaimedToday: Boolean,
+  dailyBonusCoins: Int = 10,
   dailyBonusMultiplier: Int = 1,
   onDismiss: () -> Unit,
   onClaim: () -> Unit,
 ) {
   val multiplier = dailyBonusMultiplier.coerceIn(1, 10)
+  val baseCoin = dailyBonusCoins.coerceIn(1, 5000)
   val displayDayIdx =
     if (alreadyClaimedToday && lastClaimedDayIndex in 0..6) lastClaimedDayIndex
     else bonusDayIndex % 7
-  val todayCoins = GameConstants.DAILY_REWARDS[displayDayIdx] * multiplier
+  fun rewardForDay(d: Int): Int = ((GameConstants.DAILY_REWARDS[d] * baseCoin) / 10).coerceAtLeast(1) * multiplier
+  val todayCoins = rewardForDay(displayDayIdx)
 
   ModalContainer(onDismiss = onDismiss, showCloseButton = true) {
     Text(
@@ -671,7 +675,7 @@ fun DailyBonusModal(
                 color = textColor,
               )
               Text(
-                text = "+${GameConstants.DAILY_REWARDS[d] * multiplier}",
+                text = "+${rewardForDay(d)}",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Black,
                 color = textColor,
@@ -695,11 +699,13 @@ fun DailyBonusModal(
 @Composable
 fun BonusCongratsModal(
   baseAmt: Int,
+  doubleMultiplier: Int = 2,
   doubleClaimed: Boolean,
   onDoubleReward: () -> Unit,
   onContinue: () -> Unit,
 ) {
-  val displayed = if (doubleClaimed) baseAmt * 2 else baseAmt
+  val mult = doubleMultiplier.coerceIn(2, 10)
+  val displayed = if (doubleClaimed) baseAmt * mult else baseAmt
   ModalContainer {
     Text(
       text = stringResource(R.string.congratulations),
@@ -725,7 +731,7 @@ fun BonusCongratsModal(
       style = MaterialTheme.typography.bodyMedium,
     )
     ModalGoldButton(
-      text = if (doubleClaimed) "2x Reward Claimed" else "Watch Ad for 2x Reward",
+      text = if (doubleClaimed) "${mult}x Reward Claimed" else "Watch Ad for ${mult}x Reward",
       enabled = !doubleClaimed,
       testTag = "bonus_2x_button",
       onClick = onDoubleReward,

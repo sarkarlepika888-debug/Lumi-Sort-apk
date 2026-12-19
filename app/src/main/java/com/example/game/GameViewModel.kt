@@ -38,6 +38,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private var cloudConfigJob: Job? = null
   private var cloudLeaderboardJob: Job? = null
   private var heartbeatJob: Job? = null
+  private var selfPlayerJob: Job? = null
   private var cloudSyncPlayerJob: Job? = null
 
   init {
@@ -63,33 +64,118 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       }
       _uiState.update { it.copy(progress = initialProgress) }
       settled.second?.let { showToast(it) }
+      startAppConfigSync()
       startSplashSequence()
     }
     viewModelScope.launch {
+      var previousStatus = networkMonitor.status.value
       networkMonitor.status.collect { netStatus ->
         _uiState.update { it.copy(networkStatus = netStatus) }
+        if (previousStatus == NetworkStatus.OFFLINE && netStatus != NetworkStatus.OFFLINE) {
+          refreshRemoteConfigNow()
+          if (cloudConfigJob?.isActive != true) {
+            startAppConfigSync()
+          }
+        }
+        previousStatus = netStatus
       }
     }
   }
 
-  private fun stopAllCloudListeners() {
+  private fun applyRemoteConfig(remoteConfig: AdminConfig) {
+    var updatedToPersist: SavedProgress? = null
+    _uiState.update { state ->
+      val nextProgress = state.progress.copy(adminConfig = remoteConfig)
+      updatedToPersist = nextProgress
+      state.copy(progress = nextProgress, cloudConfigError = null)
+    }
+    updatedToPersist?.let { toSave ->
+      viewModelScope.launch { runCatching { repository.saveProgress(toSave) } }
+    }
+  }
+
+  private fun refreshRemoteConfigNow() {
+    val repo = cloudRepo ?: return
+    viewModelScope.launch {
+      val fetched = repo.fetchAppConfigFromServer()
+      if (fetched != null) {
+        applyRemoteConfig(fetched)
+      }
+    }
+  }
+
+  private fun startAppConfigSync() {
+    val repo = cloudRepo ?: return
     cloudConfigJob?.cancel()
+    cloudConfigJob =
+      viewModelScope.launch {
+        while (true) {
+          val fresh = runCatching { repo.fetchAppConfigFromServer() }.getOrNull()
+          if (fresh != null) {
+            applyRemoteConfig(fresh)
+          }
+          var shouldRetry = false
+          repo
+            .observeAppConfig()
+            .catch { error ->
+              val firestoreError =
+                generateSequence(error) { it.cause }
+                  .filterIsInstance<FirebaseFirestoreException>()
+                  .firstOrNull()
+              if (firestoreError == null && error is CancellationException) throw error
+              val rootError = firestoreError ?: error
+              _uiState.update {
+                it.copy(cloudConfigError = rootError.message ?: "Cloud config sync error")
+              }
+              shouldRetry = true
+            }
+            .collect { remoteConfig ->
+              if (remoteConfig != null) {
+                applyRemoteConfig(remoteConfig)
+              }
+            }
+          if (!shouldRetry) break
+          delay(4_000L)
+        }
+      }
+  }
+
+  private fun stopUserCloudListeners() {
     cloudLeaderboardJob?.cancel()
     heartbeatJob?.cancel()
+    selfPlayerJob?.cancel()
     cloudSyncPlayerJob?.cancel()
-    cloudConfigJob = null
     cloudLeaderboardJob = null
     heartbeatJob = null
+    selfPlayerJob = null
     cloudSyncPlayerJob = null
+  }
+
+  fun onAppForeground() {
+    refreshRemoteConfigNow()
+    val repo = cloudRepo ?: return
+    if (_uiState.value.signedInUid != null) {
+      viewModelScope.launch { runCatching { repo.updateOnlineState(true) } }
+    }
+  }
+
+  fun onAppBackground() {
+    val repo = cloudRepo ?: return
+    if (_uiState.value.signedInUid != null) {
+      viewModelScope.launch { runCatching { repo.updateOnlineState(false) } }
+    }
   }
 
   fun prepareSignOut(onReadyToSignOut: suspend () -> Unit) {
     viewModelScope.launch {
       withContext(NonCancellable) {
-        stopAllCloudListeners()
+        stopUserCloudListeners()
+        runCatching { cloudRepo?.updateOnlineState(false) }
         _uiState.update {
           it.copy(
             cloudLeaderboardPlayers = emptyList(),
+            isBanned = false,
+            banReason = "",
           )
         }
         onReadyToSignOut()
@@ -98,14 +184,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun onAuthUserChanged(user: FirebaseUser?) {
-    stopAllCloudListeners()
+    stopUserCloudListeners()
     if (user == null || user.uid.isBlank()) {
       _uiState.update {
         it.copy(
           signedInUid = null,
           signedInEmail = null,
           cloudLeaderboardPlayers = emptyList(),
-          cloudConfigError = null,
+          isBanned = false,
+          banReason = "",
         )
       }
       return
@@ -118,34 +205,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       it.copy(
         signedInUid = uid,
         signedInEmail = email,
-        cloudConfigError = null,
       )
     }
 
-    // 1. Observe global remote app configuration published from the external Admin Portal
-    cloudConfigJob =
-      viewModelScope.launch {
-        repo
-          .observeAppConfig()
-          .catch { error ->
-            val firestoreError =
-              generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            val rootError = firestoreError ?: error
-            _uiState.update { it.copy(cloudConfigError = rootError.message ?: "Cloud config sync error") }
-          }
-          .collect { remoteConfig ->
-            if (remoteConfig != null) {
-              val updatedProgress = _uiState.value.progress.copy(adminConfig = remoteConfig)
-              _uiState.update { it.copy(progress = updatedProgress, cloudConfigError = null) }
-              runCatching { repository.saveProgress(updatedProgress) }
-            }
-          }
-      }
-
-    // 2. Observe today's real-player tournament leaderboard
+    // 1. Observe today's real-player tournament leaderboard
     cloudLeaderboardJob =
       viewModelScope.launch {
         repo
@@ -162,17 +225,65 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           }
       }
 
-    // 3. Upsert initial install/session analytics + 60s live heartbeat (consumed by external Admin Portal)
+    // 2. Observe Admin Coin Balance / Ban overrides on players/{uid}
+    selfPlayerJob =
+      viewModelScope.launch {
+        repo
+          .observeSelfPlayerDoc()
+          .catch { error ->
+            val firestoreError =
+              generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError == null && error is CancellationException) throw error
+          }
+          .collect { playerDoc ->
+            if (playerDoc != null) {
+              var updatedToPersist: SavedProgress? = null
+              val remoteSyncId = playerDoc.adminCoinSyncId.toInt()
+              val remoteAdminCoins = playerDoc.adminCoinBalance.toInt().coerceIn(0, 10_000_000)
+              _uiState.update { state ->
+                val curProgress = state.progress
+                val nextProgress =
+                  if (remoteSyncId > curProgress.adminCoinSyncId) {
+                    val synced = curProgress.copy(coins = remoteAdminCoins, adminCoinSyncId = remoteSyncId)
+                    updatedToPersist = synced
+                    synced
+                  } else {
+                    curProgress
+                  }
+                state.copy(
+                  progress = nextProgress,
+                  isBanned = playerDoc.banned,
+                  banReason = playerDoc.banReason,
+                )
+              }
+              updatedToPersist?.let { toSave ->
+                viewModelScope.launch { runCatching { repository.saveProgress(toSave) } }
+              }
+            }
+          }
+      }
+
+    // 3. Upsert initial install/session analytics + 30s live online heartbeat
     heartbeatJob =
       viewModelScope.launch {
+        var firstTick = true
         while (true) {
           val cur = _uiState.value.progress
           val day = todayKey()
           runCatching {
-            repo.upsertPlayerAnalytics(cur, day, BuildConfig.VERSION_NAME)
+            repo.upsertPlayerAnalytics(
+              progress = cur,
+              dayKey = day,
+              appVersion = BuildConfig.VERSION_NAME,
+              online = true,
+              isNewSession = firstTick,
+            )
             repo.upsertLeaderboardEntry(cur, day)
           }
-          delay(60_000L)
+          firstTick = false
+          delay(30_000L)
         }
       }
   }
@@ -626,7 +737,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     val dayIdx = current.bonusDayIndex % 7
     val multiplier = current.adminConfig.dailyBonusMultiplier.coerceIn(1, 10)
-    val baseAmt = GameConstants.DAILY_REWARDS[dayIdx] * multiplier
+    val baseDaily = current.adminConfig.dailyBonusCoins.coerceIn(1, 5000)
+    val scaledDayAmt = ((GameConstants.DAILY_REWARDS[dayIdx] * baseDaily) / 10).coerceAtLeast(1)
+    val baseAmt = scaledDayAmt * multiplier
 
     saveProgress {
       val withCoins = awardEarnedCoins(it, baseAmt)
@@ -711,17 +824,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       return
     }
     val winCoins = admin.levelWinCoins
+    val doubleMult = admin.doubleCoinMultiplier.coerceIn(2, 10)
+    val extraDoubleCoins = winCoins * (doubleMult - 1)
     val freeCoins = admin.freeCoinsBonus
     val specialCoins = admin.specialOfferCoins
     val (defaultTitle, defaultDesc) =
       when (type) {
         RewardType.FREE_25_COINS -> "Free Coins Bonus" to "Watch an ad to collect +$freeCoins Coins."
         RewardType.WATCH_AD_100_COINS -> "Watch Ad +$specialCoins Coins" to "Watch an ad to collect +$specialCoins Coins."
-        RewardType.DOUBLE_COINS -> "2x Level Reward" to "Watch an ad to double your win reward (+$winCoins extra coins)!"
+        RewardType.DOUBLE_COINS -> "${doubleMult}x Level Reward" to "Watch an ad to multiply your win reward (+$extraDoubleCoins extra coins)!"
         RewardType.UNLOCK_GLASS -> "Unlock Extra Glass" to "Watch an ad to unlock this sealed glass on the board."
         RewardType.ADD_EMPTY_GLASS -> "Add Empty Glass" to "Watch an ad to add a free empty glass."
         RewardType.REFILL_ONE_TOOL -> "Free Tool Refill" to "Watch an ad to get +1 ${param?.uppercase() ?: "TOOL"}."
-        RewardType.DAILY_BONUS_2X -> "2x Daily Bonus" to "Watch an ad to double today's daily reward!"
+        RewardType.DAILY_BONUS_2X -> "${doubleMult}x Daily Bonus" to "Watch an ad to multiply today's daily reward!"
         RewardType.SKIP_LEVEL -> "Skip Level" to "Watch an ad to unlock and skip to the next level."
       }
     val reward =
@@ -838,10 +953,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       }
       RewardType.DOUBLE_COINS -> {
         if (!state.doubleCoinsClaimedThisWin) {
-          saveProgress { awardEarnedCoins(it, winCoins) }
+          val mult = state.progress.adminConfig.doubleCoinMultiplier.coerceIn(2, 10)
+          val extra = winCoins * (mult - 1)
+          saveProgress { awardEarnedCoins(it, extra) }
           soundEffects.playTubeComplete(state.progress.soundOn)
           _uiState.update { it.copy(doubleCoinsClaimedThisWin = true) }
-          showToast("2x Coins claimed (+${winCoins * 2} total)!")
+          showToast("${mult}x Coins claimed (+${winCoins * mult} total)!")
         }
       }
       RewardType.UNLOCK_GLASS -> {
@@ -877,11 +994,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       }
       RewardType.DAILY_BONUS_2X -> {
         if (!state.bonusDoubleClaimed) {
-          val extra = state.lastBonusBaseAmt
+          val mult = state.progress.adminConfig.doubleCoinMultiplier.coerceIn(2, 10)
+          val extra = state.lastBonusBaseAmt * (mult - 1)
           saveProgress { awardEarnedCoins(it, extra) }
           soundEffects.playTubeComplete(state.progress.soundOn)
           _uiState.update { it.copy(bonusDoubleClaimed = true) }
-          showToast("2x Bonus (+${extra * 2} coins total)!")
+          showToast("${mult}x Bonus (+${state.lastBonusBaseAmt * mult} coins total)!")
         }
       }
       RewardType.SKIP_LEVEL -> {

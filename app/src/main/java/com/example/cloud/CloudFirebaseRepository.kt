@@ -1,6 +1,7 @@
 package com.example.cloud
 
 import android.content.Context
+import android.os.Build
 import android.util.Log
 import com.example.R
 import com.example.game.AdminConfig
@@ -16,6 +17,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import java.util.Locale
 import java.util.TimeZone
@@ -83,11 +85,14 @@ fun handleFirestoreError(
 class CloudFirebaseRepository(
   private val db: FirebaseFirestore,
   private val auth: FirebaseAuth = Firebase.auth,
+  private val appContext: Context? = null,
 ) {
   constructor(context: Context) : this(
-    FirebaseFirestore.getInstance(
+    db = FirebaseFirestore.getInstance(
       context.applicationContext.getString(R.string.firestore_database_id)
-    )
+    ),
+    auth = Firebase.auth,
+    appContext = context.applicationContext,
   )
 
   private fun requireUserId(): String {
@@ -95,9 +100,12 @@ class CloudFirebaseRepository(
       ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
   }
 
+  /**
+   * Reads primary live Admin Controls from `adminControls/global` without requiring player login.
+   * Falls back to `app_config/global` only if `adminControls/global` has not been created yet.
+   */
   fun observeAppConfig(): Flow<AdminConfig?> = flow {
-    val uid = auth.currentUser?.uid ?: return@flow
-    val docRef = db.collection("app_config").document("global")
+    val docRef = db.collection("adminControls").document("global")
     val path = docRef.path
     emitAll(
       docRef
@@ -106,12 +114,22 @@ class CloudFirebaseRepository(
           if (snapshot.exists()) {
             snapshot
               .toObject(
-                CloudAppConfigDoc::class.java,
+                CloudAdminControlsDoc::class.java,
                 DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
               )
               ?.toDomain()
           } else {
-            null
+            runCatching {
+              val legacy = db.collection("app_config").document("global").get().await()
+              if (legacy.exists()) {
+                legacy
+                  .toObject(
+                    CloudAppConfigDoc::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+                  )
+                  ?.toDomain()
+              } else null
+            }.getOrNull()
           }
         }
         .catch { error ->
@@ -121,8 +139,74 @@ class CloudFirebaseRepository(
               .firstOrNull()
           if (firestoreError == null && error is CancellationException) throw error
           val exceptionToLog = firestoreError ?: (error as? Exception)
-          if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+          if (exceptionToLog != null) {
             handleFirestoreError(exceptionToLog, OperationType.GET, path)
+          }
+          throw error
+        }
+    )
+  }
+
+  suspend fun fetchAppConfigFromServer(): AdminConfig? {
+    val docRef = db.collection("adminControls").document("global")
+    return try {
+      val snapshot =
+        runCatching { docRef.get(Source.SERVER).await() }
+          .getOrElse { docRef.get().await() }
+      if (snapshot.exists()) {
+        snapshot
+          .toObject(
+            CloudAdminControlsDoc::class.java,
+            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+          )
+          ?.toDomain()
+      } else {
+        val legacyRef = db.collection("app_config").document("global")
+        val legacy =
+          runCatching { legacyRef.get(Source.SERVER).await() }
+            .getOrElse { legacyRef.get().await() }
+        if (legacy.exists()) {
+          legacy
+            .toObject(
+              CloudAppConfigDoc::class.java,
+              DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+            )
+            ?.toDomain()
+        } else {
+          null
+        }
+      }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.GET, docRef.path)
+      null
+    }
+  }
+
+  fun observeSelfPlayerDoc(): Flow<CloudPlayerAnalyticsDoc?> = flow {
+    val uid = auth.currentUser?.uid ?: return@flow
+    val docRef = db.collection("players").document(uid)
+    emitAll(
+      docRef
+        .snapshots()
+        .map { snapshot ->
+          if (snapshot.exists()) {
+            snapshot.toObject(
+              CloudPlayerAnalyticsDoc::class.java,
+              DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+            )
+          } else null
+        }
+        .catch { error ->
+          val firestoreError =
+            generateSequence(error) { it.cause }
+              .filterIsInstance<FirebaseFirestoreException>()
+              .firstOrNull()
+          if (firestoreError == null && error is CancellationException) throw error
+          val exceptionToLog = firestoreError ?: (error as? Exception)
+          if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+            handleFirestoreError(exceptionToLog, OperationType.GET, docRef.path)
           }
           throw error
         }
@@ -172,10 +256,46 @@ class CloudFirebaseRepository(
     )
   }
 
+  private fun detectCity(timeZoneId: String, countryName: String): String {
+    if (timeZoneId.equals("Asia/Calcutta", ignoreCase = true) ||
+        timeZoneId.equals("Asia/Kolkata", ignoreCase = true)) {
+      return "Kolkata"
+    }
+    val rawCity = timeZoneId.substringAfterLast('/', "").replace('_', ' ').trim()
+    return when {
+      rawCity.isNotBlank() && !rawCity.equals("UTC", ignoreCase = true) && !rawCity.equals("GMT", ignoreCase = true) ->
+        rawCity.take(64)
+      countryName.isNotBlank() -> countryName.take(64)
+      else -> "Unknown"
+    }
+  }
+
+  private fun detectInstallSource(): String {
+    val ctx = appContext ?: return "Unknown"
+    val installer =
+      runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          ctx.packageManager.getInstallSourceInfo(ctx.packageName).installingPackageName
+        } else {
+          @Suppress("DEPRECATION")
+          ctx.packageManager.getInstallerPackageName(ctx.packageName)
+        }
+      }.getOrNull().orEmpty()
+
+    return when (installer) {
+      "com.android.vending" -> "Play Store"
+      "com.google.android.packageinstaller",
+      "com.google.android.gms" -> "Google"
+      else -> "Unknown"
+    }
+  }
+
   suspend fun upsertPlayerAnalytics(
     progress: SavedProgress,
     dayKey: String,
     appVersion: String,
+    online: Boolean = true,
+    isNewSession: Boolean = false,
   ): Result<Unit> {
     val uidFallback = auth.currentUser?.uid ?: "unauthenticated"
     var path = "players/$uidFallback"
@@ -186,40 +306,76 @@ class CloudFirebaseRepository(
       val locale = Locale.getDefault()
       val rawCountryCode = locale.country.trim().uppercase(Locale.US)
       val countryCode = if (rawCountryCode.length in 2..8) rawCountryCode else "ZZ"
-      val countryName =
-        locale.displayCountry.trim().ifBlank { "Global" }.take(80)
-      val timeZoneRegion =
-        TimeZone.getDefault().id.trim().ifBlank { "UTC" }.take(64)
+      val countryName = locale.displayCountry.trim().ifBlank { "Global" }.take(80)
+      val timeZoneRegion = TimeZone.getDefault().id.trim().ifBlank { "UTC" }.take(64)
+      val city = detectCity(timeZoneRegion, countryName)
+      val installSource = detectInstallSource()
       val cleanVersion = appVersion.trim().ifBlank { "1.0" }.take(24)
-      val cleanDay = dayKey.trim().ifBlank { "2026-12-17" }.take(20)
+      val cleanDay = dayKey.trim().ifBlank { "2026-12-18" }.take(20)
+      val cleanName = progress.playerName.trim().ifBlank { "Player" }.take(40)
+      val cleanLevel = progress.currentLevel.coerceIn(1, GameConstants.TOTAL_LEVELS)
+      val cleanUnlocked = progress.unlockedLevel.coerceIn(1, GameConstants.TOTAL_LEVELS)
+      val cleanCoins = progress.coins.coerceIn(0, 10_000_000)
 
-      val exists = docRef.get().await().exists()
-      if (!exists) {
+      val existingSnap = docRef.get().await()
+      if (!existingSnap.exists()) {
         val createPayload =
           mapOf(
             "userId" to uid,
+            "playerName" to cleanName,
+            "level" to cleanLevel,
+            "unlockedLevel" to cleanUnlocked,
+            "coins" to cleanCoins,
+            "online" to online,
+            "lastActive" to FieldValue.serverTimestamp(),
+            "lastSeenAt" to FieldValue.serverTimestamp(),
+            "city" to city,
             "countryCode" to countryCode,
             "countryName" to countryName,
             "timeZoneRegion" to timeZoneRegion,
+            "installSource" to installSource,
             "appVersion" to cleanVersion,
-            "unlockedLevel" to progress.unlockedLevel.coerceIn(1, GameConstants.TOTAL_LEVELS),
-            "coins" to progress.coins.coerceIn(0, 10_000_000),
             "activeDayKey" to cleanDay,
+            "firstActiveDayKey" to cleanDay,
+            "sessionsCount" to 1,
+            "cameBack" to false,
+            "banned" to false,
+            "adminCoinBalance" to cleanCoins,
+            "adminCoinSyncId" to 0,
             "createdAt" to FieldValue.serverTimestamp(),
-            "lastSeenAt" to FieldValue.serverTimestamp(),
           )
         docRef.set(createPayload).await()
       } else {
+        val prevSessions = (existingSnap.getLong("sessionsCount") ?: 1L).toInt().coerceAtLeast(1)
+        val firstDay = existingSnap.getString("firstActiveDayKey").orEmpty().ifBlank { cleanDay }
+        val nextSessions = if (isNewSession) (prevSessions + 1).coerceAtMost(1_000_000) else prevSessions
+        val cameBack = nextSessions >= 2 || firstDay != cleanDay
+        val existingCoinSyncId = (existingSnap.getLong("adminCoinSyncId") ?: 0L).toInt()
+        val existingAdminBalance = (existingSnap.getLong("adminCoinBalance") ?: cleanCoins.toLong()).toInt()
+        val existingBanned = existingSnap.getBoolean("banned") ?: false
+
         val updatePayload =
-          mapOf(
+          mutableMapOf<String, Any>(
+            "playerName" to cleanName,
+            "level" to cleanLevel,
+            "unlockedLevel" to cleanUnlocked,
+            "coins" to cleanCoins,
+            "online" to online,
+            "lastActive" to FieldValue.serverTimestamp(),
+            "lastSeenAt" to FieldValue.serverTimestamp(),
+            "city" to city,
             "countryCode" to countryCode,
             "countryName" to countryName,
             "timeZoneRegion" to timeZoneRegion,
+            "installSource" to installSource,
             "appVersion" to cleanVersion,
-            "unlockedLevel" to progress.unlockedLevel.coerceIn(1, GameConstants.TOTAL_LEVELS),
-            "coins" to progress.coins.coerceIn(0, 10_000_000),
             "activeDayKey" to cleanDay,
-            "lastSeenAt" to FieldValue.serverTimestamp(),
+            "firstActiveDayKey" to firstDay,
+            "sessionsCount" to nextSessions,
+            "cameBack" to cameBack,
+            "banned" to existingBanned,
+            "adminCoinBalance" to existingAdminBalance,
+            "adminCoinSyncId" to existingCoinSyncId,
           )
         docRef.update(updatePayload).await()
       }
@@ -232,6 +388,31 @@ class CloudFirebaseRepository(
     }
   }
 
+  suspend fun updateOnlineState(online: Boolean): Result<Unit> {
+    val uid = auth.currentUser?.uid ?: return Result.success(Unit)
+    val docRef = db.collection("players").document(uid)
+    return try {
+      val snap = docRef.get().await()
+      if (snap.exists() && snap.getString("firstActiveDayKey") != null) {
+        docRef
+          .update(
+            mapOf(
+              "online" to online,
+              "lastActive" to FieldValue.serverTimestamp(),
+              "lastSeenAt" to FieldValue.serverTimestamp(),
+            )
+          )
+          .await()
+      }
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.UPDATE, docRef.path)
+      Result.failure(e)
+    }
+  }
+
   suspend fun upsertLeaderboardEntry(progress: SavedProgress, dayKey: String): Result<Unit> {
     val uidFallback = auth.currentUser?.uid ?: "unauthenticated"
     var path = "leaderboard_entries/$uidFallback"
@@ -240,7 +421,7 @@ class CloudFirebaseRepository(
       val docRef = db.collection("leaderboard_entries").document(uid)
       path = docRef.path
       val cleanName = progress.playerName.trim().ifBlank { "Player" }.take(32)
-      val cleanDay = dayKey.trim().ifBlank { "2026-12-17" }.take(20)
+      val cleanDay = dayKey.trim().ifBlank { "2026-12-18" }.take(20)
       val exists = docRef.get().await().exists()
       if (!exists) {
         val createPayload =

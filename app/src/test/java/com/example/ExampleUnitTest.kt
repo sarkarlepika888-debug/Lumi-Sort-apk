@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.cloud.CloudAdminControlsDoc
 import com.example.cloud.CloudAppConfigDoc
 import com.example.game.AdminConfig
 import com.example.game.GameConstants
@@ -78,5 +79,44 @@ class ExampleUnitTest {
     assertEquals(GameConstants.DEFAULT_BANNER_ID, domain.bannerAdUnitId)
     assertFalse(AdminConfig().maintenanceMode)
     assertEquals(5, ScreenRoute.entries.size)
+  }
+
+  @Test
+  fun cloudAdminControlsToDomainMapsLiveFieldsAndClampsBounds() {
+    val raw =
+      CloudAdminControlsDoc(
+        ads_on = false,
+        banner_ads_on = false,
+        interstitial_ads_on = true,
+        rewarded_ads_on = false,
+        admob_enabled = true,
+        monetag_enabled = true,
+        adsterra_enabled = true,
+        monetag_zone_id = "zone_123",
+        adsterra_key = "key_abc",
+        interstitial_after_level = 0L,
+        level_win_coins = 9999L,
+        daily_bonus_coins = 75L,
+        double_coin_multiplier = 3L,
+        maintenance_mode = true,
+        home_notice_enabled = true,
+        home_notice_banner = "Double coins weekend!",
+      )
+    val domain = raw.toDomain()
+    assertFalse(domain.adsEnabled)
+    assertFalse(domain.bannerEnabled)
+    assertTrue(domain.interstitialEnabled)
+    assertFalse(domain.rewardedEnabled)
+    assertTrue(domain.monetagEnabled)
+    assertTrue(domain.adsterraEnabled)
+    assertEquals("zone_123", domain.monetagZoneId)
+    assertEquals("key_abc", domain.adsterraKey)
+    assertEquals(1, domain.interstitialFrequency)
+    assertEquals(5000, domain.levelWinCoins)
+    assertEquals(75, domain.dailyBonusCoins)
+    assertEquals(3, domain.doubleCoinMultiplier)
+    assertTrue(domain.maintenanceMode)
+    assertTrue(domain.announcementEnabled)
+    assertEquals("Double coins weekend!", domain.announcementText)
   }
 }

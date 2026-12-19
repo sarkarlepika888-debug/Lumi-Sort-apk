@@ -39,6 +39,41 @@ service cloud.firestore {
 
     // --- VALIDATION HELPERS ---
 
+    function isValidAdminControls(data) {
+      return data.ads_on is bool &&
+             data.banner_ads_on is bool &&
+             data.interstitial_ads_on is bool &&
+             data.rewarded_ads_on is bool &&
+             data.admob_enabled is bool &&
+             data.monetag_enabled is bool &&
+             data.adsterra_enabled is bool &&
+             data.banner_ad_unit_id is string && data.banner_ad_unit_id.size() <= 120 &&
+             data.interstitial_ad_unit_id is string && data.interstitial_ad_unit_id.size() <= 120 &&
+             data.rewarded_ad_unit_id is string && data.rewarded_ad_unit_id.size() <= 120 &&
+             data.monetag_zone_id is string && data.monetag_zone_id.size() <= 120 &&
+             data.adsterra_key is string && data.adsterra_key.size() <= 120 &&
+             data.interstitial_after_level is int && data.interstitial_after_level >= 1 && data.interstitial_after_level <= 20 &&
+             data.level_win_coins is int && data.level_win_coins >= 1 && data.level_win_coins <= 5000 &&
+             data.daily_bonus_coins is int && data.daily_bonus_coins >= 1 && data.daily_bonus_coins <= 5000 &&
+             data.double_coin_multiplier is int && data.double_coin_multiplier >= 1 && data.double_coin_multiplier <= 10 &&
+             data.special_offer_coins is int && data.special_offer_coins >= 1 && data.special_offer_coins <= 5000 &&
+             data.free_coins_bonus is int && data.free_coins_bonus >= 1 && data.free_coins_bonus <= 2000 &&
+             data.tournament_prize_pool is int && data.tournament_prize_pool >= 100 && data.tournament_prize_pool <= 1000000 &&
+             data.store_discount_percent is int && data.store_discount_percent >= 0 && data.store_discount_percent <= 90 &&
+             data.daily_bonus_enabled is bool &&
+             data.store_enabled is bool &&
+             data.leaderboard_enabled is bool &&
+             data.special_offer_enabled is bool &&
+             data.hints_enabled is bool &&
+             data.extra_glass_enabled is bool &&
+             data.skip_level_enabled is bool &&
+             data.maintenance_mode is bool &&
+             data.maintenance_message is string && data.maintenance_message.size() <= 240 &&
+             data.home_notice_enabled is bool &&
+             data.home_notice_banner is string && data.home_notice_banner.size() <= 200 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
     function isValidAppConfig(data) {
       return data.adsEnabled is bool &&
              data.bannerEnabled is bool &&
@@ -83,15 +118,28 @@ service cloud.firestore {
 
     function isValidPlayerAnalytics(data) {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 40 &&
+             data.level is int && data.level >= 1 && data.level <= 100 &&
+             data.unlockedLevel is int && data.unlockedLevel >= 1 && data.unlockedLevel <= 100 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.online is bool &&
+             data.lastActive is timestamp && data.lastActive <= request.time &&
+             data.lastSeenAt is timestamp && data.lastSeenAt <= request.time &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 64 &&
              data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 8 &&
              data.countryName is string && data.countryName.size() >= 1 && data.countryName.size() <= 80 &&
              data.timeZoneRegion is string && data.timeZoneRegion.size() >= 1 && data.timeZoneRegion.size() <= 64 &&
+             data.installSource is string && data.installSource in ['Google', 'Play Store', 'Invite', 'Unknown'] &&
              data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 24 &&
-             data.unlockedLevel is int && data.unlockedLevel >= 1 && data.unlockedLevel <= 100 &&
-             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
              data.activeDayKey is string && data.activeDayKey.size() >= 8 && data.activeDayKey.size() <= 20 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.lastSeenAt is timestamp && data.lastSeenAt <= request.time;
+             data.firstActiveDayKey is string && data.firstActiveDayKey.size() >= 8 && data.firstActiveDayKey.size() <= 20 &&
+             data.sessionsCount is int && data.sessionsCount >= 1 && data.sessionsCount <= 1000000 &&
+             data.cameBack is bool &&
+             data.banned is bool &&
+             (!('banReason' in data) || (data.banReason is string && data.banReason.size() <= 200)) &&
+             data.adminCoinBalance is int && data.adminCoinBalance >= 0 && data.adminCoinBalance <= 10000000 &&
+             data.adminCoinSyncId is int && data.adminCoinSyncId >= 0 && data.adminCoinSyncId <= 10000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
     }
 
     function isValidLeaderboardEntry(data) {
@@ -104,11 +152,111 @@ service cloud.firestore {
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
+    function isValidReport(data) {
+      return data.reporterUid is string && data.reporterUid.size() >= 1 && data.reporterUid.size() <= 128 &&
+             data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 40 &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 120 &&
+             (!('details' in data) || (data.details is string && data.details.size() <= 400)) &&
+             data.status is string && data.status in ['open', 'resolved', 'dismissed'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 40 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+             data.dayKey is string && data.dayKey.size() >= 8 && data.dayKey.size() <= 20 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidNotificationItem(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 240 &&
+             data.target is string && data.target.size() >= 1 && data.target.size() <= 40 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAutoPost(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 240 &&
+             data.scheduleLabel is string && data.scheduleLabel.size() >= 1 && data.scheduleLabel.size() <= 60 &&
+             data.enabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdEarnings(data) {
+      return (data.admobRevenueUsd is number) && data.admobRevenueUsd >= 0 && data.admobRevenueUsd <= 10000000 &&
+             data.admobImpressions is int && data.admobImpressions >= 0 && data.admobImpressions <= 1000000000 &&
+             (data.monetagRevenueUsd is number) && data.monetagRevenueUsd >= 0 && data.monetagRevenueUsd <= 10000000 &&
+             data.monetagImpressions is int && data.monetagImpressions >= 0 && data.monetagImpressions <= 1000000000 &&
+             (data.adsterraRevenueUsd is number) && data.adsterraRevenueUsd >= 0 && data.adsterraRevenueUsd <= 10000000 &&
+             data.adsterraImpressions is int && data.adsterraImpressions >= 0 && data.adsterraImpressions <= 1000000000 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
     // --- COLLECTION RULES ---
 
-    // 1. Global Remote App Config ('global')
+    // 1. Primary Live Admin Controls ('global' — non-PII, public single-doc get for game clients without login)
+    match /adminControls/{controlId} {
+      allow get: if controlId == 'global' && isValidId(controlId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       controlId == 'global' &&
+                       incoming().keys().hasAll([
+                         'ads_on', 'banner_ads_on', 'interstitial_ads_on', 'rewarded_ads_on',
+                         'admob_enabled', 'monetag_enabled', 'adsterra_enabled',
+                         'banner_ad_unit_id', 'interstitial_ad_unit_id', 'rewarded_ad_unit_id',
+                         'monetag_zone_id', 'adsterra_key',
+                         'interstitial_after_level', 'level_win_coins', 'daily_bonus_coins',
+                         'double_coin_multiplier', 'special_offer_coins', 'free_coins_bonus',
+                         'tournament_prize_pool', 'store_discount_percent',
+                         'daily_bonus_enabled', 'store_enabled', 'leaderboard_enabled',
+                         'special_offer_enabled', 'hints_enabled', 'extra_glass_enabled',
+                         'skip_level_enabled', 'maintenance_mode', 'maintenance_message',
+                         'home_notice_enabled', 'home_notice_banner', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ads_on', 'banner_ads_on', 'interstitial_ads_on', 'rewarded_ads_on',
+                         'admob_enabled', 'monetag_enabled', 'adsterra_enabled',
+                         'banner_ad_unit_id', 'interstitial_ad_unit_id', 'rewarded_ad_unit_id',
+                         'monetag_zone_id', 'adsterra_key',
+                         'interstitial_after_level', 'level_win_coins', 'daily_bonus_coins',
+                         'double_coin_multiplier', 'special_offer_coins', 'free_coins_bonus',
+                         'tournament_prize_pool', 'store_discount_percent',
+                         'daily_bonus_enabled', 'store_enabled', 'leaderboard_enabled',
+                         'special_offer_enabled', 'hints_enabled', 'extra_glass_enabled',
+                         'skip_level_enabled', 'maintenance_mode', 'maintenance_message',
+                         'home_notice_enabled', 'home_notice_banner', 'updatedAt'
+                       ]) &&
+                       isValidAdminControls(incoming());
+
+      allow update: if isAdmin() &&
+                       controlId == 'global' &&
+                       isValidAdminControls(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'ads_on', 'banner_ads_on', 'interstitial_ads_on', 'rewarded_ads_on',
+                         'admob_enabled', 'monetag_enabled', 'adsterra_enabled',
+                         'banner_ad_unit_id', 'interstitial_ad_unit_id', 'rewarded_ad_unit_id',
+                         'monetag_zone_id', 'adsterra_key',
+                         'interstitial_after_level', 'level_win_coins', 'daily_bonus_coins',
+                         'double_coin_multiplier', 'special_offer_coins', 'free_coins_bonus',
+                         'tournament_prize_pool', 'store_discount_percent',
+                         'daily_bonus_enabled', 'store_enabled', 'leaderboard_enabled',
+                         'special_offer_enabled', 'hints_enabled', 'extra_glass_enabled',
+                         'skip_level_enabled', 'maintenance_mode', 'maintenance_message',
+                         'home_notice_enabled', 'home_notice_banner', 'updatedAt'
+                       ]);
+
+      allow delete: if false;
+    }
+
+    // 2. Mirrored Global Remote App Config ('global')
     match /app_config/{configId} {
-      allow get: if isSignedIn() && isValidId(configId);
+      allow get: if configId == 'global' && isValidId(configId);
       allow list: if isAdmin();
 
       allow create: if isAdmin() &&
@@ -152,7 +300,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 2. Owner-Only Secret Admin Password Hash ('security')
+    // 3. Owner-Only Secret Admin Password Hash ('security')
     match /admin_private/{docId} {
       allow get: if isAdmin() && docId == 'security';
       allow list: if isAdmin();
@@ -171,7 +319,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 3. Trusted Extra Admin Roles
+    // 4. Trusted Extra Admin Roles
     match /admins/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
@@ -192,7 +340,7 @@ service cloud.firestore {
       allow delete: if isOwnerEmail() && isValidId(uid);
     }
 
-    // 4. Player Analytics & Download Geography (Isolated to self + Admin dashboard)
+    // 5. Real-Time Player Analytics, Online Presence, Coins, City & Source
     match /players/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
@@ -201,33 +349,57 @@ service cloud.firestore {
                        request.auth.uid == uid &&
                        isValidId(uid) &&
                        incoming().userId == request.auth.uid &&
+                       incoming().banned == false &&
+                       incoming().adminCoinSyncId == 0 &&
                        incoming().keys().hasAll([
-                         'userId', 'countryCode', 'countryName', 'timeZoneRegion',
-                         'appVersion', 'unlockedLevel', 'coins', 'activeDayKey',
-                         'createdAt', 'lastSeenAt'
+                         'userId', 'playerName', 'level', 'unlockedLevel', 'coins',
+                         'online', 'lastActive', 'lastSeenAt', 'city',
+                         'countryCode', 'countryName', 'timeZoneRegion', 'installSource',
+                         'appVersion', 'activeDayKey', 'firstActiveDayKey',
+                         'sessionsCount', 'cameBack', 'banned',
+                         'adminCoinBalance', 'adminCoinSyncId', 'createdAt'
                        ]) &&
                        incoming().keys().hasOnly([
-                         'userId', 'countryCode', 'countryName', 'timeZoneRegion',
-                         'appVersion', 'unlockedLevel', 'coins', 'activeDayKey',
-                         'createdAt', 'lastSeenAt'
+                         'userId', 'playerName', 'level', 'unlockedLevel', 'coins',
+                         'online', 'lastActive', 'lastSeenAt', 'city',
+                         'countryCode', 'countryName', 'timeZoneRegion', 'installSource',
+                         'appVersion', 'activeDayKey', 'firstActiveDayKey',
+                         'sessionsCount', 'cameBack', 'banned', 'banReason',
+                         'adminCoinBalance', 'adminCoinSyncId', 'createdAt'
                        ]) &&
                        isValidPlayerAnalytics(incoming());
 
       allow update: if isSignedIn() &&
-                       request.auth.uid == uid &&
                        isValidId(uid) &&
-                       incoming().userId == existing().userId &&
-                       incoming().createdAt == existing().createdAt &&
                        isValidPlayerAnalytics(incoming()) &&
-                       incoming().diff(existing()).affectedKeys().hasOnly([
-                         'countryCode', 'countryName', 'timeZoneRegion', 'appVersion',
-                         'unlockedLevel', 'coins', 'activeDayKey', 'lastSeenAt'
-                       ]);
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (
+                           request.auth.uid == uid &&
+                           (!('firstActiveDayKey' in existing()) || incoming().firstActiveDayKey == existing().firstActiveDayKey) &&
+                           (!('banned' in existing()) || incoming().banned == existing().banned) &&
+                           (!('adminCoinSyncId' in existing()) || incoming().adminCoinSyncId == existing().adminCoinSyncId) &&
+                           (!('adminCoinBalance' in existing()) || incoming().adminCoinBalance == existing().adminCoinBalance) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'playerName', 'level', 'unlockedLevel', 'coins', 'online',
+                             'lastActive', 'lastSeenAt', 'city', 'countryCode', 'countryName',
+                             'timeZoneRegion', 'installSource', 'appVersion', 'activeDayKey',
+                             'firstActiveDayKey', 'sessionsCount', 'cameBack', 'banned',
+                             'adminCoinBalance', 'adminCoinSyncId'
+                           ])
+                         ) ||
+                         (
+                           isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'coins', 'adminCoinBalance', 'adminCoinSyncId', 'banned', 'banReason'
+                           ])
+                         )
+                       );
 
       allow delete: if isAdmin() && isValidId(uid);
     }
 
-    // 5. Public Daily Tournament Leaderboard (No PII; scoped to signed-in users & today's active dayKey filter)
+    // 6. Public Daily Tournament Leaderboard
     match /leaderboard_entries/{uid} {
       allow get: if isSignedIn() && isValidId(uid);
       allow list: if isSignedIn() && resource.data.dayKey is string;
@@ -257,6 +429,116 @@ service cloud.firestore {
                        ]);
 
       allow delete: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+    }
+
+    // 7. Reports & Bans Queue
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (isAdmin() || resource.data.reporterUid == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.reporterUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().reporterUid == request.auth.uid &&
+                       incoming().status == 'open' &&
+                       incoming().keys().hasAll(['reporterUid', 'playerName', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['reporterUid', 'playerName', 'reason', 'details', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidReport(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(reportId) &&
+                       incoming().reporterUid == existing().reporterUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidReport(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'details', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    // 8. Live Support / Player Chats
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && isValidId(chatId) && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'playerName', 'message', 'dayKey', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'playerName', 'message', 'dayKey', 'createdAt']) &&
+                       isValidChatMessage(incoming());
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(chatId);
+    }
+
+    // 9. Admin Notifications Log
+    match /notifications/{notifId} {
+      allow get: if isAdmin() && isValidId(notifId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(notifId) &&
+                       incoming().keys().hasAll(['title', 'message', 'target', 'active', 'createdAt']) &&
+                       incoming().keys().hasOnly(['title', 'message', 'target', 'active', 'createdAt']) &&
+                       isValidNotificationItem(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(notifId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidNotificationItem(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'target', 'active']);
+
+      allow delete: if isAdmin() && isValidId(notifId);
+    }
+
+    // 10. Auto Posting Rules
+    match /auto_posts/{postId} {
+      allow get: if isAdmin() && isValidId(postId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(postId) &&
+                       incoming().keys().hasAll(['title', 'message', 'scheduleLabel', 'enabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'message', 'scheduleLabel', 'enabled', 'createdAt', 'updatedAt']) &&
+                       isValidAutoPost(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(postId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidAutoPost(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'scheduleLabel', 'enabled', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(postId);
+    }
+
+    // 11. Ad Earnings Summary (AdMob + Monetag + Adsterra)
+    match /ad_earnings/{docId} {
+      allow get: if isAdmin() && isValidId(docId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       docId == 'summary' &&
+                       incoming().keys().hasAll([
+                         'admobRevenueUsd', 'admobImpressions',
+                         'monetagRevenueUsd', 'monetagImpressions',
+                         'adsterraRevenueUsd', 'adsterraImpressions', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'admobRevenueUsd', 'admobImpressions',
+                         'monetagRevenueUsd', 'monetagImpressions',
+                         'adsterraRevenueUsd', 'adsterraImpressions', 'updatedAt'
+                       ]) &&
+                       isValidAdEarnings(incoming());
+
+      allow update: if isAdmin() &&
+                       docId == 'summary' &&
+                       isValidAdEarnings(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'admobRevenueUsd', 'admobImpressions',
+                         'monetagRevenueUsd', 'monetagImpressions',
+                         'adsterraRevenueUsd', 'adsterraImpressions', 'updatedAt'
+                       ]);
+
+      allow delete: if false;
     }
   }
 }

@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -48,6 +49,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.credentials.CredentialManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -320,6 +324,21 @@ fun LumiSortApp(
   var isLoadingAuth by remember { mutableStateOf(false) }
   var authError by remember { mutableStateOf<String?>(null) }
 
+  val lifecycleOwner = LocalLifecycleOwner.current
+  DisposableEffect(lifecycleOwner) {
+    val observer = LifecycleEventObserver { _, event ->
+      when (event) {
+        Lifecycle.Event.ON_RESUME -> viewModel.onAppForeground()
+        Lifecycle.Event.ON_STOP -> viewModel.onAppBackground()
+        else -> Unit
+      }
+    }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose {
+      lifecycleOwner.lifecycle.removeObserver(observer)
+    }
+  }
+
   LaunchedEffect(currentUser?.uid, currentUser?.email) {
     viewModel.onAuthUserChanged(currentUser)
   }
@@ -487,8 +506,15 @@ fun LumiSortApp(
         }
       }
 
-      // Maintenance Mode Gate (controlled remotely via external Admin Web Portal)
-      if (admin.maintenanceMode && uiState.screen != ScreenRoute.SPLASH) {
+      // Maintenance Mode or Account Suspension Gate (controlled remotely via Admin Portal)
+      if (uiState.isBanned && uiState.screen != ScreenRoute.SPLASH) {
+        MaintenanceOverlay(
+          title = "Account Suspended",
+          message = uiState.banReason.ifBlank {
+            "Your account has been suspended by the LumiSort 3D Administrator."
+          },
+        )
+      } else if (admin.maintenanceMode && uiState.screen != ScreenRoute.SPLASH) {
         MaintenanceOverlay(
           message = admin.maintenanceMessage.ifBlank {
             "LumiSort is updating with exciting new features. Back soon!"
@@ -501,6 +527,7 @@ fun LumiSortApp(
         WinModal(
           totalCoins = uiState.progress.coins,
           winCoins = admin.levelWinCoins,
+          doubleMultiplier = admin.doubleCoinMultiplier,
           doubleClaimed = uiState.doubleCoinsClaimedThisWin,
           onHome = { viewModel.navigateTo(ScreenRoute.HOME) },
           onLevels = { viewModel.navigateTo(ScreenRoute.LEVELS) },
@@ -510,6 +537,7 @@ fun LumiSortApp(
             completedCount++
             val freq = admin.interstitialFrequency.coerceAtLeast(1)
             if (admin.adsEnabled &&
+                admin.admobEnabled &&
                 admin.interstitialEnabled &&
                 uiState.networkStatus != NetworkStatus.OFFLINE &&
                 completedCount % freq == 0) {
@@ -603,6 +631,7 @@ fun LumiSortApp(
           bonusDayIndex = uiState.progress.bonusDayIndex,
           lastClaimedDayIndex = uiState.progress.lastClaimedDayIndex,
           alreadyClaimedToday = viewModel.isDailyBonusClaimedToday(),
+          dailyBonusCoins = admin.dailyBonusCoins,
           dailyBonusMultiplier = admin.dailyBonusMultiplier,
           onDismiss = { viewModel.closeDailyBonusModal() },
           onClaim = { viewModel.claimDailyBonus() },
@@ -612,6 +641,7 @@ fun LumiSortApp(
       if (uiState.showBonusCongratsModal) {
         BonusCongratsModal(
           baseAmt = uiState.lastBonusBaseAmt,
+          doubleMultiplier = admin.doubleCoinMultiplier,
           doubleClaimed = uiState.bonusDoubleClaimed,
           onDoubleReward = { viewModel.requestReward(RewardType.DAILY_BONUS_2X) },
           onContinue = { viewModel.closeBonusCongratsModal() },
@@ -682,6 +712,7 @@ fun LumiSortApp(
     if (isSdkReady &&
         uiState.screen != ScreenRoute.SPLASH &&
         admin.adsEnabled &&
+        admin.admobEnabled &&
         admin.bannerEnabled &&
         uiState.networkStatus != NetworkStatus.OFFLINE) {
       Box(
@@ -713,7 +744,10 @@ fun LumiSortApp(
                   )
                 }
               }
-            }
+            },
+            onRelease = { adView ->
+              runCatching { adView.destroy() }
+            },
           )
         }
       }
@@ -722,7 +756,10 @@ fun LumiSortApp(
 }
 
 @Composable
-private fun MaintenanceOverlay(message: String) {
+private fun MaintenanceOverlay(
+  message: String,
+  title: String = "Maintenance in Progress",
+) {
   Box(
     contentAlignment = Alignment.Center,
     modifier =
@@ -744,12 +781,12 @@ private fun MaintenanceOverlay(message: String) {
     ) {
       Icon(
         imageVector = Icons.Filled.Build,
-        contentDescription = "Maintenance Mode",
+        contentDescription = title,
         tint = GoldAccent,
         modifier = Modifier.size(48.dp),
       )
       Text(
-        text = "Maintenance in Progress",
+        text = title,
         color = Color.White,
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Black,

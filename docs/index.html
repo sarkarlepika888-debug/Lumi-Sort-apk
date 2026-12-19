@@ -3,540 +3,763 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LumiSort 3D — Owner Admin Portal</title>
+  <title>LumiSort 3D — Admin Panel</title>
   <style>
     :root {
-      --bg-0: #050814;
-      --bg-1: #0c1326;
-      --card: rgba(17, 24, 39, 0.84);
-      --card-soft: rgba(255, 255, 255, 0.04);
-      --border: rgba(148, 163, 184, 0.22);
+      --bg-black: #050609;
+      --bg-sidebar: #0b0d14;
+      --bg-topbar: rgba(11, 13, 20, 0.92);
+      --bg-card: #111521;
+      --bg-card-hover: #161b2a;
+      --bg-input: #080a10;
+      --border: #1e2436;
+      --border-strong: #2d3650;
       --text: #f8fafc;
-      --muted: #94a3b8;
-      --emerald: #10b981;
-      --emerald-dark: #059669;
-      --sky: #38bdf8;
-      --gold: #fbbf24;
-      --danger: #ef4444;
-      --danger-soft: rgba(239, 68, 68, 0.16);
+      --text-muted: #94a3b8;
+      --green: #10b981;
+      --blue: #3b82f6;
+      --cyan: #06b6d4;
+      --purple: #8b5cf6;
+      --pink: #ec4899;
+      --amber: #f59e0b;
+      --orange: #f97316;
+      --red: #ef4444;
+      --indigo: #6366f1;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
     }
 
     body {
       min-height: 100vh;
-      background:
-        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.14), transparent 45%),
-        radial-gradient(circle at 85% 15%, rgba(251, 191, 36, 0.11), transparent 42%),
-        linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
+      background: var(--bg-black);
       color: var(--text);
-      padding: 16px;
       line-height: 1.45;
+      overflow-x: hidden;
     }
 
-    .container {
-      max-width: 960px;
-      margin: 0 auto;
-    }
+    .hidden { display: none !important; }
 
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 18px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      backdrop-filter: blur(12px);
-      margin-bottom: 16px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-badge {
-      width: 44px;
-      height: 44px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, var(--emerald), var(--sky));
-      display: grid;
-      place-items: center;
-      font-weight: 900;
-      font-size: 20px;
-      color: #052e16;
-      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.25);
-    }
-
-    .brand h1 {
-      font-size: 19px;
-      font-weight: 900;
-      letter-spacing: 0.2px;
-    }
-
-    .brand p {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      border: 1px solid var(--border);
-      background: var(--card-soft);
-      color: var(--text);
-    }
-
-    .pill.live {
-      border-color: rgba(16, 185, 129, 0.5);
-      background: rgba(16, 185, 129, 0.14);
-      color: #6ee7b7;
-    }
-
-    .pill.warn {
-      border-color: rgba(251, 191, 36, 0.5);
-      background: rgba(251, 191, 36, 0.14);
-      color: #fde68a;
-    }
-
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
+    /* Buttons & Inputs */
     .btn {
       appearance: none;
-      border: none;
-      border-radius: 12px;
-      padding: 11px 16px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px 16px;
       min-height: 44px;
-      font-size: 14px;
-      font-weight: 800;
+      font-size: 13.5px;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      transition: transform 0.12s ease, opacity 0.12s ease, filter 0.12s ease;
+      transition: transform 0.12s ease, filter 0.15s ease, background 0.15s ease;
       text-decoration: none;
+      color: var(--text);
     }
+    .btn:hover:not(:disabled) { filter: brightness(1.1); }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 12px; border-radius: 8px; }
 
-    .btn:hover:not(:disabled) {
-      filter: brightness(1.08);
-    }
-
-    .btn:active:not(:disabled) {
-      transform: scale(0.98);
-    }
-
-    .btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, var(--emerald), var(--emerald-dark));
+    .btn-live {
+      background: linear-gradient(135deg, #10b981, #059669);
       color: #fff;
-      box-shadow: 0 8px 18px rgba(16, 185, 129, 0.28);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.32);
     }
-
     .btn-gold {
       background: linear-gradient(135deg, #f59e0b, #ea580c);
       color: #fff;
     }
-
+    .btn-blue {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: #fff;
+    }
     .btn-ghost {
-      background: var(--card-soft);
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--border-strong);
       color: var(--text);
-      border: 1px solid var(--border);
     }
-
     .btn-danger {
-      background: var(--danger-soft);
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
       color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.45);
     }
 
-    .auth-wrapper {
-      max-width: 470px;
-      margin: 38px auto;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 28px 24px;
-      text-align: center;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-    }
-
-    .auth-wrapper h2 {
-      font-size: 22px;
-      font-weight: 900;
-      margin-bottom: 8px;
-    }
-
-    .auth-wrapper p {
-      font-size: 13.5px;
-      color: var(--muted);
-      margin-bottom: 18px;
-    }
-
-    .field {
-      text-align: left;
-      margin-bottom: 12px;
-    }
-
+    .field { margin-bottom: 12px; text-align: left; }
     .field label {
       display: block;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 600;
       color: #cbd5e1;
       margin-bottom: 5px;
     }
-
-    .input, .textarea {
+    .input, .textarea, .select {
       width: 100%;
-      background: rgba(2, 6, 23, 0.72);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 11px 13px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
       color: var(--text);
-      font-size: 14px;
+      font-size: 13.5px;
       outline: none;
     }
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--cyan);
+    }
+    .textarea { resize: vertical; min-height: 74px; }
 
-    .input:focus, .textarea:focus {
-      border-color: var(--sky);
+    /* Auth Gates */
+    .auth-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(16, 185, 129, 0.12), transparent 40%),
+        radial-gradient(circle at 80% 15%, rgba(59, 130, 246, 0.12), transparent 40%),
+        var(--bg-black);
     }
 
-    .textarea {
-      resize: vertical;
-      min-height: 76px;
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
     }
+
+    .brand-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #10b981, #06b6d4, #6366f1);
+      display: inline-grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(6, 182, 212, 0.35);
+      flex-shrink: 0;
+    }
+
+    .auth-card h1 { font-size: 21px; font-weight: 800; margin: 12px 0 6px; }
+    .auth-card p { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
 
     .error-box {
-      background: var(--danger-soft);
+      background: rgba(239, 68, 68, 0.14);
       border: 1px solid rgba(239, 68, 68, 0.45);
       color: #fecaca;
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 10px 12px;
       font-size: 12.5px;
       text-align: left;
       margin-bottom: 14px;
       word-break: break-word;
     }
-
     .info-box {
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.38);
-      color: #bae6fd;
-      border-radius: 12px;
+      background: rgba(6, 182, 212, 0.1);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      color: #a5f3fc;
+      border-radius: 10px;
       padding: 10px 12px;
       font-size: 12px;
       text-align: left;
       margin-top: 14px;
     }
 
-    .grid-metrics {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
+    /* Admin App Layout */
+    .app-layout {
+      display: flex;
+      min-height: 100vh;
+      background: var(--bg-black);
     }
 
-    .metric-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px;
+    .sidebar {
+      width: 248px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 60;
+      transition: transform 0.22s ease;
     }
 
-    .metric-card .label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 6px;
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 6px 8px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .sidebar-brand h2 { font-size: 16px; font-weight: 800; letter-spacing: 0.2px; }
+    .sidebar-brand span { font-size: 11px; color: var(--text-muted); display: block; }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      overflow-y: auto;
     }
 
-    .metric-card .value {
-      font-size: 28px;
-      font-weight: 900;
+    .nav-item {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+      text-align: left;
+    }
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.05);
       color: var(--text);
     }
-
-    .metric-card .sub {
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(59, 130, 246, 0.22), rgba(6, 182, 212, 0.12));
+      color: #fff;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .nav-left { display: flex; align-items: center; gap: 10px; }
+    .nav-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.85;
+    }
+    .nav-badge {
       font-size: 11px;
-      color: var(--sky);
-      margin-top: 2px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+    .nav-badge.green { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+    .nav-badge.red { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 8px;
+    }
+    .nav-signout {
+      color: #fca5a5 !important;
+    }
+    .nav-signout:hover {
+      background: rgba(239, 68, 68, 0.14) !important;
     }
 
-    .grid-main {
+    .sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 55;
+      display: none;
+    }
+
+    /* Main Content */
+    .main-wrap {
+      flex: 1;
+      margin-left: 248px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-topbar);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .menu-toggle {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      border-radius: 10px;
+      width: 42px;
+      height: 42px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .app-title-wrap h1 { font-size: 17px; font-weight: 800; line-height: 1.2; }
+    .app-title-wrap small { font-size: 11.5px; color: var(--text-muted); }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .online-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.42);
+      color: #6ee7b7;
+    }
+
+    .green-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+      display: inline-block;
+      animation: pulseDot 1.8s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.32); }
+      50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.08); }
+    }
+
+    .content {
+      padding: 20px 22px 90px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .page-header h2 { font-size: 20px; font-weight: 800; }
+    .page-header p { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Top 8 Colorful Cards */
+    .kpi-grid-8 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--accent, var(--blue));
+    }
+    .kpi-card:hover { border-color: var(--border-strong); }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .kpi-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--accent, var(--blue));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .kpi-val {
+      font-size: 27px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      color: #fff;
+      line-height: 1.15;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    /* Cards & Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
     }
 
     .card {
-      background: var(--card);
+      background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 20px;
+      border-radius: 16px;
       padding: 18px;
+      margin-bottom: 16px;
     }
+    .grid-2 .card, .grid-3 .card { margin-bottom: 0; }
 
-    .card-header {
+    .card-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       margin-bottom: 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      flex-wrap: wrap;
+    }
+    .card-head h3 { font-size: 15.5px; font-weight: 800; }
+    .card-head small { font-size: 12px; color: var(--text-muted); display: block; margin-top: 2px; }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .tag.live { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    .tag.off { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .tag.blue { background: rgba(59, 130, 246, 0.14); border-color: rgba(59, 130, 246, 0.4); color: #93c5fd; }
+    .tag.amber { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.4); color: #fde68a; }
+
+    /* Charts */
+    .chart-box {
+      width: 100%;
+      min-height: 220px;
+      background: rgba(5, 6, 9, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
 
-    .card-header h3 {
-      font-size: 16px;
-      font-weight: 900;
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .donut-legend {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+    }
+    .legend-left { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+    .legend-swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+    .city-list {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .city-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border);
     }
 
-    .card-header small {
-      display: block;
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(5, 6, 9, 0.5);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
       font-size: 11.5px;
-      color: var(--muted);
-      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.02);
     }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
 
+    /* Toggles & Settings */
     .toggle-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       padding: 10px 0;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      border-bottom: 1px solid var(--border);
     }
-
-    .toggle-row:last-child {
-      border-bottom: none;
-    }
-
-    .toggle-title {
-      font-size: 13.5px;
-      font-weight: 700;
-    }
-
-    .toggle-sub {
-      font-size: 11.5px;
-      color: var(--muted);
-    }
+    .toggle-row:last-of-type { border-bottom: none; }
+    .toggle-title { font-size: 13.5px; font-weight: 700; }
+    .toggle-sub { font-size: 11.5px; color: var(--text-muted); }
 
     .switch {
       position: relative;
-      display: inline-block;
       width: 48px;
       height: 28px;
       flex-shrink: 0;
     }
-
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
+    .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
       position: absolute;
-      cursor: pointer;
       inset: 0;
-      background: rgba(148, 163, 184, 0.28);
+      background: #1f2937;
+      border: 1px solid var(--border-strong);
       border-radius: 999px;
-      transition: 0.2s;
+      cursor: pointer;
+      transition: background 0.18s ease;
     }
-
     .slider::before {
       content: "";
       position: absolute;
-      height: 22px;
-      width: 22px;
+      width: 20px;
+      height: 20px;
       left: 3px;
-      bottom: 3px;
-      background: #fff;
+      top: 3px;
       border-radius: 50%;
-      transition: 0.2s;
+      background: #fff;
+      transition: transform 0.18s ease;
     }
-
     .switch input:checked + .slider {
-      background: var(--emerald);
+      background: var(--green);
+      border-color: var(--green);
     }
-
-    .switch input:checked + .slider::before {
-      transform: translateX(20px);
-    }
-
-    .region-item {
-      padding: 10px 12px;
-      border-radius: 14px;
-      background: rgba(2, 6, 23, 0.45);
-      border: 1px solid rgba(148, 163, 184, 0.15);
-      margin-bottom: 8px;
-    }
-
-    .region-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13.5px;
-      font-weight: 800;
-      margin-bottom: 6px;
-    }
-
-    .bar-bg {
-      height: 7px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.16);
-      overflow: hidden;
-    }
-
-    .bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--sky), var(--emerald));
-    }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
 
     .num-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px;
     }
 
-    .sticky-save {
-      position: sticky;
+    /* Sticky Publish Bar */
+    .publish-bar {
+      position: fixed;
       bottom: 14px;
-      z-index: 20;
-      background: rgba(15, 23, 42, 0.94);
+      left: 268px;
+      right: 22px;
+      z-index: 45;
+      background: rgba(15, 20, 32, 0.96);
       border: 1px solid rgba(56, 189, 248, 0.45);
-      border-radius: 18px;
+      border-radius: 14px;
       padding: 12px 16px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      flex-wrap: wrap;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
       backdrop-filter: blur(12px);
-      margin-bottom: 16px;
+    }
+    .publish-bar.dirty {
+      border-color: rgba(245, 158, 11, 0.9);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 20px;
     }
 
     .toast {
       position: fixed;
-      top: 18px;
-      right: 18px;
-      z-index: 999;
+      top: 16px;
+      right: 16px;
+      z-index: 200;
       background: #0f172a;
-      border: 1px solid var(--sky);
+      border: 1px solid var(--cyan);
       color: #fff;
-      padding: 12px 16px;
-      border-radius: 14px;
+      padding: 11px 16px;
+      border-radius: 12px;
       font-size: 13px;
       font-weight: 700;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
       display: none;
     }
 
-    .footer-note {
+    .empty-state {
       text-align: center;
-      color: var(--muted);
-      font-size: 12px;
-      padding: 12px 0 28px;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
     }
 
-    .footer-note a {
-      color: var(--sky);
-      text-decoration: none;
-      font-weight: 700;
+    @media (max-width: 1100px) {
+      .kpi-grid-8 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: 1fr; }
     }
-
-    .hidden {
-      display: none !important;
+    @media (max-width: 900px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.open { display: block; }
+      .main-wrap { margin-left: 0; }
+      .menu-toggle { display: inline-grid; place-items: center; }
+      .publish-bar { left: 14px; right: 14px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid-8 { grid-template-columns: 1fr; }
+      .content { padding: 14px 14px 96px; }
+      .topbar { padding: 10px 14px; }
     }
   </style>
 </head>
 <body>
   <div id="toast" class="toast"></div>
 
-  <div class="container">
-    <!-- Top Header -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-badge">LS</div>
-        <div>
-          <h1>LumiSort 3D — Admin Portal</h1>
-          <p>বাইরের আলাদা ড্যাশবোর্ড • লাইভ ইউজার, ডাউনলোড লোকেশন ও ফুল অ্যাপ কন্ট্রোল</p>
-        </div>
-      </div>
-      <div class="topbar-actions">
-        <span id="statusPill" class="pill warn">Signed Out</span>
-        <a
-          class="btn btn-ghost"
-          href="https://github.com/sarkarlepika888-debug/Lumi-Sort-apk/blob/main/docs/index.html"
-          target="_blank"
-          rel="noopener noreferrer"
-        >Edit Source on GitHub</a>
-        <button id="signOutBtn" class="btn btn-danger hidden" type="button">Sign Out</button>
-      </div>
-    </header>
-
-    <!-- Gate 1: Google Sign-In -->
-    <section id="loginGate" class="auth-wrapper">
-      <h2>Owner Google Login</h2>
-      <p>
-        অ্যাডমিন প্যানেলে ঢুকতে আপনার ওনার গুগল অ্যাকাউন্ট (<strong>sarkarlepika888@gmail.com</strong>) দিয়ে সাইন-ইন করুন।
-      </p>
+  <!-- GATE 1: GOOGLE SIGN IN -->
+  <section id="loginGate" class="auth-shell">
+    <div class="auth-card">
+      <div class="brand-logo">LS</div>
+      <h1>LumiSort 3D — Admin Panel</h1>
+      <p>Sign in with your Owner Google Account (<strong>sarkarlepika888@gmail.com</strong>) to access real-time analytics and live game controls.</p>
       <div id="loginError" class="error-box hidden"></div>
       <button id="googleSignInBtn" class="btn btn-gold" style="width: 100%;" type="button">
         Sign in with Owner Google Account
       </button>
       <div class="info-box">
-        <strong>নোট (প্রথমবার লাইভ লিংক চালানোর জন্য):</strong> যদি এখানে <code>auth/unauthorized-domain</code> এরর দেখায়, তাহলে Firebase Console → Authentication → Settings → <strong>Authorized domains</strong>-এ আপনার <code>sarkarlepika888-debug.github.io</code> ডোমেইনটি Add করুন।
+        Real-time sync connected to Firebase Firestore. Add your GitHub Pages domain in Firebase Authentication → Authorized domains if prompted.
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- Gate 2: Not Owner -->
-    <section id="deniedGate" class="auth-wrapper hidden">
-      <h2 style="color: #fca5a5;">Owner Access Only</h2>
-      <p>
-        আপনি এখন লগইন আছেন: <strong id="deniedEmail">-</strong><br />
-        শুধুমাত্র ওনার অ্যাকাউন্ট থেকেই অ্যাপ কন্ট্রোল করা যাবে।
-      </p>
-      <button id="switchAccountBtn" class="btn btn-primary" style="width: 100%;" type="button">
+  <!-- GATE 2: ACCESS DENIED -->
+  <section id="deniedGate" class="auth-shell hidden">
+    <div class="auth-card">
+      <div class="brand-logo" style="background: linear-gradient(135deg, #ef4444, #b91c1c);">!</div>
+      <h1 style="color: #fca5a5;">Owner Access Only</h1>
+      <p>Signed in as: <strong id="deniedEmail">-</strong><br />Only the authorized owner account can manage LumiSort 3D.</p>
+      <button id="switchAccountBtn" class="btn btn-blue" style="width: 100%;" type="button">
         Switch Google Account
       </button>
-    </section>
+      <button id="deniedSignOutBtn" class="btn btn-ghost" style="width: 100%; margin-top: 8px;" type="button">
+        Sign Out
+      </button>
+    </div>
+  </section>
 
-    <!-- Gate 3: Secret Password Create / Unlock -->
-    <section id="passwordGate" class="auth-wrapper hidden">
-      <h2 id="pwGateTitle">Secret Admin Password</h2>
-      <p id="pwGateSubtitle">আপনার প্রাইভেট অ্যাডমিন পাসওয়ার্ড দিন যেটা শুধু আপনিই জানেন।</p>
+  <!-- GATE 3: SECRET ADMIN PASSWORD -->
+  <section id="passwordGate" class="auth-shell hidden">
+    <div class="auth-card">
+      <div class="brand-logo">🔐</div>
+      <h1 id="pwGateTitle">Secret Admin Password</h1>
+      <p id="pwGateSubtitle">Enter your private admin password to unlock live controls.</p>
       <div id="pwError" class="error-box hidden"></div>
       <div id="pwHintDisplay" class="info-box hidden" style="margin-top: 0; margin-bottom: 12px;"></div>
-
       <form id="pwForm">
         <div class="field">
-          <label for="pwInput">Secret Admin Password (কমপক্ষে ৪ অক্ষর)</label>
+          <label for="pwInput">Secret Password (min 4 characters)</label>
           <input id="pwInput" class="input" type="password" autocomplete="current-password" minlength="4" maxlength="32" required />
         </div>
         <div id="pwConfirmGroup" class="field hidden">
@@ -544,287 +767,813 @@
           <input id="pwConfirmInput" class="input" type="password" maxlength="32" />
         </div>
         <div id="pwHintGroup" class="field hidden">
-          <label for="pwHintInput">Optional Hint (শুধু আপনি দেখবেন)</label>
-          <input id="pwHintInput" class="input" type="text" maxlength="60" placeholder="যেমন: আমার জন্মসাল বা প্রিয় শব্দ" />
+          <label for="pwHintInput">Optional Hint</label>
+          <input id="pwHintInput" class="input" type="text" maxlength="60" placeholder="Private reminder" />
         </div>
-        <button id="pwSubmitBtn" class="btn btn-primary" style="width: 100%; margin-top: 6px;" type="submit">
+        <button id="pwSubmitBtn" class="btn btn-live" style="width: 100%;" type="submit">
           Unlock Admin Panel
         </button>
       </form>
-    </section>
+      <button id="pwSignOutBtn" class="btn btn-ghost" style="width: 100%; margin-top: 8px;" type="button">
+        Sign Out
+      </button>
+    </div>
+  </section>
 
-    <!-- Main Admin Dashboard -->
-    <main id="dashboard" class="hidden">
-      <!-- Live Analytics Metrics -->
-      <section class="grid-metrics">
-        <div class="metric-card">
-          <div class="label">Online Now (এখন অনলাইন)</div>
-          <div class="value" id="mOnlineNow">0</div>
-          <div class="sub">Last 5 minutes active</div>
-        </div>
-        <div class="metric-card">
-          <div class="label">Active Today (আজকে খেলেছে)</div>
-          <div class="value" id="mDailyActive">0</div>
-          <div class="sub" id="mTodayKey">Today</div>
-        </div>
-        <div class="metric-card">
-          <div class="label">Total Downloads (মোট ডাউনলোড)</div>
-          <div class="value" id="mTotalDownloads">0</div>
-          <div class="sub">Unique synced players</div>
-        </div>
-        <div class="metric-card">
-          <div class="label">Avg Unlocked Level</div>
-          <div class="value" id="mAvgLevel">1</div>
-          <div class="sub">Out of 100 levels</div>
-        </div>
-      </section>
+  <!-- MAIN ADMIN PORTAL -->
+  <div id="adminApp" class="app-layout hidden">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
-      <!-- Geography + Announcement / Maintenance -->
-      <section class="grid-main">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3>Top Download Locations</h3>
-              <small>কোন দেশ ও জোন থেকে সবচেয়ে বেশি ডাউনলোড এসেছে</small>
-            </div>
-            <span class="pill live">Live</span>
-          </div>
-          <div id="regionsList">
-            <p style="color: var(--muted); font-size: 13px;">Loading download locations...</p>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3>Maintenance &amp; Live Notice</h3>
-              <small>যেকোনো সময় অ্যাপ আপডেট নোটিশ বা মেইনটেন্যান্স চালু করুন</small>
-            </div>
-          </div>
-
-          <div class="toggle-row">
-            <div>
-              <div class="toggle-title">Maintenance Mode (অ্যাপ লক)</div>
-              <div class="toggle-sub">চালু করলে সব ইউজার আপডেট স্ক্রিন দেখবে</div>
-            </div>
-            <label class="switch">
-              <input id="maintenanceMode" type="checkbox" />
-              <span class="slider"></span>
-            </label>
-          </div>
-          <div class="field" style="margin-top: 8px;">
-            <label for="maintenanceMessage">Maintenance Message</label>
-            <textarea id="maintenanceMessage" class="textarea" maxlength="240"></textarea>
-          </div>
-
-          <div class="toggle-row" style="margin-top: 6px;">
-            <div>
-              <div class="toggle-title">Home Notice Banner (ঘোষণা ব্যানার)</div>
-              <div class="toggle-sub">হোম স্ক্রিনে লাইভ মেসেজ দেখান</div>
-            </div>
-            <label class="switch">
-              <input id="announcementEnabled" type="checkbox" />
-              <span class="slider"></span>
-            </label>
-          </div>
-          <div class="field" style="margin-top: 8px;">
-            <label for="announcementText">Announcement Text</label>
-            <input id="announcementText" class="input" type="text" maxlength="200" placeholder="যেমন: আজ ডাবল বোনাস ইভেন্ট চলছে!" />
-          </div>
-        </div>
-      </section>
-
-      <!-- Features + Economy Controls -->
-      <section class="grid-main">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3>App Feature Toggles</h3>
-              <small>গেমের যেকোনো ফিচার অন/অফ করুন</small>
-            </div>
-          </div>
-
-          <div class="toggle-row">
-            <div>
-              <div class="toggle-title">7-Day Daily Bonus</div>
-              <div class="toggle-sub">হোম স্ক্রিনের ডেইলি বোনাস বাটন</div>
-            </div>
-            <label class="switch"><input id="dailyBonusEnabled" type="checkbox" /><span class="slider"></span></label>
-          </div>
-          <div class="toggle-row">
-            <div>
-              <div class="toggle-title">3D Glass &amp; Theme Store</div>
-              <div class="toggle-sub">স্টোর স্ক্রিন চালু বা বন্ধ</div>
-            </div>
-            <label class="switch"><input id="storeEnabled" type="checkbox" /><span class="slider"></span></label>
-          </div>
-          <div class="toggle-row">
-            <div>
-              <div class="toggle-title">Daily Tournament Leaderboard</div>
-              <div class="toggle-sub">লিডারবোর্ড প্রতিযোগিতা</div>
-            </div>
-            <label class="switch"><input id="leaderboardEnabled" type="checkbox" /><span class="slider"></span></label>
-          </div>
-          <div class="toggle-row">
-            <div>
-              <div class="toggle-title">Special Offer Gift Button</div>
-              <div class="toggle-sub">হোমের ডানপাশের গিফট ব্যাজ</div>
-            </div>
-            <label class="switch"><input id="specialOfferEnabled" type="checkbox" /><span class="slider"></span></label>
-          </div>
-          <div class="toggle-row">
-            <div>
-              <div class="toggle-title">Hint Tool</div>
-              <div class="toggle-sub">গেমের ভেতরের Hint বাটন</div>
-            </div>
-            <label class="switch"><input id="hintsEnabled" type="checkbox" /><span class="slider"></span></label>
-          </div>
-          <div class="toggle-row">
-            <div>
-              <div class="toggle-title">+Extra Glass Tool</div>
-              <div class="toggle-sub">নতুন খালি গ্লাস যোগ করার অপশন</div>
-            </div>
-            <label class="switch"><input id="extraGlassEnabled" type="checkbox" /><span class="slider"></span></label>
-          </div>
-          <div class="toggle-row">
-            <div>
-              <div class="toggle-title">Skip Level Tool</div>
-              <label class="toggle-sub">লেভেল স্কিপ করার অপশন</label>
-            </div>
-            <label class="switch"><input id="skipLevelEnabled" type="checkbox" /><span class="slider"></span></label>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3>Coin Economy &amp; Events</h3>
-              <small>পুরস্কার, ডিসকাউন্ট ও টুর্নামেন্ট প্রাইজ নিয়ন্ত্রণ</small>
-            </div>
-          </div>
-          <div class="num-grid">
-            <div class="field">
-              <label for="levelWinCoins">Level Win Coins (1-5000)</label>
-              <input id="levelWinCoins" class="input" type="number" min="1" max="5000" />
-            </div>
-            <div class="field">
-              <label for="specialOfferCoins">Special Offer Coins (1-5000)</label>
-              <input id="specialOfferCoins" class="input" type="number" min="1" max="5000" />
-            </div>
-            <div class="field">
-              <label for="freeCoinsBonus">Free Coins Bonus (1-2000)</label>
-              <input id="freeCoinsBonus" class="input" type="number" min="1" max="2000" />
-            </div>
-            <div class="field">
-              <label for="tournamentPrizePool">Prize Pool (100-1M)</label>
-              <input id="tournamentPrizePool" class="input" type="number" min="100" max="1000000" />
-            </div>
-            <div class="field">
-              <label for="storeDiscountPercent">Store Discount % (0-90)</label>
-              <input id="storeDiscountPercent" class="input" type="number" min="0" max="90" />
-            </div>
-            <div class="field">
-              <label for="dailyBonusMultiplier">Daily Bonus Multiplier (1-10x)</label>
-              <input id="dailyBonusMultiplier" class="input" type="number" min="1" max="10" />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- AdMob & Admin Password Update -->
-      <section class="grid-main">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3>AdMob Ads Control</h3>
-              <small>ব্যানার, ইন্টারস্টিশিয়াল ও রিওয়ার্ডেড বিজ্ঞাপন</small>
-            </div>
-            <button id="resetAdIdsBtn" class="btn btn-ghost" style="min-height: 36px; padding: 6px 10px; font-size: 12px;" type="button">
-              Reset Test IDs
-            </button>
-          </div>
-
-          <div class="toggle-row">
-            <div><div class="toggle-title">Master Ads Switch</div></div>
-            <label class="switch"><input id="adsEnabled" type="checkbox" /><span class="slider"></span></label>
-          </div>
-          <div class="toggle-row">
-            <div><div class="toggle-title">Banner Ads</div></div>
-            <label class="switch"><input id="bannerEnabled" type="checkbox" /><span class="slider"></span></label>
-          </div>
-          <div class="toggle-row">
-            <div><div class="toggle-title">Interstitial Ads</div></div>
-            <label class="switch"><input id="interstitialEnabled" type="checkbox" /><span class="slider"></span></label>
-          </div>
-          <div class="toggle-row">
-            <div><div class="toggle-title">Rewarded Video Ads</div></div>
-            <label class="switch"><input id="rewardedEnabled" type="checkbox" /><span class="slider"></span></label>
-          </div>
-
-          <div class="num-grid" style="margin-top: 10px;">
-            <div class="field">
-              <label for="interstitialFrequency">Interstitial Frequency (Every N Wins, 1-20)</label>
-              <input id="interstitialFrequency" class="input" type="number" min="1" max="20" />
-            </div>
-          </div>
-          <div class="field">
-            <label for="bannerAdUnitId">Banner Ad Unit ID</label>
-            <input id="bannerAdUnitId" class="input" type="text" maxlength="120" />
-          </div>
-          <div class="field">
-            <label for="interstitialAdUnitId">Interstitial Ad Unit ID</label>
-            <input id="interstitialAdUnitId" class="input" type="text" maxlength="120" />
-          </div>
-          <div class="field">
-            <label for="rewardedAdUnitId">Rewarded Ad Unit ID</label>
-            <input id="rewardedAdUnitId" class="input" type="text" maxlength="120" />
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3>Change Secret Admin Password</h3>
-              <small>আপনার প্রাইভেট পাসওয়ার্ড আপডেট করুন</small>
-            </div>
-          </div>
-          <form id="changePwForm">
-            <div class="field">
-              <label for="newPwInput">New Secret Password (min 4 chars)</label>
-              <input id="newPwInput" class="input" type="password" minlength="4" maxlength="32" required />
-            </div>
-            <div class="field">
-              <label for="newPwConfirmInput">Confirm New Password</label>
-              <input id="newPwConfirmInput" class="input" type="password" minlength="4" maxlength="32" required />
-            </div>
-            <div class="field">
-              <label for="newPwHintInput">Optional Hint</label>
-              <input id="newPwHintInput" class="input" type="text" maxlength="60" />
-            </div>
-            <button id="changePwBtn" class="btn btn-gold" style="width: 100%;" type="submit">
-              Update Admin Password
-            </button>
-          </form>
-        </div>
-      </section>
-
-      <!-- Sticky Publish Bar -->
-      <div class="sticky-save">
+    <!-- LEFT SIDEBAR (10 ITEMS) -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo" style="width: 38px; height: 38px; font-size: 15px;">LS</div>
         <div>
-          <strong style="font-size: 14px;">Live Sync Ready</strong>
-          <div id="saveSubStatus" style="font-size: 12px; color: var(--muted);">
-            Save ক্লিক করলে সব প্লেয়ারের গেমে সাথে সাথে পরিবর্তন চলে যাবে।
-          </div>
+          <h2>LumiSort 3D</h2>
+          <span>Owner Command Center</span>
         </div>
-        <button id="publishConfigBtn" class="btn btn-primary" type="button">
-          Publish All Changes Live
+      </div>
+
+      <nav class="nav-list" id="sidebarNav">
+        <button class="nav-item active" data-tab="dashboard" type="button">
+          <span class="nav-left"><span class="nav-dot" style="color: #38bdf8;"></span> Dashboard</span>
+        </button>
+        <button class="nav-item" data-tab="live-now" type="button">
+          <span class="nav-left"><span class="nav-dot" style="color: #10b981;"></span> Live Now</span>
+          <span class="nav-badge green" id="navOnlineBadge">0</span>
+        </button>
+        <button class="nav-item" data-tab="ad-earnings" type="button">
+          <span class="nav-left"><span class="nav-dot" style="color: #f59e0b;"></span> Ad Earnings</span>
+        </button>
+        <button class="nav-item" data-tab="players" type="button">
+          <span class="nav-left"><span class="nav-dot" style="color: #6366f1;"></span> Players</span>
+          <span class="nav-badge" id="navPlayersBadge">0</span>
+        </button>
+        <button class="nav-item" data-tab="coins" type="button">
+          <span class="nav-left"><span class="nav-dot" style="color: #fbbf24;"></span> Coins</span>
+        </button>
+        <button class="nav-item" data-tab="reports-bans" type="button">
+          <span class="nav-left"><span class="nav-dot" style="color: #ef4444;"></span> Reports &amp; Bans</span>
+          <span class="nav-badge red" id="navReportsBadge">0</span>
+        </button>
+        <button class="nav-item" data-tab="notifications" type="button">
+          <span class="nav-left"><span class="nav-dot" style="color: #ec4899;"></span> Notifications</span>
+        </button>
+        <button class="nav-item" data-tab="auto-posting" type="button">
+          <span class="nav-left"><span class="nav-dot" style="color: #a855f7;"></span> Auto Posting</span>
+        </button>
+        <button class="nav-item" data-tab="game-controls" type="button">
+          <span class="nav-left"><span class="nav-dot" style="color: #06b6d4;"></span> Game Controls</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="sidebarSignOutBtn" class="nav-item nav-signout" type="button">
+          <span class="nav-left"><span class="nav-dot" style="color: #ef4444;"></span> Sign Out</span>
         </button>
       </div>
-    </main>
+    </aside>
 
-    <footer class="footer-note">
-      Standalone Portal File: <a href="https://github.com/sarkarlepika888-debug/Lumi-Sort-apk/blob/main/docs/index.html" target="_blank" rel="noopener noreferrer">docs/index.html</a> • Download Game APK from <a href="https://github.com/sarkarlepika888-debug/Lumi-Sort-apk/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
-    </footer>
+    <!-- MAIN CONTENT SHELL -->
+    <div class="main-wrap">
+      <!-- TOP BAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggleBtn" class="menu-toggle" type="button" aria-label="Menu">☰</button>
+          <div class="app-title-wrap">
+            <h1>LumiSort 3D</h1>
+            <small id="ownerEmailLabel">sarkarlepika888@gmail.com</small>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="online-pill">
+            <span class="green-dot"></span>
+            Admin Online
+          </span>
+          <button id="topPublishBtn" class="btn btn-live btn-sm" type="button">
+            Publish All Changes Live
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- TAB 1: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-section">
+          <div class="page-header">
+            <div>
+              <h2>Live Overview Dashboard</h2>
+              <p>Real-time Firebase metrics starting from 0 — updates instantly as players open LumiSort 3D.</p>
+            </div>
+            <span class="tag live" id="syncClockTag">Real-time Sync Active</span>
+          </div>
+
+          <!-- TOP 8 LIVE CARDS -->
+          <div class="kpi-grid-8">
+            <div class="kpi-card" style="--accent: #3b82f6;">
+              <div class="kpi-top">
+                <span class="kpi-label">Players</span>
+                <span class="kpi-icon">👥</span>
+              </div>
+              <div class="kpi-val" id="kpiPlayers">0</div>
+              <div class="kpi-sub">Total synced players</div>
+            </div>
+
+            <div class="kpi-card" style="--accent: #10b981;">
+              <div class="kpi-top">
+                <span class="kpi-label"><span class="green-dot" style="width:7px;height:7px;"></span> Online Now</span>
+                <span class="kpi-icon">🟢</span>
+              </div>
+              <div class="kpi-val" id="kpiOnlineNow">0</div>
+              <div class="kpi-sub">Playing right now</div>
+            </div>
+
+            <div class="kpi-card" style="--accent: #06b6d4;">
+              <div class="kpi-top">
+                <span class="kpi-label">Active Today</span>
+                <span class="kpi-icon">⚡</span>
+              </div>
+              <div class="kpi-val" id="kpiActiveToday">0</div>
+              <div class="kpi-sub" id="kpiTodayLabel">Today</div>
+            </div>
+
+            <div class="kpi-card" style="--accent: #8b5cf6;">
+              <div class="kpi-top">
+                <span class="kpi-label">Came Back</span>
+                <span class="kpi-icon">🔁</span>
+              </div>
+              <div class="kpi-val" id="kpiCameBackPct">0%</div>
+              <div class="kpi-sub" id="kpiCameBackCount">0 returning players</div>
+            </div>
+
+            <div class="kpi-card" style="--accent: #ec4899;">
+              <div class="kpi-top">
+                <span class="kpi-label">Chats Today</span>
+                <span class="kpi-icon">💬</span>
+              </div>
+              <div class="kpi-val" id="kpiChatsToday">0</div>
+              <div class="kpi-sub">Live support messages</div>
+            </div>
+
+            <div class="kpi-card" style="--accent: #f59e0b;">
+              <div class="kpi-top">
+                <span class="kpi-label">Coins Held</span>
+                <span class="kpi-icon">🪙</span>
+              </div>
+              <div class="kpi-val" id="kpiCoinsHeld">0</div>
+              <div class="kpi-sub">Total player balances</div>
+            </div>
+
+            <div class="kpi-card" style="--accent: #f97316;">
+              <div class="kpi-top">
+                <span class="kpi-label">Notifications</span>
+                <span class="kpi-icon">🔔</span>
+              </div>
+              <div class="kpi-val" id="kpiNotifications">0</div>
+              <div class="kpi-sub">Sent alerts</div>
+            </div>
+
+            <div class="kpi-card" style="--accent: #ef4444;">
+              <div class="kpi-top">
+                <span class="kpi-label">Open Reports</span>
+                <span class="kpi-icon">🚨</span>
+              </div>
+              <div class="kpi-val" id="kpiOpenReports">0</div>
+              <div class="kpi-sub">Pending review</div>
+            </div>
+          </div>
+
+          <!-- BOTTOM 2 LIVE SECTIONS -->
+          <div class="grid-2">
+            <!-- Active Players Daily Graph -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Active Players Graph</h3>
+                  <small>Daily active players over the last 7 days (real Firebase activity)</small>
+                </div>
+                <span class="tag live">Daily Live</span>
+              </div>
+              <div id="activeGraphContainer" class="chart-box"></div>
+            </div>
+
+            <!-- Where Players Come From (Donut + Top Source + City Downloads) -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Where Players Come From</h3>
+                  <small>Download sources &amp; today's city breakdown (Kolkata, Siliguri, Delhi...)</small>
+                </div>
+                <span class="tag blue" id="topSourceBadge">Top: —</span>
+              </div>
+
+              <div class="donut-wrap">
+                <div id="sourceDonutContainer"></div>
+                <div class="donut-legend" id="sourceLegend"></div>
+              </div>
+
+              <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                  <strong style="font-size: 13px;">Today's Downloads &amp; Players by City</strong>
+                  <span class="tag" id="todayCityCountTag">0 cities</span>
+                </div>
+                <div id="cityDownloadsList" class="city-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: LIVE NOW -->
+        <section id="tab-live-now" class="tab-section hidden">
+          <div class="page-header">
+            <div>
+              <h2>Live Players Online Now</h2>
+              <p>Players currently active in LumiSort 3D without refreshing the page.</p>
+            </div>
+            <span class="tag live"><span class="green-dot" style="width:7px;height:7px;"></span> <span id="liveNowCountLabel">0</span> Online</span>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Player</th>
+                    <th>Level</th>
+                    <th>Coins</th>
+                    <th>City</th>
+                    <th>Source</th>
+                    <th>Last Active</th>
+                  </tr>
+                </thead>
+                <tbody id="liveNowTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: AD EARNINGS -->
+        <section id="tab-ad-earnings" class="tab-section hidden">
+          <div class="page-header">
+            <div>
+              <h2>Ad Earnings — AdMob, Monetag &amp; Adsterra</h2>
+              <p>Separate network breakdown synced from Firebase (`ad_earnings/summary`). Starts at $0.00.</p>
+            </div>
+            <span class="tag" id="adMasterStatusTag">Master Ads: Checking...</span>
+          </div>
+
+          <div class="grid-3">
+            <div class="kpi-card" style="--accent: #10b981;">
+              <div class="kpi-top">
+                <span class="kpi-label">AdMob Earnings</span>
+                <span class="tag" id="admobLiveBadge">OFF</span>
+              </div>
+              <div class="kpi-val" id="admobRevVal">$0.00</div>
+              <div class="kpi-sub" id="admobImpVal">0 impressions</div>
+            </div>
+
+            <div class="kpi-card" style="--accent: #3b82f6;">
+              <div class="kpi-top">
+                <span class="kpi-label">Monetag Earnings</span>
+                <span class="tag" id="monetagLiveBadge">OFF</span>
+              </div>
+              <div class="kpi-val" id="monetagRevVal">$0.00</div>
+              <div class="kpi-sub" id="monetagImpVal">0 impressions</div>
+            </div>
+
+            <div class="kpi-card" style="--accent: #f59e0b;">
+              <div class="kpi-top">
+                <span class="kpi-label">Adsterra Earnings</span>
+                <span class="tag" id="adsterraLiveBadge">OFF</span>
+              </div>
+              <div class="kpi-val" id="adsterraRevVal">$0.00</div>
+              <div class="kpi-sub" id="adsterraImpVal">0 impressions</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Update Verified Ad Network Totals</h3>
+                <small>Record real AdMob, Monetag, and Adsterra revenue/impression figures in Firebase</small>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="jumpToAdsControlsBtn" type="button">Configure Ad Switches</button>
+            </div>
+            <form id="adEarningsForm">
+              <div class="grid-3" style="margin-bottom: 12px;">
+                <div>
+                  <div class="field">
+                    <label for="inAdmobRev">AdMob Revenue (USD)</label>
+                    <input id="inAdmobRev" class="input" type="number" step="0.01" min="0" value="0" />
+                  </div>
+                  <div class="field">
+                    <label for="inAdmobImp">AdMob Impressions</label>
+                    <input id="inAdmobImp" class="input" type="number" min="0" value="0" />
+                  </div>
+                </div>
+                <div>
+                  <div class="field">
+                    <label for="inMonetagRev">Monetag Revenue (USD)</label>
+                    <input id="inMonetagRev" class="input" type="number" step="0.01" min="0" value="0" />
+                  </div>
+                  <div class="field">
+                    <label for="inMonetagImp">Monetag Impressions</label>
+                    <input id="inMonetagImp" class="input" type="number" min="0" value="0" />
+                  </div>
+                </div>
+                <div>
+                  <div class="field">
+                    <label for="inAdsterraRev">Adsterra Revenue (USD)</label>
+                    <input id="inAdsterraRev" class="input" type="number" step="0.01" min="0" value="0" />
+                  </div>
+                  <div class="field">
+                    <label for="inAdsterraImp">Adsterra Impressions</label>
+                    <input id="inAdsterraImp" class="input" type="number" min="0" value="0" />
+                  </div>
+                </div>
+              </div>
+              <button id="saveAdEarningsBtn" class="btn btn-live" type="submit">Save Ad Earnings to Firebase</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB 4: PLAYERS -->
+        <section id="tab-players" class="tab-section hidden">
+          <div class="page-header">
+            <div>
+              <h2>Players Directory</h2>
+              <p>Live level, coin balance, city, install source, and account moderation.</p>
+            </div>
+            <input id="playerSearchInput" class="input" style="max-width: 280px;" type="search" placeholder="Search name, city, UID..." />
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Player</th>
+                    <th>Level</th>
+                    <th>Coins</th>
+                    <th>City</th>
+                    <th>Source</th>
+                    <th>Online</th>
+                    <th>Last Active</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="playersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: COINS -->
+        <section id="tab-coins" class="tab-section hidden">
+          <div class="page-header">
+            <div>
+              <h2>Coin Control System</h2>
+              <p>Adjust global coin rewards, multipliers, and individual player coin balances live.</p>
+            </div>
+            <button class="btn btn-live" id="coinsPublishBtn" type="button">Publish All Changes Live</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Global Coin &amp; Reward Rules</h3>
+                  <small>Synced to `adminControls/global` — active on next game launch/live sync</small>
+                </div>
+              </div>
+              <div class="num-grid">
+                <div class="field">
+                  <label for="level_win_coins">Level Win Coins</label>
+                  <input id="level_win_coins" class="input" type="number" min="1" max="5000" value="25" />
+                </div>
+                <div class="field">
+                  <label for="daily_bonus_coins">Daily Bonus Coins</label>
+                  <input id="daily_bonus_coins" class="input" type="number" min="1" max="5000" value="10" />
+                </div>
+                <div class="field">
+                  <label for="double_coin_multiplier">Double Coin Multiplier (x)</label>
+                  <input id="double_coin_multiplier" class="input" type="number" min="1" max="10" value="2" />
+                </div>
+                <div class="field">
+                  <label for="special_offer_coins">Special Offer Coins</label>
+                  <input id="special_offer_coins" class="input" type="number" min="1" max="5000" value="100" />
+                </div>
+                <div class="field">
+                  <label for="free_coins_bonus">Free Rewarded Ad Bonus</label>
+                  <input id="free_coins_bonus" class="input" type="number" min="1" max="2000" value="25" />
+                </div>
+                <div class="field">
+                  <label for="store_discount_percent">Store Discount (%)</label>
+                  <input id="store_discount_percent" class="input" type="number" min="0" max="90" value="0" />
+                </div>
+                <div class="field">
+                  <label for="tournament_prize_pool">Tournament Prize Pool</label>
+                  <input id="tournament_prize_pool" class="input" type="number" min="100" max="1000000" value="5000" />
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Player Coin Balance Control</h3>
+                  <small>Total Coins Held right now: <strong id="coinsHeldInline" style="color: #fbbf24;">0</strong></small>
+                </div>
+              </div>
+              <form id="playerCoinForm">
+                <div class="field">
+                  <label for="coinPlayerSelect">Select Player</label>
+                  <select id="coinPlayerSelect" class="select">
+                    <option value="">No players synced yet</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="coinBalanceInput">New Coin Balance</label>
+                  <input id="coinBalanceInput" class="input" type="number" min="0" max="10000000" value="0" />
+                </div>
+                <button id="applyPlayerCoinsBtn" class="btn btn-gold" style="width: 100%;" type="submit">
+                  Update Player Coin Balance Live
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: REPORTS & BANS -->
+        <section id="tab-reports-bans" class="tab-section hidden">
+          <div class="page-header">
+            <div>
+              <h2>Reports &amp; Bans</h2>
+              <p>Review open player reports and manage banned accounts in real time.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Player Reports</h3>
+                  <small>Open reports waiting for admin action</small>
+                </div>
+                <span class="tag red" id="openReportsBadge">0 open</span>
+              </div>
+              <div id="reportsList"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Banned Players</h3>
+                  <small>Banned users cannot play until unbanned</small>
+                </div>
+                <span class="tag" id="bannedPlayersBadge">0 banned</span>
+              </div>
+              <div id="bannedList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 7: NOTIFICATIONS -->
+        <section id="tab-notifications" class="tab-section hidden">
+          <div class="page-header">
+            <div>
+              <h2>Notifications Center</h2>
+              <p>Create announcements and push live notices directly to the game Home Screen.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Send New Notification</h3>
+                  <small>Logs to `notifications` and optionally activates Home Notice Banner</small>
+                </div>
+              </div>
+              <form id="notificationForm">
+                <div class="field">
+                  <label for="notifTitle">Title</label>
+                  <input id="notifTitle" class="input" type="text" maxlength="80" placeholder="e.g. Weekend Double Coins!" required />
+                </div>
+                <div class="field">
+                  <label for="notifMessage">Message</label>
+                  <textarea id="notifMessage" class="textarea" maxlength="240" placeholder="Notice displayed to players..." required></textarea>
+                </div>
+                <div class="field">
+                  <label for="notifTarget">Target Audience</label>
+                  <select id="notifTarget" class="select">
+                    <option value="all">All Players</option>
+                    <option value="active_today">Active Today</option>
+                    <option value="returning">Returning Players</option>
+                  </select>
+                </div>
+                <div class="toggle-row" style="margin-bottom: 12px;">
+                  <div>
+                    <div class="toggle-title">Push to Live Home Notice Banner</div>
+                    <div class="toggle-sub">Also shows immediately on game Home Screen</div>
+                  </div>
+                  <label class="switch">
+                    <input id="notifPushHome" type="checkbox" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <button class="btn btn-live" style="width: 100%;" type="submit">Send Notification Live</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Sent Notifications History</h3>
+                  <small>Real-time list from Firebase</small>
+                </div>
+              </div>
+              <div id="notificationsList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 8: AUTO POSTING -->
+        <section id="tab-auto-posting" class="tab-section hidden">
+          <div class="page-header">
+            <div>
+              <h2>Auto Posting &amp; Scheduled Notices</h2>
+              <p>Prepare reusable event banners and push them live to the game with one click.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Create Auto Post Template</h3>
+                  <small>Stored in `auto_posts`</small>
+                </div>
+              </div>
+              <form id="autoPostForm">
+                <div class="field">
+                  <label for="autoPostTitle">Post Title</label>
+                  <input id="autoPostTitle" class="input" type="text" maxlength="80" placeholder="e.g. Daily Tournament Live" required />
+                </div>
+                <div class="field">
+                  <label for="autoPostMessage">Banner Copy</label>
+                  <textarea id="autoPostMessage" class="textarea" maxlength="240" placeholder="Message pushed to game banner..." required></textarea>
+                </div>
+                <div class="field">
+                  <label for="autoPostSchedule">Schedule Label</label>
+                  <input id="autoPostSchedule" class="input" type="text" maxlength="60" value="Daily 6:00 PM IST" required />
+                </div>
+                <button class="btn btn-blue" style="width: 100%;" type="submit">Save Auto Post</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Saved Auto Posts</h3>
+                  <small>Toggle active status or push live to Home Banner</small>
+                </div>
+              </div>
+              <div id="autoPostsList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 9: GAME CONTROLS -->
+        <section id="tab-game-controls" class="tab-section hidden">
+          <div class="page-header">
+            <div>
+              <h2>Live Game &amp; Ads Controls</h2>
+              <p>All changes below sync directly to `adminControls/global` without requiring an app update.</p>
+            </div>
+            <button class="btn btn-live" id="controlsPublishBtn" type="button">Publish All Changes Live</button>
+          </div>
+
+          <div class="grid-2">
+            <!-- ADS CONTROL -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Ads Control (AdMob + Monetag + Adsterra)</h3>
+                  <small>If Ads Master Switch is OFF, zero ads show in game</small>
+                </div>
+                <button id="resetAdIdsBtn" class="btn btn-ghost btn-sm" type="button">Fill Google Test IDs</button>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-title">Master Ads ON / OFF (`ads_on`)</div>
+                  <div class="toggle-sub">Turn off to disable all ads across the entire game</div>
+                </div>
+                <label class="switch"><input id="ads_on" type="checkbox" checked /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-title">Banner Ads ON / OFF</div>
+                  <div class="toggle-sub">Bottom banner ad inside gameplay</div>
+                </div>
+                <label class="switch"><input id="banner_ads_on" type="checkbox" checked /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-title">Interstitial Ads ON / OFF</div>
+                  <div class="toggle-sub">Fullscreen ad between completed levels</div>
+                </div>
+                <label class="switch"><input id="interstitial_ads_on" type="checkbox" checked /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-title">Rewarded Ads ON / OFF</div>
+                  <div class="toggle-sub">2x Coins, Free Coins, Extra Glass &amp; Skip Level</div>
+                </div>
+                <label class="switch"><input id="rewarded_ads_on" type="checkbox" checked /><span class="slider"></span></label>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-title">AdMob Network</div>
+                  <div class="toggle-sub">Enable Google AdMob SDK</div>
+                </div>
+                <label class="switch"><input id="admob_enabled" type="checkbox" checked /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-title">Monetag Network</div>
+                  <div class="toggle-sub">Enable Monetag zone tracking</div>
+                </div>
+                <label class="switch"><input id="monetag_enabled" type="checkbox" /><span class="slider"></span></label>
+              </div>
+              <div class="toggle-row" style="margin-bottom: 12px;">
+                <div>
+                  <div class="toggle-title">Adsterra Network</div>
+                  <div class="toggle-sub">Enable Adsterra placement key</div>
+                </div>
+                <label class="switch"><input id="adsterra_enabled" type="checkbox" /><span class="slider"></span></label>
+              </div>
+
+              <div class="num-grid" style="margin-bottom: 10px;">
+                <div class="field">
+                  <label for="interstitial_after_level">Interstitial After N Levels</label>
+                  <input id="interstitial_after_level" class="input" type="number" min="1" max="20" value="3" />
+                </div>
+                <div class="field">
+                  <label for="monetag_zone_id">Monetag Zone ID</label>
+                  <input id="monetag_zone_id" class="input" type="text" maxlength="120" placeholder="Optional Zone ID" />
+                </div>
+                <div class="field">
+                  <label for="adsterra_key">Adsterra Placement Key</label>
+                  <input id="adsterra_key" class="input" type="text" maxlength="120" placeholder="Optional Adsterra Key" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="banner_ad_unit_id">AdMob Banner Unit ID</label>
+                <input id="banner_ad_unit_id" class="input" type="text" maxlength="120" />
+              </div>
+              <div class="field">
+                <label for="interstitial_ad_unit_id">AdMob Interstitial Unit ID</label>
+                <input id="interstitial_ad_unit_id" class="input" type="text" maxlength="120" />
+              </div>
+              <div class="field">
+                <label for="rewarded_ad_unit_id">AdMob Rewarded Unit ID</label>
+                <input id="rewarded_ad_unit_id" class="input" type="text" maxlength="120" />
+              </div>
+            </div>
+
+            <!-- MAINTENANCE, NOTICE & FEATURES -->
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Maintenance &amp; Home Notice Banner</h3>
+                    <small>Control live game availability &amp; home banner text</small>
+                  </div>
+                </div>
+
+                <div class="toggle-row">
+                  <div>
+                    <div class="toggle-title">Maintenance Mode ON / OFF</div>
+                    <div class="toggle-sub">Shows maintenance screen across the game</div>
+                  </div>
+                  <label class="switch"><input id="maintenance_mode" type="checkbox" /><span class="slider"></span></label>
+                </div>
+                <div class="field" style="margin-top: 8px;">
+                  <label for="maintenance_message">Maintenance Message</label>
+                  <textarea id="maintenance_message" class="textarea" maxlength="240"></textarea>
+                </div>
+
+                <div class="toggle-row">
+                  <div>
+                    <div class="toggle-title">Home Notice Banner ON / OFF</div>
+                    <div class="toggle-sub">Shows live notice card on game Home Screen</div>
+                  </div>
+                  <label class="switch"><input id="home_notice_enabled" type="checkbox" /><span class="slider"></span></label>
+                </div>
+                <div class="field" style="margin-top: 8px;">
+                  <label for="home_notice_banner">Home Notice Banner Text</label>
+                  <input id="home_notice_banner" class="input" type="text" maxlength="200" placeholder="Enter live home announcement..." />
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Gameplay Feature Toggles</h3>
+                    <small>Enable or hide game features remotely</small>
+                  </div>
+                </div>
+                <div class="toggle-row">
+                  <div><div class="toggle-title">7-Day Daily Bonus</div></div>
+                  <label class="switch"><input id="daily_bonus_enabled" type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+                <div class="toggle-row">
+                  <div><div class="toggle-title">Coin Store</div></div>
+                  <label class="switch"><input id="store_enabled" type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+                <div class="toggle-row">
+                  <div><div class="toggle-title">Daily Leaderboard</div></div>
+                  <label class="switch"><input id="leaderboard_enabled" type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+                <div class="toggle-row">
+                  <div><div class="toggle-title">Special Offer Card</div></div>
+                  <label class="switch"><input id="special_offer_enabled" type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+                <div class="toggle-row">
+                  <div><div class="toggle-title">Free Hint Tool</div></div>
+                  <label class="switch"><input id="hints_enabled" type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+                <div class="toggle-row">
+                  <div><div class="toggle-title">+Extra Glass Tool</div></div>
+                  <label class="switch"><input id="extra_glass_enabled" type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+                <div class="toggle-row">
+                  <div><div class="toggle-title">Skip Level Button</div></div>
+                  <label class="switch"><input id="skip_level_enabled" type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Admin Secret Password</h3>
+                    <small>Update the password protecting this portal</small>
+                  </div>
+                </div>
+                <form id="changePwForm">
+                  <div class="field">
+                    <label for="newPwInput">New Secret Password</label>
+                    <input id="newPwInput" class="input" type="password" minlength="4" maxlength="32" required />
+                  </div>
+                  <div class="field">
+                    <label for="newPwConfirmInput">Confirm New Password</label>
+                    <input id="newPwConfirmInput" class="input" type="password" minlength="4" maxlength="32" required />
+                  </div>
+                  <div class="field">
+                    <label for="newPwHintInput">Optional Hint</label>
+                    <input id="newPwHintInput" class="input" type="text" maxlength="60" />
+                  </div>
+                  <button class="btn btn-gold" style="width: 100%;" type="submit">Update Admin Password</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- STICKY BOTTOM PUBLISH BAR -->
+    <div id="publishBar" class="publish-bar">
+      <div>
+        <strong id="publishBarTitle" style="font-size: 13.5px;">Live Sync Ready</strong>
+        <div id="publishBarSub" style="font-size: 12px; color: var(--text-muted);">
+          Press "Publish All Changes Live" after changing any coin, ad, notice, or game setting.
+        </div>
+      </div>
+      <button id="stickyPublishBtn" class="btn btn-live" type="button">
+        Publish All Changes Live
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT PLAYER COINS -->
+  <div id="coinModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 style="font-size: 16px; margin-bottom: 6px;">Adjust Player Coin Balance</h3>
+      <p id="coinModalPlayerLabel" style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;"></p>
+      <form id="coinModalForm">
+        <div class="field">
+          <label for="coinModalInput">Exact New Coin Balance</label>
+          <input id="coinModalInput" class="input" type="number" min="0" max="10000000" required />
+        </div>
+        <div style="display: flex; gap: 8px; justify-content: flex-end;">
+          <button id="coinModalCancel" class="btn btn-ghost" type="button">Cancel</button>
+          <button class="btn btn-live" type="submit">Save &amp; Sync Live</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <script type="module">
@@ -842,7 +1591,9 @@
       collection,
       getDoc,
       setDoc,
+      addDoc,
       updateDoc,
+      deleteDoc,
       onSnapshot,
       serverTimestamp,
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
@@ -864,32 +1615,38 @@
       rewarded: "ca-app-pub-3940256099942544/5224354917",
     };
 
-    const DEFAULT_CONFIG = {
-      adsEnabled: true,
-      bannerEnabled: true,
-      interstitialEnabled: true,
-      rewardedEnabled: true,
-      bannerAdUnitId: TEST_ADS.banner,
-      interstitialAdUnitId: TEST_ADS.interstitial,
-      rewardedAdUnitId: TEST_ADS.rewarded,
-      interstitialFrequency: 3,
-      levelWinCoins: 25,
-      specialOfferCoins: 100,
-      freeCoinsBonus: 25,
-      tournamentPrizePool: 5000,
-      storeDiscountPercent: 0,
-      dailyBonusMultiplier: 1,
-      dailyBonusEnabled: true,
-      storeEnabled: true,
-      leaderboardEnabled: true,
-      specialOfferEnabled: true,
-      hintsEnabled: true,
-      extraGlassEnabled: true,
-      skipLevelEnabled: true,
-      maintenanceMode: false,
-      maintenanceMessage: "LumiSort is updating with exciting new features. Back soon!",
-      announcementEnabled: false,
-      announcementText: "",
+    const DEFAULT_CONTROLS = {
+      ads_on: true,
+      banner_ads_on: true,
+      interstitial_ads_on: true,
+      rewarded_ads_on: true,
+      admob_enabled: true,
+      monetag_enabled: false,
+      adsterra_enabled: false,
+      banner_ad_unit_id: TEST_ADS.banner,
+      interstitial_ad_unit_id: TEST_ADS.interstitial,
+      rewarded_ad_unit_id: TEST_ADS.rewarded,
+      monetag_zone_id: "",
+      adsterra_key: "",
+      interstitial_after_level: 3,
+      level_win_coins: 25,
+      daily_bonus_coins: 10,
+      double_coin_multiplier: 2,
+      special_offer_coins: 100,
+      free_coins_bonus: 25,
+      tournament_prize_pool: 5000,
+      store_discount_percent: 0,
+      daily_bonus_enabled: true,
+      store_enabled: true,
+      leaderboard_enabled: true,
+      special_offer_enabled: true,
+      hints_enabled: true,
+      extra_glass_enabled: true,
+      skip_level_enabled: true,
+      maintenance_mode: false,
+      maintenance_message: "LumiSort is updating with exciting new features. Back soon!",
+      home_notice_enabled: false,
+      home_notice_banner: "",
     };
 
     const app = initializeApp(firebaseConfig);
@@ -898,37 +1655,103 @@
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
 
-    // UI Elements
     const $ = (id) => document.getElementById(id);
-    const statusPill = $("statusPill");
-    const signOutBtn = $("signOutBtn");
-    const loginGate = $("loginGate");
-    const loginError = $("loginError");
-    const deniedGate = $("deniedGate");
-    const passwordGate = $("passwordGate");
-    const dashboard = $("dashboard");
-    const pwError = $("pwError");
-    const pwHintDisplay = $("pwHintDisplay");
-    const pwConfirmGroup = $("pwConfirmGroup");
-    const pwHintGroup = $("pwHintGroup");
 
-    let unsubConfig = null;
-    let unsubPlayers = null;
+    // State
+    let unsubscribers = [];
     let currentSecurityDoc = null;
     let isPasswordUnlocked = false;
-    let currentConfigExists = false;
+    let adminControlsExists = false;
+    let appConfigExists = false;
+    let adEarningsExists = false;
+    let hasUnsavedChanges = false;
+    let modalEditUid = null;
+
+    const liveState = {
+      controls: { ...DEFAULT_CONTROLS },
+      players: [],
+      reports: [],
+      chats: [],
+      notifications: [],
+      autoPosts: [],
+      adEarnings: {
+        admobRevenueUsd: 0,
+        admobImpressions: 0,
+        monetagRevenueUsd: 0,
+        monetagImpressions: 0,
+        adsterraRevenueUsd: 0,
+        adsterraImpressions: 0,
+      },
+    };
+
+    // Helpers (Strict XSS-safe escaping)
+    function escHtml(raw) {
+      return String(raw ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function showToast(msg) {
       const el = $("toast");
-      el.textContent = msg;
+      el.textContent = String(msg);
       el.style.display = "block";
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
+      window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 3000);
     }
 
-    function todayKey() {
-      const d = new Date();
+    function clampInt(val, min, max, fallback) {
+      const n = parseInt(val, 10);
+      if (Number.isNaN(n)) return fallback;
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function clampNum(val, min, max, fallback) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function dayKeyFromDate(d) {
       return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    }
+
+    function normalizeDayKey(raw) {
+      if (!raw || typeof raw !== "string") return "";
+      const parts = raw.trim().split("-");
+      if (parts.length !== 3) return raw.trim();
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      const d = parseInt(parts[2], 10);
+      if (Number.isNaN(y) || Number.isNaN(m) || Number.isNaN(d)) return raw.trim();
+      return `${y}-${m}-${d}`;
+    }
+
+    function tsToMillis(ts) {
+      if (!ts) return 0;
+      if (typeof ts.toMillis === "function") return ts.toMillis();
+      if (typeof ts.seconds === "number") return ts.seconds * 1000;
+      return 0;
+    }
+
+    function formatRelativeTime(ms) {
+      if (!ms) return "—";
+      const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+      if (diffSec < 60) return `${diffSec}s ago`;
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+      return new Date(ms).toLocaleDateString();
+    }
+
+    function isPlayerOnline(p) {
+      if (p.online === false) return false;
+      const seenMs = tsToMillis(p.lastActive) || tsToMillis(p.lastSeenAt);
+      if (p.online === true) {
+        return !seenMs || seenMs >= Date.now() - 10 * 60 * 1000;
+      }
+      return seenMs >= Date.now() - 5 * 60 * 1000;
     }
 
     async function hashAdminPassword(raw) {
@@ -940,186 +1763,981 @@
         .join("");
     }
 
-    function countryFlag(code) {
-      const clean = (code || "").trim().toUpperCase();
-      if (!/^[A-Z]{2}$/.test(clean) || clean === "ZZ") return "🌍";
-      return String.fromCodePoint(
-        0x1f1e6 + clean.charCodeAt(0) - 65,
-        0x1f1e6 + clean.charCodeAt(1) - 65
-      );
+    function stopListeners() {
+      unsubscribers.forEach((fn) => { try { fn(); } catch {} });
+      unsubscribers = [];
     }
 
-    function clampInt(val, min, max, fallback) {
-      const n = parseInt(val, 10);
-      if (Number.isNaN(n)) return fallback;
-      return Math.min(max, Math.max(min, n));
-    }
-
-    function stopDashboardListeners() {
-      if (unsubConfig) { unsubConfig(); unsubConfig = null; }
-      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
-    }
-
-    function showOnly(section) {
-      [loginGate, deniedGate, passwordGate, dashboard].forEach((el) => {
-        el.classList.toggle("hidden", el !== section);
+    function showGate(gateId) {
+      ["loginGate", "deniedGate", "passwordGate", "adminApp"].forEach((id) => {
+        $(id).classList.toggle("hidden", id !== gateId);
       });
     }
 
-    function setConfigFormValues(cfg) {
-      const c = { ...DEFAULT_CONFIG, ...(cfg || {}) };
-      $("adsEnabled").checked = Boolean(c.adsEnabled);
-      $("bannerEnabled").checked = Boolean(c.bannerEnabled);
-      $("interstitialEnabled").checked = Boolean(c.interstitialEnabled);
-      $("rewardedEnabled").checked = Boolean(c.rewardedEnabled);
-      $("bannerAdUnitId").value = c.bannerAdUnitId || TEST_ADS.banner;
-      $("interstitialAdUnitId").value = c.interstitialAdUnitId || TEST_ADS.interstitial;
-      $("rewardedAdUnitId").value = c.rewardedAdUnitId || TEST_ADS.rewarded;
-      $("interstitialFrequency").value = clampInt(c.interstitialFrequency, 1, 20, 3);
-      $("levelWinCoins").value = clampInt(c.levelWinCoins, 1, 5000, 25);
-      $("specialOfferCoins").value = clampInt(c.specialOfferCoins, 1, 5000, 100);
-      $("freeCoinsBonus").value = clampInt(c.freeCoinsBonus, 1, 2000, 25);
-      $("tournamentPrizePool").value = clampInt(c.tournamentPrizePool, 100, 1000000, 5000);
-      $("storeDiscountPercent").value = clampInt(c.storeDiscountPercent, 0, 90, 0);
-      $("dailyBonusMultiplier").value = clampInt(c.dailyBonusMultiplier, 1, 10, 1);
-
-      $("dailyBonusEnabled").checked = Boolean(c.dailyBonusEnabled);
-      $("storeEnabled").checked = Boolean(c.storeEnabled);
-      $("leaderboardEnabled").checked = Boolean(c.leaderboardEnabled);
-      $("specialOfferEnabled").checked = Boolean(c.specialOfferEnabled);
-      $("hintsEnabled").checked = Boolean(c.hintsEnabled);
-      $("extraGlassEnabled").checked = Boolean(c.extraGlassEnabled);
-      $("skipLevelEnabled").checked = Boolean(c.skipLevelEnabled);
-
-      $("maintenanceMode").checked = Boolean(c.maintenanceMode);
-      $("maintenanceMessage").value = c.maintenanceMessage || DEFAULT_CONFIG.maintenanceMessage;
-      $("announcementEnabled").checked = Boolean(c.announcementEnabled);
-      $("announcementText").value = c.announcementText || "";
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-section").forEach((sec) => {
+        sec.classList.toggle("hidden", sec.id !== `tab-${tabId}`);
+      });
+      document.querySelectorAll("#sidebarNav .nav-item").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabId);
+      });
+      $("sidebar").classList.remove("open");
+      $("sidebarBackdrop").classList.remove("open");
     }
 
-    function readConfigPayload() {
+    function markDirty(dirty) {
+      hasUnsavedChanges = dirty;
+      const bar = $("publishBar");
+      const title = $("publishBarTitle");
+      const sub = $("publishBarSub");
+      bar.classList.toggle("dirty", dirty);
+      if (dirty) {
+        title.textContent = "Unsaved Changes Pending";
+        title.style.color = "#fde68a";
+        sub.textContent = "Click 'Publish All Changes Live' to push your updates immediately to players.";
+      } else {
+        title.textContent = "Live Sync Ready";
+        title.style.color = "#f8fafc";
+      }
+    }
+
+    // Map Firestore adminControls or legacy app_config doc into unified controls shape
+    function normalizeControls(raw) {
+      const r = raw || {};
       return {
-        adsEnabled: $("adsEnabled").checked,
-        bannerEnabled: $("bannerEnabled").checked,
-        interstitialEnabled: $("interstitialEnabled").checked,
-        rewardedEnabled: $("rewardedEnabled").checked,
-        bannerAdUnitId: ($("bannerAdUnitId").value || "").trim().slice(0, 120),
-        interstitialAdUnitId: ($("interstitialAdUnitId").value || "").trim().slice(0, 120),
-        rewardedAdUnitId: ($("rewardedAdUnitId").value || "").trim().slice(0, 120),
-        interstitialFrequency: clampInt($("interstitialFrequency").value, 1, 20, 3),
-        levelWinCoins: clampInt($("levelWinCoins").value, 1, 5000, 25),
-        specialOfferCoins: clampInt($("specialOfferCoins").value, 1, 5000, 100),
-        freeCoinsBonus: clampInt($("freeCoinsBonus").value, 1, 2000, 25),
-        tournamentPrizePool: clampInt($("tournamentPrizePool").value, 100, 1000000, 5000),
-        storeDiscountPercent: clampInt($("storeDiscountPercent").value, 0, 90, 0),
-        dailyBonusMultiplier: clampInt($("dailyBonusMultiplier").value, 1, 10, 1),
-        dailyBonusEnabled: $("dailyBonusEnabled").checked,
-        storeEnabled: $("storeEnabled").checked,
-        leaderboardEnabled: $("leaderboardEnabled").checked,
-        specialOfferEnabled: $("specialOfferEnabled").checked,
-        hintsEnabled: $("hintsEnabled").checked,
-        extraGlassEnabled: $("extraGlassEnabled").checked,
-        skipLevelEnabled: $("skipLevelEnabled").checked,
-        maintenanceMode: $("maintenanceMode").checked,
-        maintenanceMessage: ($("maintenanceMessage").value || "").trim().slice(0, 240),
-        announcementEnabled: $("announcementEnabled").checked,
-        announcementText: ($("announcementText").value || "").trim().slice(0, 200),
+        ads_on: r.ads_on ?? r.adsEnabled ?? DEFAULT_CONTROLS.ads_on,
+        banner_ads_on: r.banner_ads_on ?? r.bannerEnabled ?? DEFAULT_CONTROLS.banner_ads_on,
+        interstitial_ads_on: r.interstitial_ads_on ?? r.interstitialEnabled ?? DEFAULT_CONTROLS.interstitial_ads_on,
+        rewarded_ads_on: r.rewarded_ads_on ?? r.rewardedEnabled ?? DEFAULT_CONTROLS.rewarded_ads_on,
+        admob_enabled: r.admob_enabled ?? DEFAULT_CONTROLS.admob_enabled,
+        monetag_enabled: r.monetag_enabled ?? DEFAULT_CONTROLS.monetag_enabled,
+        adsterra_enabled: r.adsterra_enabled ?? DEFAULT_CONTROLS.adsterra_enabled,
+        banner_ad_unit_id: r.banner_ad_unit_id || r.bannerAdUnitId || TEST_ADS.banner,
+        interstitial_ad_unit_id: r.interstitial_ad_unit_id || r.interstitialAdUnitId || TEST_ADS.interstitial,
+        rewarded_ad_unit_id: r.rewarded_ad_unit_id || r.rewardedAdUnitId || TEST_ADS.rewarded,
+        monetag_zone_id: r.monetag_zone_id || "",
+        adsterra_key: r.adsterra_key || "",
+        interstitial_after_level: clampInt(r.interstitial_after_level ?? r.interstitialFrequency, 1, 20, 3),
+        level_win_coins: clampInt(r.level_win_coins ?? r.levelWinCoins, 1, 5000, 25),
+        daily_bonus_coins: clampInt(r.daily_bonus_coins, 1, 5000, 10),
+        double_coin_multiplier: clampInt(r.double_coin_multiplier, 1, 10, 2),
+        special_offer_coins: clampInt(r.special_offer_coins ?? r.specialOfferCoins, 1, 5000, 100),
+        free_coins_bonus: clampInt(r.free_coins_bonus ?? r.freeCoinsBonus, 1, 2000, 25),
+        tournament_prize_pool: clampInt(r.tournament_prize_pool ?? r.tournamentPrizePool, 100, 1000000, 5000),
+        store_discount_percent: clampInt(r.store_discount_percent ?? r.storeDiscountPercent, 0, 90, 0),
+        daily_bonus_enabled: r.daily_bonus_enabled ?? r.dailyBonusEnabled ?? true,
+        store_enabled: r.store_enabled ?? r.storeEnabled ?? true,
+        leaderboard_enabled: r.leaderboard_enabled ?? r.leaderboardEnabled ?? true,
+        special_offer_enabled: r.special_offer_enabled ?? r.specialOfferEnabled ?? true,
+        hints_enabled: r.hints_enabled ?? r.hintsEnabled ?? true,
+        extra_glass_enabled: r.extra_glass_enabled ?? r.extraGlassEnabled ?? true,
+        skip_level_enabled: r.skip_level_enabled ?? r.skipLevelEnabled ?? true,
+        maintenance_mode: r.maintenance_mode ?? r.maintenanceMode ?? false,
+        maintenance_message: r.maintenance_message || r.maintenanceMessage || DEFAULT_CONTROLS.maintenance_message,
+        home_notice_enabled: r.home_notice_enabled ?? r.announcementEnabled ?? false,
+        home_notice_banner: r.home_notice_banner ?? r.announcementText ?? "",
+      };
+    }
+
+    const CONTROL_FIELD_IDS = [
+      "ads_on", "banner_ads_on", "interstitial_ads_on", "rewarded_ads_on",
+      "admob_enabled", "monetag_enabled", "adsterra_enabled",
+      "banner_ad_unit_id", "interstitial_ad_unit_id", "rewarded_ad_unit_id",
+      "monetag_zone_id", "adsterra_key",
+      "interstitial_after_level", "level_win_coins", "daily_bonus_coins",
+      "double_coin_multiplier", "special_offer_coins", "free_coins_bonus",
+      "tournament_prize_pool", "store_discount_percent",
+      "daily_bonus_enabled", "store_enabled", "leaderboard_enabled",
+      "special_offer_enabled", "hints_enabled", "extra_glass_enabled",
+      "skip_level_enabled", "maintenance_mode", "maintenance_message",
+      "home_notice_enabled", "home_notice_banner",
+    ];
+
+    function populateControlsForm(ctrl) {
+      const c = normalizeControls(ctrl);
+      liveState.controls = c;
+      CONTROL_FIELD_IDS.forEach((id) => {
+        const el = $(id);
+        if (!el) return;
+        if (el.type === "checkbox") {
+          el.checked = Boolean(c[id]);
+        } else {
+          el.value = c[id] ?? "";
+        }
+      });
+      renderAdEarningsView();
+    }
+
+    function readAdminControlsPayload() {
+      const bannerTxt = ($("home_notice_banner").value || "").trim().slice(0, 200);
+      return {
+        ads_on: $("ads_on").checked,
+        banner_ads_on: $("banner_ads_on").checked,
+        interstitial_ads_on: $("interstitial_ads_on").checked,
+        rewarded_ads_on: $("rewarded_ads_on").checked,
+        admob_enabled: $("admob_enabled").checked,
+        monetag_enabled: $("monetag_enabled").checked,
+        adsterra_enabled: $("adsterra_enabled").checked,
+        banner_ad_unit_id: ($("banner_ad_unit_id").value || "").trim().slice(0, 120) || TEST_ADS.banner,
+        interstitial_ad_unit_id: ($("interstitial_ad_unit_id").value || "").trim().slice(0, 120) || TEST_ADS.interstitial,
+        rewarded_ad_unit_id: ($("rewarded_ad_unit_id").value || "").trim().slice(0, 120) || TEST_ADS.rewarded,
+        monetag_zone_id: ($("monetag_zone_id").value || "").trim().slice(0, 120),
+        adsterra_key: ($("adsterra_key").value || "").trim().slice(0, 120),
+        interstitial_after_level: clampInt($("interstitial_after_level").value, 1, 20, 3),
+        level_win_coins: clampInt($("level_win_coins").value, 1, 5000, 25),
+        daily_bonus_coins: clampInt($("daily_bonus_coins").value, 1, 5000, 10),
+        double_coin_multiplier: clampInt($("double_coin_multiplier").value, 1, 10, 2),
+        special_offer_coins: clampInt($("special_offer_coins").value, 1, 5000, 100),
+        free_coins_bonus: clampInt($("free_coins_bonus").value, 1, 2000, 25),
+        tournament_prize_pool: clampInt($("tournament_prize_pool").value, 100, 1000000, 5000),
+        store_discount_percent: clampInt($("store_discount_percent").value, 0, 90, 0),
+        daily_bonus_enabled: $("daily_bonus_enabled").checked,
+        store_enabled: $("store_enabled").checked,
+        leaderboard_enabled: $("leaderboard_enabled").checked,
+        special_offer_enabled: $("special_offer_enabled").checked,
+        hints_enabled: $("hints_enabled").checked,
+        extra_glass_enabled: $("extra_glass_enabled").checked,
+        skip_level_enabled: $("skip_level_enabled").checked,
+        maintenance_mode: $("maintenance_mode").checked,
+        maintenance_message: ($("maintenance_message").value || "").trim().slice(0, 240) || DEFAULT_CONTROLS.maintenance_message,
+        home_notice_enabled: $("home_notice_enabled").checked,
+        home_notice_banner: bannerTxt,
         updatedAt: serverTimestamp(),
       };
     }
 
-    function renderPlayersAnalytics(docs) {
-      const now = Date.now();
-      const onlineCutoff = now - 5 * 60 * 1000;
-      const tKey = todayKey();
-      let online = 0;
-      let daily = 0;
-      let sumLvl = 0;
-      const groups = new Map();
+    function toLegacyAppConfigPayload(ac) {
+      return {
+        adsEnabled: ac.ads_on,
+        bannerEnabled: ac.banner_ads_on,
+        interstitialEnabled: ac.interstitial_ads_on,
+        rewardedEnabled: ac.rewarded_ads_on,
+        bannerAdUnitId: ac.banner_ad_unit_id,
+        interstitialAdUnitId: ac.interstitial_ad_unit_id,
+        rewardedAdUnitId: ac.rewarded_ad_unit_id,
+        interstitialFrequency: ac.interstitial_after_level,
+        levelWinCoins: ac.level_win_coins,
+        specialOfferCoins: ac.special_offer_coins,
+        freeCoinsBonus: ac.free_coins_bonus,
+        tournamentPrizePool: ac.tournament_prize_pool,
+        storeDiscountPercent: ac.store_discount_percent,
+        dailyBonusMultiplier: ac.double_coin_multiplier,
+        dailyBonusEnabled: ac.daily_bonus_enabled,
+        storeEnabled: ac.store_enabled,
+        leaderboardEnabled: ac.leaderboard_enabled,
+        specialOfferEnabled: ac.special_offer_enabled,
+        hintsEnabled: ac.hints_enabled,
+        extraGlassEnabled: ac.extra_glass_enabled,
+        skipLevelEnabled: ac.skip_level_enabled,
+        maintenanceMode: ac.maintenance_mode,
+        maintenanceMessage: ac.maintenance_message,
+        announcementEnabled: ac.home_notice_enabled,
+        announcementText: ac.home_notice_banner,
+        updatedAt: serverTimestamp(),
+      };
+    }
 
-      docs.forEach((p) => {
-        const seenMs = p.lastSeenAt && typeof p.lastSeenAt.toMillis === "function" ? p.lastSeenAt.toMillis() : 0;
-        if (seenMs >= onlineCutoff) online++;
-        if (p.activeDayKey === tKey) daily++;
-        sumLvl += Number(p.unlockedLevel || 1);
-
-        const code = (p.countryCode || "ZZ").toUpperCase();
-        const name = p.countryName || "Global";
-        const key = `${code}|${name}`;
-        if (!groups.has(key)) {
-          groups.set(key, { code, name, count: 0, zones: new Map() });
+    async function publishAllControlsLive() {
+      const buttons = [$("topPublishBtn"), $("stickyPublishBtn"), $("coinsPublishBtn"), $("controlsPublishBtn")];
+      buttons.forEach((b) => { if (b) { b.disabled = true; b.textContent = "Publishing..."; } });
+      try {
+        const acPayload = readAdminControlsPayload();
+        const acRef = doc(db, "adminControls", "global");
+        if (adminControlsExists) {
+          await updateDoc(acRef, acPayload);
+        } else {
+          await setDoc(acRef, acPayload);
+          adminControlsExists = true;
         }
-        const g = groups.get(key);
-        g.count++;
-        const rawZone = (p.timeZoneRegion || "Global").split("/").pop().replace(/_/g, " ");
-        g.zones.set(rawZone, (g.zones.get(rawZone) || 0) + 1);
+
+        const legacyPayload = toLegacyAppConfigPayload(acPayload);
+        const appRef = doc(db, "app_config", "global");
+        if (appConfigExists) {
+          await updateDoc(appRef, legacyPayload);
+        } else {
+          await setDoc(appRef, legacyPayload);
+          appConfigExists = true;
+        }
+
+        markDirty(false);
+        $("publishBarSub").textContent = `Published live at ${new Date().toLocaleTimeString()} — game updates automatically.`;
+        showToast("All changes published live!");
+      } catch (err) {
+        showToast(`Publish failed: ${err.message}`);
+      } finally {
+        buttons.forEach((b) => { if (b) { b.disabled = false; b.textContent = "Publish All Changes Live"; } });
+      }
+    }
+
+    // Bind dirty tracking to all control inputs
+    CONTROL_FIELD_IDS.forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("input", () => {
+        if (id === "home_notice_banner" && el.value.trim().length > 0 && !$("home_notice_enabled").checked) {
+          $("home_notice_enabled").checked = true;
+        }
+        markDirty(true);
+      });
+      el.addEventListener("change", () => markDirty(true));
+    });
+
+    // Charts & Analytics Rendering (100% Real-Time, starts at 0)
+    function renderActivePlayersGraph(players, tKey) {
+      const container = $("activeGraphContainer");
+      const days = [];
+      const dayCounts = new Map();
+
+      for (let i = 6; i >= 0; i--) {
+        const dt = new Date();
+        dt.setDate(dt.getDate() - i);
+        const k = dayKeyFromDate(dt);
+        const label = dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        days.push({ key: k, label });
+        dayCounts.set(k, 0);
+      }
+
+      players.forEach((p) => {
+        const activeK = normalizeDayKey(p.activeDayKey);
+        if (dayCounts.has(activeK)) {
+          dayCounts.set(activeK, dayCounts.get(activeK) + 1);
+        } else if (tsToMillis(p.lastActive) > 0) {
+          const d = new Date(tsToMillis(p.lastActive));
+          const k = dayKeyFromDate(d);
+          if (dayCounts.has(k)) dayCounts.set(k, dayCounts.get(k) + 1);
+        }
       });
 
-      const total = docs.length;
-      $("mOnlineNow").textContent = online;
-      $("mDailyActive").textContent = daily;
-      $("mTodayKey").textContent = `Today (${tKey})`;
-      $("mTotalDownloads").textContent = total;
-      $("mAvgLevel").textContent = total > 0 ? Math.max(1, Math.min(100, Math.round(sumLvl / total))) : 1;
+      const counts = days.map((d) => dayCounts.get(d.key) || 0);
+      const maxVal = Math.max(1, ...counts);
+      const totalInChart = counts.reduce((a, b) => a + b, 0);
 
-      const regionsEl = $("regionsList");
+      const width = 560;
+      const height = 190;
+      const padL = 32;
+      const padR = 16;
+      const padT = 18;
+      const padB = 34;
+      const plotW = width - padL - padR;
+      const plotH = height - padT - padB;
+      const barW = Math.min(36, Math.floor(plotW / days.length) - 14);
+
+      const gridLines = [0, 0.5, 1].map((frac) => {
+        const y = padT + plotH - frac * plotH;
+        const labelVal = totalInChart === 0 ? (frac === 0 ? "0" : "") : Math.round(maxVal * frac);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#1e2436" stroke-dasharray="3 3" />
+          <text x="${padL - 6}" y="${y + 4}" fill="#64748b" font-size="10" text-anchor="end">${labelVal}</text>
+        `;
+      }).join("");
+
+      const bars = days.map((d, idx) => {
+        const c = counts[idx];
+        const step = plotW / days.length;
+        const cx = padL + step * idx + step / 2;
+        const barH = totalInChart === 0 ? 2 : Math.max(3, (c / maxVal) * plotH);
+        const y = padT + plotH - barH;
+        const isToday = d.key === tKey;
+        const fill = c === 0 ? "#1e2436" : (isToday ? "#10b981" : "#3b82f6");
+        return `
+          <g>
+            <rect x="${cx - barW / 2}" y="${y}" width="${barW}" height="${barH}" rx="6" fill="${fill}" />
+            <text x="${cx}" y="${y - 5}" fill="${c > 0 ? "#f8fafc" : "#64748b"}" font-size="10.5" font-weight="700" text-anchor="middle">${c}</text>
+            <text x="${cx}" y="${height - 10}" fill="${isToday ? "#6ee7b7" : "#94a3b8"}" font-size="10.5" text-anchor="middle">${escHtml(d.label)}</text>
+          </g>
+        `;
+      }).join("");
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" style="width: 100%; height: auto; display: block;">
+          ${gridLines}
+          ${bars}
+        </svg>
+        <div style="text-align: center; font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">
+          ${totalInChart === 0 ? "0 active players recorded yet — updates automatically as players play." : `${totalInChart} player-days tracked in last 7 days`}
+        </div>
+      `;
+    }
+
+    function renderSourceDonutAndCities(players, tKey) {
+      const SOURCES = [
+        { name: "Google", color: "#3b82f6" },
+        { name: "Play Store", color: "#10b981" },
+        { name: "Invite", color: "#f59e0b" },
+        { name: "Unknown", color: "#64748b" },
+      ];
+      const counts = { Google: 0, "Play Store": 0, Invite: 0, Unknown: 0 };
+      const todayCityCounts = new Map();
+      const allCityCounts = new Map();
+
+      players.forEach((p) => {
+        const src = SOURCES.some((s) => s.name === p.installSource) ? p.installSource : "Unknown";
+        counts[src]++;
+
+        const city = (p.city || "Unknown").trim() || "Unknown";
+        allCityCounts.set(city, (allCityCounts.get(city) || 0) + 1);
+        const isTodayPlayer = normalizeDayKey(p.firstActiveDayKey) === tKey || normalizeDayKey(p.activeDayKey) === tKey;
+        if (isTodayPlayer) {
+          todayCityCounts.set(city, (todayCityCounts.get(city) || 0) + 1);
+        }
+      });
+
+      const total = players.length;
+
+      // Top source badge
       if (total === 0) {
-        regionsEl.innerHTML = `<p style="color: var(--muted); font-size: 13px;">এখনো কোনো প্লেয়ার Google Sign-In করেনি। প্লেয়াররা খেললে এখান থেকে দেশ ও জোন দেখতে পারবেন।</p>`;
+        $("topSourceBadge").textContent = "Top: — (0)";
+      } else {
+        const top = SOURCES.slice().sort((a, b) => counts[b.name] - counts[a.name])[0];
+        const pct = Math.round((counts[top.name] / total) * 100);
+        $("topSourceBadge").textContent = `Most Downloads: ${top.name} (${pct}%)`;
+      }
+
+      // SVG Donut
+      const size = 148;
+      const cx = size / 2;
+      const cy = size / 2;
+      const r = 52;
+      const circ = 2 * Math.PI * r;
+      let offset = 0;
+
+      const rings = total === 0
+        ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#1e2436" stroke-width="18" />`
+        : SOURCES.map((s) => {
+            const val = counts[s.name];
+            if (val <= 0) return "";
+            const seg = (val / total) * circ;
+            const dash = `${seg} ${circ - seg}`;
+            const rot = (offset / circ) * 360 - 90;
+            offset += seg;
+            return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.color}" stroke-width="18" stroke-dasharray="${dash}" transform="rotate(${rot} ${cx} ${cy})" />`;
+          }).join("");
+
+      $("sourceDonutContainer").innerHTML = `
+        <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="display:block; margin: 0 auto;">
+          ${rings}
+          <text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="800">${total}</text>
+          <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#94a3b8" font-size="10.5">Downloads</text>
+        </svg>
+      `;
+
+      $("sourceLegend").innerHTML = SOURCES.map((s) => {
+        const c = counts[s.name];
+        const pct = total > 0 ? Math.round((c / total) * 100) : 0;
+        return `
+          <div class="legend-row">
+            <span class="legend-left">
+              <span class="legend-swatch" style="background: ${s.color};"></span>
+              ${escHtml(s.name)}
+            </span>
+            <span><strong>${c}</strong> <small style="color:var(--text-muted);">(${pct}%)</small></span>
+          </div>
+        `;
+      }).join("");
+
+      // Today's Downloads / Players by City (fallback to all cities if none today)
+      const targetMap = todayCityCounts.size > 0 ? todayCityCounts : allCityCounts;
+      const sortedCities = Array.from(targetMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      $("todayCityCountTag").textContent = `${todayCityCounts.size} today`;
+
+      if (sortedCities.length === 0) {
+        $("cityDownloadsList").innerHTML = `
+          <div class="city-row" style="justify-content:center; color: var(--text-muted);">
+            0 city downloads yet (Kolkata, Siliguri, Delhi will appear live as players join).
+          </div>
+        `;
+      } else {
+        $("cityDownloadsList").innerHTML = sortedCities.map(([city, cnt]) => `
+          <div class="city-row">
+            <span>📍 <strong>${escHtml(city)}</strong></span>
+            <span class="tag live">${cnt} ${cnt === 1 ? "player" : "players"}</span>
+          </div>
+        `).join("");
+      }
+    }
+
+    function renderAllDashboardViews() {
+      const players = liveState.players;
+      const reports = liveState.reports;
+      const chats = liveState.chats;
+      const notifications = liveState.notifications;
+      const tKey = dayKeyFromDate(new Date());
+
+      let onlineCount = 0;
+      let activeTodayCount = 0;
+      let cameBackCount = 0;
+      let coinsHeld = 0;
+
+      players.forEach((p) => {
+        if (isPlayerOnline(p)) onlineCount++;
+        const aDay = normalizeDayKey(p.activeDayKey);
+        const fDay = normalizeDayKey(p.firstActiveDayKey);
+        if (aDay === tKey) activeTodayCount++;
+        if (p.cameBack === true || Number(p.sessionsCount || 1) >= 2 || (fDay && aDay && fDay !== aDay)) {
+          cameBackCount++;
+        }
+        coinsHeld += Math.max(0, Number(p.coins || 0));
+      });
+
+      const cameBackPct = players.length > 0 ? Math.round((cameBackCount / players.length) * 100) : 0;
+      const chatsTodayCount = chats.filter((c) => {
+        if (normalizeDayKey(c.dayKey) === tKey) return true;
+        const ms = tsToMillis(c.createdAt);
+        return ms > 0 && dayKeyFromDate(new Date(ms)) === tKey;
+      }).length;
+      const openReportsCount = reports.filter((r) => (r.status || "open") === "open").length;
+
+      // Top 8 Cards (0 when empty)
+      $("kpiPlayers").textContent = players.length.toLocaleString();
+      $("kpiOnlineNow").textContent = onlineCount.toLocaleString();
+      $("kpiActiveToday").textContent = activeTodayCount.toLocaleString();
+      $("kpiTodayLabel").textContent = `Today (${tKey})`;
+      $("kpiCameBackPct").textContent = `${cameBackPct}%`;
+      $("kpiCameBackCount").textContent = `${cameBackCount} returning ${cameBackCount === 1 ? "player" : "players"}`;
+      $("kpiChatsToday").textContent = chatsTodayCount.toLocaleString();
+      $("kpiCoinsHeld").textContent = coinsHeld.toLocaleString();
+      $("kpiNotifications").textContent = notifications.length.toLocaleString();
+      $("kpiOpenReports").textContent = openReportsCount.toLocaleString();
+
+      // Sidebar badges & inline coins total
+      $("navOnlineBadge").textContent = onlineCount;
+      $("navPlayersBadge").textContent = players.length;
+      $("navReportsBadge").textContent = openReportsCount;
+      $("coinsHeldInline").textContent = coinsHeld.toLocaleString();
+      $("openReportsBadge").textContent = `${openReportsCount} open`;
+
+      // Dashboard bottom 2 charts
+      renderActivePlayersGraph(players, tKey);
+      renderSourceDonutAndCities(players, tKey);
+
+      // Sub-views
+      renderLiveNowTable(players);
+      renderPlayersTable(players);
+      populateCoinPlayerSelect(players);
+      renderReportsAndBans(reports, players);
+      renderNotificationsList(notifications);
+      renderAutoPostsList(liveState.autoPosts);
+      renderAdEarningsView();
+    }
+
+    function renderLiveNowTable(players) {
+      const onlinePlayers = players.filter(isPlayerOnline);
+      $("liveNowCountLabel").textContent = onlinePlayers.length;
+      const tbody = $("liveNowTableBody");
+      if (onlinePlayers.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">0 players online right now.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = onlinePlayers.map((p) => {
+        const lastMs = tsToMillis(p.lastActive) || tsToMillis(p.lastSeenAt);
+        return `
+          <tr>
+            <td><span class="tag live"><span class="green-dot" style="width:7px;height:7px;"></span> Online</span></td>
+            <td><strong>${escHtml(p.playerName || "Player")}</strong><br><small style="color:var(--text-muted);">${escHtml(p.uid)}</small></td>
+            <td>Lv ${clampInt(p.level ?? p.unlockedLevel, 1, 100, 1)}</td>
+            <td style="color:#fbbf24; font-weight:700;">${Number(p.coins || 0).toLocaleString()}</td>
+            <td>${escHtml(p.city || "Unknown")}</td>
+            <td>${escHtml(p.installSource || "Unknown")}</td>
+            <td>${escHtml(formatRelativeTime(lastMs))}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderPlayersTable(players) {
+      const q = ($("playerSearchInput").value || "").trim().toLowerCase();
+      const filtered = players.filter((p) => {
+        if (!q) return true;
+        return (
+          (p.playerName || "").toLowerCase().includes(q) ||
+          (p.city || "").toLowerCase().includes(q) ||
+          (p.uid || "").toLowerCase().includes(q)
+        );
+      }).sort((a, b) => (tsToMillis(b.lastActive) || tsToMillis(b.lastSeenAt)) - (tsToMillis(a.lastActive) || tsToMillis(a.lastSeenAt)));
+
+      const tbody = $("playersTableBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">${players.length === 0 ? "0 players synced yet." : "No matching players found."}</td></tr>`;
         return;
       }
 
-      const sorted = Array.from(groups.values()).sort((a, b) => b.count - a.count);
-      regionsEl.innerHTML = sorted
-        .map((g) => {
-          const pct = Math.round((g.count / total) * 100);
-          let topZone = "Global";
-          let topCount = -1;
-          g.zones.forEach((cnt, z) => {
-            if (cnt > topCount) { topCount = cnt; topZone = z; }
-          });
-          return `
-            <div class="region-item">
-              <div class="region-top">
-                <span>${countryFlag(g.code)} ${g.name} <small style="color: var(--muted); font-weight: 500;">(${topZone})</small></span>
-                <span style="color: var(--gold);">${g.count} (${pct}%)</span>
+      tbody.innerHTML = filtered.map((p) => {
+        const online = isPlayerOnline(p);
+        const lastMs = tsToMillis(p.lastActive) || tsToMillis(p.lastSeenAt);
+        const banned = p.banned === true;
+        return `
+          <tr>
+            <td>
+              <strong>${escHtml(p.playerName || "Player")}</strong>
+              ${banned ? `<span class="tag off" style="margin-left:6px;">BANNED</span>` : ""}
+              <br><small style="color:var(--text-muted);">${escHtml(p.uid)}</small>
+            </td>
+            <td>Lv ${clampInt(p.level ?? p.unlockedLevel, 1, 100, 1)}</td>
+            <td style="color:#fbbf24; font-weight:700;">${Number(p.coins || 0).toLocaleString()}</td>
+            <td>${escHtml(p.city || "Unknown")}</td>
+            <td>${escHtml(p.installSource || "Unknown")}</td>
+            <td>${online ? `<span class="tag live">Online</span>` : `<span class="tag">Offline</span>`}</td>
+            <td>${escHtml(formatRelativeTime(lastMs))}</td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-ghost btn-sm" data-action="edit-coins" data-uid="${escHtml(p.uid)}" type="button">Coins</button>
+                <button class="btn ${banned ? "btn-blue" : "btn-danger"} btn-sm" data-action="toggle-ban" data-uid="${escHtml(p.uid)}" type="button">${banned ? "Unban" : "Ban"}</button>
               </div>
-              <div class="bar-bg"><div class="bar-fill" style="width: ${pct}%;"></div></div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function populateCoinPlayerSelect(players) {
+      const sel = $("coinPlayerSelect");
+      const currentVal = sel.value;
+      if (players.length === 0) {
+        sel.innerHTML = `<option value="">0 players synced yet</option>`;
+        return;
+      }
+      sel.innerHTML = players.map((p) => `
+        <option value="${escHtml(p.uid)}">${escHtml(p.playerName || "Player")} (${Number(p.coins || 0).toLocaleString()} coins)</option>
+      `).join("");
+      if (currentVal && players.some((p) => p.uid === currentVal)) {
+        sel.value = currentVal;
+      } else {
+        sel.value = players[0].uid;
+        $("coinBalanceInput").value = Number(players[0].coins || 0);
+      }
+    }
+
+    function renderReportsAndBans(reports, players) {
+      const repEl = $("reportsList");
+      if (reports.length === 0) {
+        repEl.innerHTML = `<div class="empty-state">0 player reports in queue.</div>`;
+      } else {
+        repEl.innerHTML = reports.map((r) => {
+          const st = r.status || "open";
+          return `
+            <div style="padding:12px; border:1px solid var(--border); border-radius:12px; margin-bottom:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                <strong>${escHtml(r.playerName || "Player")}</strong>
+                <span class="tag ${st === "open" ? "off" : "live"}">${escHtml(st.toUpperCase())}</span>
+              </div>
+              <div style="font-size:13px; margin-bottom:4px;">Reason: <strong>${escHtml(r.reason || "-")}</strong></div>
+              ${r.details ? `<div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">${escHtml(r.details)}</div>` : ""}
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                ${st === "open" ? `<button class="btn btn-live btn-sm" data-action="resolve-report" data-id="${escHtml(r.id)}" type="button">Resolve</button>` : ""}
+                ${st === "open" ? `<button class="btn btn-ghost btn-sm" data-action="dismiss-report" data-id="${escHtml(r.id)}" type="button">Dismiss</button>` : ""}
+                <button class="btn btn-danger btn-sm" data-action="ban-uid" data-uid="${escHtml(r.reporterUid)}" type="button">Ban User</button>
+              </div>
             </div>
           `;
-        })
-        .join("");
+        }).join("");
+      }
+
+      const banned = players.filter((p) => p.banned === true);
+      $("bannedPlayersBadge").textContent = `${banned.length} banned`;
+      const banEl = $("bannedList");
+      if (banned.length === 0) {
+        banEl.innerHTML = `<div class="empty-state">0 banned players.</div>`;
+      } else {
+        banEl.innerHTML = banned.map((p) => `
+          <div style="padding:12px; border:1px solid var(--border); border-radius:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <div>
+              <strong>${escHtml(p.playerName || "Player")}</strong>
+              <div style="font-size:11.5px; color:var(--text-muted);">${escHtml(p.banReason || "Restricted by Admin")}</div>
+            </div>
+            <button class="btn btn-blue btn-sm" data-action="toggle-ban" data-uid="${escHtml(p.uid)}" type="button">Unban</button>
+          </div>
+        `).join("");
+      }
     }
 
-    function startDashboard() {
-      stopDashboardListeners();
-      setConfigFormValues(DEFAULT_CONFIG);
-      showOnly(dashboard);
-      statusPill.textContent = "Admin Live";
-      statusPill.className = "pill live";
+    function renderNotificationsList(notifications) {
+      const el = $("notificationsList");
+      if (notifications.length === 0) {
+        el.innerHTML = `<div class="empty-state">0 notifications sent yet.</div>`;
+        return;
+      }
+      el.innerHTML = notifications.map((n) => `
+        <div style="padding:12px; border:1px solid var(--border); border-radius:12px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+            <strong>${escHtml(n.title)}</strong>
+            <span class="tag blue">${escHtml(n.target || "all")}</span>
+          </div>
+          <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:8px;">${escHtml(n.message)}</div>
+          <button class="btn btn-danger btn-sm" data-action="delete-notif" data-id="${escHtml(n.id)}" type="button">Delete</button>
+        </div>
+      `).join("");
+    }
 
-      unsubConfig = onSnapshot(
-        doc(db, "app_config", "global"),
-        (snap) => {
-          currentConfigExists = snap.exists();
-          if (snap.exists()) {
-            setConfigFormValues(snap.data());
+    function renderAutoPostsList(posts) {
+      const el = $("autoPostsList");
+      if (posts.length === 0) {
+        el.innerHTML = `<div class="empty-state">0 auto posts configured yet.</div>`;
+        return;
+      }
+      el.innerHTML = posts.map((p) => `
+        <div style="padding:12px; border:1px solid var(--border); border-radius:12px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+            <strong>${escHtml(p.title)}</strong>
+            <span class="tag ${p.enabled ? "live" : "off"}">${p.enabled ? "ENABLED" : "PAUSED"}</span>
+          </div>
+          <div style="font-size:12px; color:#a5f3fc; margin-bottom:4px;">Schedule: ${escHtml(p.scheduleLabel || "-")}</div>
+          <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:8px;">${escHtml(p.message)}</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-live btn-sm" data-action="push-autopost" data-id="${escHtml(p.id)}" type="button">Push Live Now</button>
+            <button class="btn btn-ghost btn-sm" data-action="toggle-autopost" data-id="${escHtml(p.id)}" type="button">${p.enabled ? "Pause" : "Enable"}</button>
+            <button class="btn btn-danger btn-sm" data-action="delete-autopost" data-id="${escHtml(p.id)}" type="button">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderAdEarningsView() {
+      const e = liveState.adEarnings;
+      const c = liveState.controls;
+      const masterOn = Boolean(c.ads_on);
+      $("adMasterStatusTag").textContent = masterOn ? "Master Ads: ON" : "Master Ads: OFF";
+      $("adMasterStatusTag").className = `tag ${masterOn ? "live" : "off"}`;
+
+      const admobOn = masterOn && Boolean(c.admob_enabled);
+      const monetagOn = masterOn && Boolean(c.monetag_enabled);
+      const adsterraOn = masterOn && Boolean(c.adsterra_enabled);
+
+      $("admobLiveBadge").textContent = admobOn ? "LIVE" : "OFF";
+      $("admobLiveBadge").className = `tag ${admobOn ? "live" : "off"}`;
+      $("monetagLiveBadge").textContent = monetagOn ? "LIVE" : "OFF";
+      $("monetagLiveBadge").className = `tag ${monetagOn ? "live" : "off"}`;
+      $("adsterraLiveBadge").textContent = adsterraOn ? "LIVE" : "OFF";
+      $("adsterraLiveBadge").className = `tag ${adsterraOn ? "live" : "off"}`;
+
+      $("admobRevVal").textContent = `$${Number(e.admobRevenueUsd || 0).toFixed(2)}`;
+      $("admobImpVal").textContent = `${Number(e.admobImpressions || 0).toLocaleString()} impressions`;
+      $("monetagRevVal").textContent = `$${Number(e.monetagRevenueUsd || 0).toFixed(2)}`;
+      $("monetagImpVal").textContent = `${Number(e.monetagImpressions || 0).toLocaleString()} impressions`;
+      $("adsterraRevVal").textContent = `$${Number(e.adsterraRevenueUsd || 0).toFixed(2)}`;
+      $("adsterraImpVal").textContent = `${Number(e.adsterraImpressions || 0).toLocaleString()} impressions`;
+
+      $("inAdmobRev").value = Number(e.admobRevenueUsd || 0);
+      $("inAdmobImp").value = Number(e.admobImpressions || 0);
+      $("inMonetagRev").value = Number(e.monetagRevenueUsd || 0);
+      $("inMonetagImp").value = Number(e.monetagImpressions || 0);
+      $("inAdsterraRev").value = Number(e.adsterraRevenueUsd || 0);
+      $("inAdsterraImp").value = Number(e.adsterraImpressions || 0);
+    }
+
+    // Firestore Real-time Subscriptions
+    function startDashboard(user) {
+      stopListeners();
+      markDirty(false);
+      $("ownerEmailLabel").textContent = user.email || OWNER_EMAIL;
+      populateControlsForm(DEFAULT_CONTROLS);
+      showGate("adminApp");
+      switchTab("dashboard");
+      renderAllDashboardViews();
+
+      // 1. adminControls/global
+      unsubscribers.push(
+        onSnapshot(doc(db, "adminControls", "global"), (snap) => {
+          adminControlsExists = snap.exists();
+          if (snap.exists() && !hasUnsavedChanges) {
+            populateControlsForm(snap.data());
           }
-        },
-        (err) => showToast(`Config sync error: ${err.message}`)
+        }, (err) => showToast(`Controls sync error: ${err.message}`))
       );
 
-      unsubPlayers = onSnapshot(
-        collection(db, "players"),
-        (snap) => {
-          const docs = snap.docs.map((d) => d.data());
-          renderPlayersAnalytics(docs);
-        },
-        (err) => {
-          $("regionsList").innerHTML = `<div class="error-box">${err.message}</div>`;
-        }
+      // 2. app_config/global (legacy fallback tracking)
+      unsubscribers.push(
+        onSnapshot(doc(db, "app_config", "global"), (snap) => {
+          appConfigExists = snap.exists();
+          if (!adminControlsExists && snap.exists() && !hasUnsavedChanges) {
+            populateControlsForm(snap.data());
+          }
+        }, () => {})
+      );
+
+      // 3. players
+      unsubscribers.push(
+        onSnapshot(collection(db, "players"), (snap) => {
+          liveState.players = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+          renderAllDashboardViews();
+        }, (err) => showToast(`Players sync error: ${err.message}`))
+      );
+
+      // 4. reports
+      unsubscribers.push(
+        onSnapshot(collection(db, "reports"), (snap) => {
+          liveState.reports = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderAllDashboardViews();
+        }, () => {})
+      );
+
+      // 5. chats
+      unsubscribers.push(
+        onSnapshot(collection(db, "chats"), (snap) => {
+          liveState.chats = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderAllDashboardViews();
+        }, () => {})
+      );
+
+      // 6. notifications
+      unsubscribers.push(
+        onSnapshot(collection(db, "notifications"), (snap) => {
+          liveState.notifications = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt));
+          renderAllDashboardViews();
+        }, () => {})
+      );
+
+      // 7. auto_posts
+      unsubscribers.push(
+        onSnapshot(collection(db, "auto_posts"), (snap) => {
+          liveState.autoPosts = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt));
+          renderAllDashboardViews();
+        }, () => {})
+      );
+
+      // 8. ad_earnings/summary
+      unsubscribers.push(
+        onSnapshot(doc(db, "ad_earnings", "summary"), (snap) => {
+          adEarningsExists = snap.exists();
+          if (snap.exists()) {
+            liveState.adEarnings = snap.data();
+          }
+          renderAdEarningsView();
+        }, () => {})
       );
     }
 
+    // Coin Adjust & Ban Actions
+    async function updatePlayerCoins(uid, nextCoins) {
+      const player = liveState.players.find((p) => p.uid === uid);
+      if (!player) return;
+      const cleanCoins = clampInt(nextCoins, 0, 10000000, 0);
+      const nextSyncId = clampInt(Number(player.adminCoinSyncId || 0) + 1, 1, 10000000, 1);
+      await updateDoc(doc(db, "players", uid), {
+        coins: cleanCoins,
+        adminCoinBalance: cleanCoins,
+        adminCoinSyncId: nextSyncId,
+      });
+      showToast(`Coins set to ${cleanCoins.toLocaleString()} & synced live!`);
+    }
+
+    async function setPlayerBan(uid, banState, reason = "") {
+      const player = liveState.players.find((p) => p.uid === uid);
+      if (!player) {
+        showToast("Player profile not found in players collection.");
+        return;
+      }
+      await updateDoc(doc(db, "players", uid), {
+        banned: Boolean(banState),
+        banReason: banState ? (reason || "Suspended by Admin").slice(0, 200) : "",
+      });
+      showToast(banState ? "Player banned live." : "Player unbanned live.");
+    }
+
+    // Event Listeners
+    $("menuToggleBtn").addEventListener("click", () => {
+      $("sidebar").classList.toggle("open");
+      $("sidebarBackdrop").classList.toggle("open");
+    });
+    $("sidebarBackdrop").addEventListener("click", () => {
+      $("sidebar").classList.remove("open");
+      $("sidebarBackdrop").classList.remove("open");
+    });
+
+    document.querySelectorAll("#sidebarNav .nav-item[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    $("jumpToAdsControlsBtn").addEventListener("click", () => switchTab("game-controls"));
+
+    [$("topPublishBtn"), $("stickyPublishBtn"), $("coinsPublishBtn"), $("controlsPublishBtn")].forEach((btn) => {
+      if (btn) btn.addEventListener("click", publishAllControlsLive);
+    });
+
+    $("resetAdIdsBtn").addEventListener("click", () => {
+      $("banner_ad_unit_id").value = TEST_ADS.banner;
+      $("interstitial_ad_unit_id").value = TEST_ADS.interstitial;
+      $("rewarded_ad_unit_id").value = TEST_ADS.rewarded;
+      markDirty(true);
+      showToast("Google Test Ad IDs filled — press Publish All Changes Live.");
+    });
+
+    $("playerSearchInput").addEventListener("input", () => renderPlayersTable(liveState.players));
+
+    $("coinPlayerSelect").addEventListener("change", (e) => {
+      const p = liveState.players.find((x) => x.uid === e.target.value);
+      $("coinBalanceInput").value = p ? Number(p.coins || 0) : 0;
+    });
+
+    $("playerCoinForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const uid = $("coinPlayerSelect").value;
+      if (!uid) return showToast("No player selected.");
+      try {
+        await updatePlayerCoins(uid, $("coinBalanceInput").value);
+      } catch (err) {
+        showToast(`Coin update failed: ${err.message}`);
+      }
+    });
+
+    // Event delegation for Players & Reports/Bans & Notifications & AutoPosts
+    document.body.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const uid = btn.dataset.uid;
+      const id = btn.dataset.id;
+
+      try {
+        if (action === "edit-coins" && uid) {
+          const p = liveState.players.find((x) => x.uid === uid);
+          if (!p) return;
+          modalEditUid = uid;
+          $("coinModalPlayerLabel").textContent = `${p.playerName || "Player"} (Current: ${Number(p.coins || 0).toLocaleString()} coins)`;
+          $("coinModalInput").value = Number(p.coins || 0);
+          $("coinModal").classList.remove("hidden");
+        } else if (action === "toggle-ban" && uid) {
+          const p = liveState.players.find((x) => x.uid === uid);
+          if (!p) return;
+          await setPlayerBan(uid, !(p.banned === true), "Account restricted by Admin");
+        } else if (action === "ban-uid" && uid) {
+          await setPlayerBan(uid, true, "Banned from report review");
+        } else if ((action === "resolve-report" || action === "dismiss-report") && id) {
+          await updateDoc(doc(db, "reports", id), {
+            status: action === "resolve-report" ? "resolved" : "dismissed",
+            updatedAt: serverTimestamp(),
+          });
+          showToast("Report updated.");
+        } else if (action === "delete-notif" && id) {
+          await deleteDoc(doc(db, "notifications", id));
+          showToast("Notification deleted.");
+        } else if (action === "toggle-autopost" && id) {
+          const post = liveState.autoPosts.find((x) => x.id === id);
+          if (!post) return;
+          await updateDoc(doc(db, "auto_posts", id), {
+            enabled: !post.enabled,
+            updatedAt: serverTimestamp(),
+          });
+          showToast("Auto post status updated.");
+        } else if (action === "delete-autopost" && id) {
+          await deleteDoc(doc(db, "auto_posts", id));
+          showToast("Auto post deleted.");
+        } else if (action === "push-autopost" && id) {
+          const post = liveState.autoPosts.find((x) => x.id === id);
+          if (!post) return;
+          $("home_notice_enabled").checked = true;
+          $("home_notice_banner").value = (post.message || post.title || "").slice(0, 200);
+          await publishAllControlsLive();
+        }
+      } catch (err) {
+        showToast(`Action failed: ${err.message}`);
+      }
+    });
+
+    $("coinModalCancel").addEventListener("click", () => {
+      modalEditUid = null;
+      $("coinModal").classList.add("hidden");
+    });
+
+    $("coinModalForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!modalEditUid) return;
+      try {
+        await updatePlayerCoins(modalEditUid, $("coinModalInput").value);
+        modalEditUid = null;
+        $("coinModal").classList.add("hidden");
+      } catch (err) {
+        showToast(`Coin update failed: ${err.message}`);
+      }
+    });
+
+    // Ad Earnings Form
+    $("adEarningsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("saveAdEarningsBtn");
+      btn.disabled = true;
+      try {
+        const payload = {
+          admobRevenueUsd: clampNum($("inAdmobRev").value, 0, 10000000, 0),
+          admobImpressions: clampInt($("inAdmobImp").value, 0, 1000000000, 0),
+          monetagRevenueUsd: clampNum($("inMonetagRev").value, 0, 10000000, 0),
+          monetagImpressions: clampInt($("inMonetagImp").value, 0, 1000000000, 0),
+          adsterraRevenueUsd: clampNum($("inAdsterraRev").value, 0, 10000000, 0),
+          adsterraImpressions: clampInt($("inAdsterraImp").value, 0, 1000000000, 0),
+          updatedAt: serverTimestamp(),
+        };
+        const ref = doc(db, "ad_earnings", "summary");
+        if (adEarningsExists) {
+          await updateDoc(ref, payload);
+        } else {
+          await setDoc(ref, payload);
+          adEarningsExists = true;
+        }
+        showToast("Ad earnings saved to Firebase!");
+      } catch (err) {
+        showToast(`Save failed: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Notifications Form
+    $("notificationForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = ($("notifTitle").value || "").trim().slice(0, 80);
+      const message = ($("notifMessage").value || "").trim().slice(0, 240);
+      const target = ($("notifTarget").value || "all").slice(0, 40);
+      if (!title || !message) return;
+      try {
+        await addDoc(collection(db, "notifications"), {
+          title,
+          message,
+          target,
+          active: true,
+          createdAt: serverTimestamp(),
+        });
+        if ($("notifPushHome").checked) {
+          $("home_notice_enabled").checked = true;
+          $("home_notice_banner").value = `${title}: ${message}`.slice(0, 200);
+          await publishAllControlsLive();
+        } else {
+          showToast("Notification saved!");
+        }
+        $("notifTitle").value = "";
+        $("notifMessage").value = "";
+      } catch (err) {
+        showToast(`Failed to send: ${err.message}`);
+      }
+    });
+
+    // Auto Posting Form
+    $("autoPostForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = ($("autoPostTitle").value || "").trim().slice(0, 80);
+      const message = ($("autoPostMessage").value || "").trim().slice(0, 240);
+      const scheduleLabel = ($("autoPostSchedule").value || "Daily").trim().slice(0, 60);
+      if (!title || !message) return;
+      try {
+        await addDoc(collection(db, "auto_posts"), {
+          title,
+          message,
+          scheduleLabel,
+          enabled: true,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        $("autoPostTitle").value = "";
+        $("autoPostMessage").value = "";
+        showToast("Auto post template saved!");
+      } catch (err) {
+        showToast(`Save failed: ${err.message}`);
+      }
+    });
+
+    // Auth & Secret Password Gate Logic
     async function checkIsAdmin(user) {
       if (user.email === OWNER_EMAIL && user.emailVerified) return true;
       try {
@@ -1131,7 +2749,7 @@
     }
 
     async function loadPasswordGate(user) {
-      pwError.classList.add("hidden");
+      $("pwError").classList.add("hidden");
       $("pwInput").value = "";
       $("pwConfirmInput").value = "";
       $("pwHintInput").value = "";
@@ -1141,8 +2759,8 @@
         currentSecurityDoc = secSnap.exists() ? secSnap.data() : null;
       } catch (err) {
         currentSecurityDoc = null;
-        pwError.textContent = `Security check failed: ${err.message}`;
-        pwError.classList.remove("hidden");
+        $("pwError").textContent = `Security check failed: ${err.message}`;
+        $("pwError").classList.remove("hidden");
       }
 
       const configured = Boolean(
@@ -1153,37 +2771,37 @@
 
       if (!configured) {
         $("pwGateTitle").textContent = "Set Secret Admin Password";
-        $("pwGateSubtitle").textContent = `Verified Owner (${user.email}): প্রথমবার একটি প্রাইভেট পাসওয়ার্ড সেট করুন।`;
-        pwConfirmGroup.classList.remove("hidden");
-        pwHintGroup.classList.remove("hidden");
-        pwHintDisplay.classList.add("hidden");
-        $("pwSubmitBtn").textContent = "Save Password & Open Dashboard";
+        $("pwGateSubtitle").textContent = `Owner Verified (${user.email}): Create your private admin password.`;
+        $("pwConfirmGroup").classList.remove("hidden");
+        $("pwHintGroup").classList.remove("hidden");
+        $("pwHintDisplay").classList.add("hidden");
+        $("pwSubmitBtn").textContent = "Save Password & Open Admin Panel";
       } else {
-        $("pwGateTitle").textContent = "Unlock Admin Portal";
+        $("pwGateTitle").textContent = "Unlock LumiSort 3D Admin";
         $("pwGateSubtitle").textContent = `Owner: ${user.email}`;
-        pwConfirmGroup.classList.add("hidden");
-        pwHintGroup.classList.add("hidden");
+        $("pwConfirmGroup").classList.add("hidden");
+        $("pwHintGroup").classList.add("hidden");
         if (currentSecurityDoc.hint) {
-          pwHintDisplay.textContent = `Hint: ${currentSecurityDoc.hint}`;
-          pwHintDisplay.classList.remove("hidden");
+          $("pwHintDisplay").textContent = `Hint: ${currentSecurityDoc.hint}`;
+          $("pwHintDisplay").classList.remove("hidden");
         } else {
-          pwHintDisplay.classList.add("hidden");
+          $("pwHintDisplay").classList.add("hidden");
         }
         $("pwSubmitBtn").textContent = "Unlock Admin Panel";
       }
-      showOnly(passwordGate);
+      showGate("passwordGate");
     }
 
     $("googleSignInBtn").addEventListener("click", async () => {
-      loginError.classList.add("hidden");
+      $("loginError").classList.add("hidden");
       try {
         await signInWithPopup(auth, provider);
       } catch (err) {
         const msg = err.code === "auth/unauthorized-domain"
-          ? `Unauthorized Domain (${location.hostname}): Firebase Console → Authentication → Settings → Authorized domains-এ "${location.hostname}" যোগ করুন।`
+          ? `Unauthorized Domain (${location.hostname}): Add "${location.hostname}" in Firebase Console → Authentication → Settings → Authorized domains.`
           : err.message;
-        loginError.textContent = msg;
-        loginError.classList.remove("hidden");
+        $("loginError").textContent = msg;
+        $("loginError").classList.remove("hidden");
       }
     });
 
@@ -1192,20 +2810,24 @@
       await signInWithPopup(auth, provider).catch(() => {});
     });
 
-    signOutBtn.addEventListener("click", async () => {
+    async function handleSignOut() {
       isPasswordUnlocked = false;
-      stopDashboardListeners();
+      stopListeners();
       await signOut(auth);
-      showToast("Signed out");
-    });
+      showToast("Signed out.");
+    }
+
+    $("sidebarSignOutBtn").addEventListener("click", handleSignOut);
+    $("deniedSignOutBtn").addEventListener("click", handleSignOut);
+    $("pwSignOutBtn").addEventListener("click", handleSignOut);
 
     $("pwForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      pwError.classList.add("hidden");
+      $("pwError").classList.add("hidden");
       const rawPw = ($("pwInput").value || "").trim();
       if (rawPw.length < 4) {
-        pwError.textContent = "পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।";
-        pwError.classList.remove("hidden");
+        $("pwError").textContent = "Password must be at least 4 characters.";
+        $("pwError").classList.remove("hidden");
         return;
       }
 
@@ -1218,8 +2840,8 @@
       if (!configured) {
         const confirmPw = ($("pwConfirmInput").value || "").trim();
         if (rawPw !== confirmPw) {
-          pwError.textContent = "দুইবারের পাসওয়ার্ড মিলছে না।";
-          pwError.classList.remove("hidden");
+          $("pwError").textContent = "Passwords do not match.";
+          $("pwError").classList.remove("hidden");
           return;
         }
         const hint = ($("pwHintInput").value || "").trim().slice(0, 60);
@@ -1229,47 +2851,17 @@
         await setDoc(doc(db, "admin_private", "security"), payload);
         isPasswordUnlocked = true;
         showToast("Secret password saved!");
-        startDashboard();
+        startDashboard(auth.currentUser);
       } else {
         const enteredHash = await hashAdminPassword(rawPw);
         if (enteredHash === currentSecurityDoc.passwordHash) {
           isPasswordUnlocked = true;
-          startDashboard();
+          startDashboard(auth.currentUser);
         } else {
-          pwError.textContent = "ভুল অ্যাডমিন পাসওয়ার্ড দিয়েছেন!";
-          pwError.classList.remove("hidden");
+          $("pwError").textContent = "Incorrect admin password.";
+          $("pwError").classList.remove("hidden");
         }
       }
-    });
-
-    $("publishConfigBtn").addEventListener("click", async () => {
-      const btn = $("publishConfigBtn");
-      btn.disabled = true;
-      btn.textContent = "Publishing...";
-      try {
-        const payload = readConfigPayload();
-        const ref = doc(db, "app_config", "global");
-        if (currentConfigExists) {
-          await updateDoc(ref, payload);
-        } else {
-          await setDoc(ref, payload);
-          currentConfigExists = true;
-        }
-        $("saveSubStatus").textContent = `Last published at ${new Date().toLocaleTimeString()}`;
-        showToast("All settings synced live to players!");
-      } catch (err) {
-        showToast(`Publish failed: ${err.message}`);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Publish All Changes Live";
-      }
-    });
-
-    $("resetAdIdsBtn").addEventListener("click", () => {
-      $("bannerAdUnitId").value = TEST_ADS.banner;
-      $("interstitialAdUnitId").value = TEST_ADS.interstitial;
-      $("rewardedAdUnitId").value = TEST_ADS.rewarded;
-      showToast("Google Test Ad IDs filled — click Publish to save.");
     });
 
     $("changePwForm").addEventListener("submit", async (e) => {
@@ -1277,48 +2869,39 @@
       const pw = ($("newPwInput").value || "").trim();
       const confirm = ($("newPwConfirmInput").value || "").trim();
       const hint = ($("newPwHintInput").value || "").trim().slice(0, 60);
-      if (pw.length < 4) return showToast("পাসওয়ার্ড কমপক্ষে ৪ অক্ষর দিন।");
-      if (pw !== confirm) return showToast("নতুন পাসওয়ার্ড মিলছে না।");
+      if (pw.length < 4) return showToast("Password must be at least 4 characters.");
+      if (pw !== confirm) return showToast("Passwords do not match.");
       try {
         const hash = await hashAdminPassword(pw);
         const payload = { passwordHash: hash, updatedAt: serverTimestamp() };
         if (hint) payload.hint = hint;
-        const secRef = doc(db, "admin_private", "security");
-        await setDoc(secRef, payload);
+        await setDoc(doc(db, "admin_private", "security"), payload);
         $("newPwInput").value = "";
         $("newPwConfirmInput").value = "";
-        showToast("Admin password updated successfully!");
+        showToast("Secret password updated!");
       } catch (err) {
         showToast(`Update failed: ${err.message}`);
       }
     });
 
     onAuthStateChanged(auth, async (user) => {
-      stopDashboardListeners();
+      stopListeners();
       if (!user) {
         isPasswordUnlocked = false;
-        signOutBtn.classList.add("hidden");
-        statusPill.textContent = "Signed Out";
-        statusPill.className = "pill warn";
-        showOnly(loginGate);
+        showGate("loginGate");
         return;
       }
 
-      signOutBtn.classList.remove("hidden");
       const allowed = await checkIsAdmin(user);
       if (!allowed) {
-        statusPill.textContent = "Access Denied";
-        statusPill.className = "pill warn";
         $("deniedEmail").textContent = user.email || user.uid;
-        showOnly(deniedGate);
+        showGate("deniedGate");
         return;
       }
 
       if (isPasswordUnlocked) {
-        startDashboard();
+        startDashboard(user);
       } else {
-        statusPill.textContent = "Owner Verified";
-        statusPill.className = "pill";
         await loadPasswordGate(user);
       }
     });
