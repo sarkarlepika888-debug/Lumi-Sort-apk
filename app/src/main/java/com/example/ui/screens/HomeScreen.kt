@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -32,11 +31,9 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.CardGiftcard
-import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingBag
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -74,7 +71,6 @@ import com.example.ui.components.CoinPill
 import com.example.ui.theme.EmeraldAccent
 import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.GoldAccent
-import com.example.ui.theme.PanelBorder
 import com.example.ui.theme.SkyAccent
 import kotlin.math.cos
 import kotlin.math.sin
@@ -121,80 +117,12 @@ fun HomeScreen(
         Modifier.fillMaxSize()
           .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-      // Top Bar: Cloud Sign-In status on left, CoinPill on right
+      // Top Bar: CoinPill cleanly right-aligned
       Row(
         modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        if (signedInEmail == null) {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier =
-              Modifier.testTag("home_google_signin_button")
-                .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(Color.White.copy(alpha = 0.1f))
-                .border(1.dp, PanelBorder, RoundedCornerShape(999.dp))
-                .clickable(enabled = !isLoadingAuth, role = Role.Button, onClick = onGoogleSignIn)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-          ) {
-            if (isLoadingAuth) {
-              CircularProgressIndicator(
-                color = SkyAccent,
-                strokeWidth = 2.dp,
-                modifier = Modifier.size(16.dp),
-              )
-              Text(
-                text = "Signing in...",
-                color = Color.White,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-              )
-            } else {
-              Icon(
-                imageVector = Icons.Filled.CloudDone,
-                contentDescription = "Google Sign-In",
-                tint = SkyAccent,
-                modifier = Modifier.size(16.dp),
-              )
-              Text(
-                text = "Sign in",
-                color = Color.White,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-              )
-            }
-          }
-        } else {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier =
-              Modifier.testTag("home_synced_button")
-                .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(EmeraldAccent.copy(alpha = 0.16f))
-                .border(1.dp, EmeraldAccent.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
-                .clickable(role = Role.Button, onClick = onOpenSettings)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-          ) {
-            Icon(
-              imageVector = Icons.Filled.CloudDone,
-              contentDescription = "Cloud Synced",
-              tint = EmeraldAccent,
-              modifier = Modifier.size(16.dp),
-            )
-            Text(
-              text = "Synced",
-              color = Color(0xFFA7F3D0),
-              style = MaterialTheme.typography.labelMedium,
-              fontWeight = FontWeight.Bold,
-            )
-          }
-        }
-
         CoinPill(coins = coins, onClick = onOpenCoins)
       }
 

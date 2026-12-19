@@ -149,11 +149,50 @@ class ProgressRepository(private val context: Context) {
       )
     }
 
+  /**
+   * Atomically guarantees that each installation receives ONE random name and ONE random avatar
+   * on first launch, and never regenerates or overwrites them on subsequent launches.
+   */
+  suspend fun ensureStableProfile(): Pair<String, PlayerAvatar> {
+    var finalName = ""
+    var finalAvatar = PlayerAvatar.PANDA
+    context.dataStore.edit { prefs ->
+      val savedName = prefs[Keys.PLAYER_NAME]?.trim().orEmpty()
+      val savedAvatarId = prefs[Keys.PLAYER_AVATAR]?.trim().orEmpty()
+
+      finalName =
+        if (savedName.isNotBlank()) {
+          savedName
+        } else {
+          GameConstants.generateRandomPlayerName().also { prefs[Keys.PLAYER_NAME] = it }
+        }
+
+      finalAvatar =
+        if (savedAvatarId.isNotBlank() && PlayerAvatar.entries.any { it.id == savedAvatarId }) {
+          PlayerAvatar.fromId(savedAvatarId)
+        } else {
+          GameConstants.randomAvatar().also { prefs[Keys.PLAYER_AVATAR] = it.id }
+        }
+    }
+    return finalName to finalAvatar
+  }
+
   suspend fun saveProgress(progress: SavedProgress) {
     context.dataStore.edit { prefs ->
       prefs[Keys.COINS] = progress.coins
-      prefs[Keys.PLAYER_NAME] = progress.playerName
-      prefs[Keys.PLAYER_AVATAR] = progress.playerAvatar.id
+      val existingName = prefs[Keys.PLAYER_NAME]?.trim().orEmpty()
+      val existingAvatar = prefs[Keys.PLAYER_AVATAR]?.trim().orEmpty()
+      val incomingName = progress.playerName.trim()
+      if (incomingName.isNotBlank()) {
+        prefs[Keys.PLAYER_NAME] = incomingName
+        prefs[Keys.PLAYER_AVATAR] = progress.playerAvatar.id
+      } else if (existingName.isBlank()) {
+        // Never persist an empty player name once initialized
+        prefs[Keys.PLAYER_NAME] = GameConstants.generateRandomPlayerName()
+        if (existingAvatar.isBlank()) {
+          prefs[Keys.PLAYER_AVATAR] = GameConstants.randomAvatar().id
+        }
+      }
       prefs[Keys.PLAYER_BANNER] = progress.playerBanner.id
       prefs[Keys.DAILY_TOURNAMENT_DAY_KEY] = progress.dailyTournamentDayKey
       prefs[Keys.DAILY_COINS_EARNED] = progress.dailyCoinsEarned

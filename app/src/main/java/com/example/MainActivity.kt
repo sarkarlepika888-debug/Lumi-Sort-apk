@@ -587,6 +587,7 @@ fun LumiSortApp(
           lastWinnerName = uiState.progress.lastWinnerName,
           lastWinnerCoins = uiState.progress.lastWinnerCoins,
           lastWinnerPrize = uiState.progress.lastWinnerPrize,
+          onTournamentEnded = { viewModel.checkAndSettleTournament() },
           onOpenSettings = { viewModel.openSettingsModal() },
           onDismiss = { viewModel.closeLeaderboardModal() },
         )

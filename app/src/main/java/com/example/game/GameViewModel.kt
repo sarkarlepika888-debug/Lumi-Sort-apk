@@ -40,31 +40,35 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private var heartbeatJob: Job? = null
   private var selfPlayerJob: Job? = null
   private var cloudSyncPlayerJob: Job? = null
+  private var tournamentWatcherJob: Job? = null
+  @Volatile private var isProgressLoaded = false
 
   init {
     viewModelScope.launch {
+      val (stableName, stableAvatar) =
+        runCatching { repository.ensureStableProfile() }
+          .getOrElse { GameConstants.generateRandomPlayerName() to GameConstants.randomAvatar() }
       var initialProgress =
         runCatching { repository.progressFlow.first() }.getOrElse { SavedProgress() }
+      initialProgress =
+        initialProgress.copy(
+          playerName = stableName,
+          playerAvatar = stableAvatar,
+        )
       var needsSave = false
-      if (initialProgress.playerName.isBlank()) {
-        initialProgress =
-          initialProgress.copy(
-            playerName = GameConstants.generateRandomPlayerName(),
-            playerAvatar = GameConstants.randomAvatar(),
-          )
-        needsSave = true
-      }
       val settled = settleExpiredTournamentIfNeeded(initialProgress)
-      if (settled.second != null) {
+      if (settled.second != null || settled.first != initialProgress) {
         initialProgress = settled.first
         needsSave = true
       }
+      isProgressLoaded = true
       if (needsSave) {
         runCatching { repository.saveProgress(initialProgress) }
       }
       _uiState.update { it.copy(progress = initialProgress) }
       settled.second?.let { showToast(it) }
       startAppConfigSync()
+      startTournamentEndWatcher()
       startSplashSequence()
     }
     viewModelScope.launch {
@@ -82,11 +86,34 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  private fun startTournamentEndWatcher() {
+    tournamentWatcherJob?.cancel()
+    tournamentWatcherJob =
+      viewModelScope.launch {
+        while (true) {
+          delay(5_000L)
+          checkAndSettleTournament()
+        }
+      }
+  }
+
+  fun checkAndSettleTournament() {
+    if (!isProgressLoaded) return
+    val current = _uiState.value.progress
+    val settled = settleExpiredTournamentIfNeeded(current)
+    if (settled.second != null || settled.first != current) {
+      saveProgress { settled.first }
+      settled.second?.let { showToast(it) }
+    }
+  }
+
   private fun applyRemoteConfig(remoteConfig: AdminConfig) {
     var updatedToPersist: SavedProgress? = null
     _uiState.update { state ->
       val nextProgress = state.progress.copy(adminConfig = remoteConfig)
-      updatedToPersist = nextProgress
+      if (isProgressLoaded) {
+        updatedToPersist = nextProgress
+      }
       state.copy(progress = nextProgress, cloudConfigError = null)
     }
     updatedToPersist?.let { toSave ->
@@ -153,6 +180,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   fun onAppForeground() {
     refreshRemoteConfigNow()
+    checkAndSettleTournament()
     val repo = cloudRepo ?: return
     if (_uiState.value.signedInUid != null) {
       viewModelScope.launch { runCatching { repo.updateOnlineState(true) } }
@@ -304,7 +332,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private fun saveProgress(transform: (SavedProgress) -> SavedProgress) {
     val updated = transform(_uiState.value.progress)
     _uiState.update { it.copy(progress = updated) }
-    viewModelScope.launch { runCatching { repository.saveProgress(updated) } }
+    if (isProgressLoaded) {
+      viewModelScope.launch { runCatching { repository.saveProgress(updated) } }
+    }
     val repo = cloudRepo
     if (_uiState.value.signedInUid != null && repo != null) {
       cloudSyncPlayerJob?.cancel()
@@ -1071,6 +1101,36 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     return hour in 6..23
   }
 
+  private fun currentTournamentRank(progress: SavedProgress): Int {
+    val cloud = _uiState.value.cloudLeaderboardPlayers
+    if (cloud.isEmpty()) return 1
+    val merged = cloud.toMutableList()
+    if (progress.dailyCoinsEarned > 0 && merged.none { it.isCurrentUser }) {
+      merged.add(
+        CloudLeaderboardPlayer(
+          userId = "local_self",
+          playerName = progress.playerName.ifBlank { "Player" },
+          avatar = progress.playerAvatar,
+          currentLevel = progress.currentLevel,
+          dailyCoinsEarned = progress.dailyCoinsEarned,
+          isCurrentUser = true,
+        )
+      )
+    }
+    val sorted = merged.filter { it.dailyCoinsEarned > 0 }.sortedByDescending { it.dailyCoinsEarned }
+    val idx = sorted.indexOfFirst { it.isCurrentUser }
+    return if (idx >= 0) idx + 1 else 1
+  }
+
+  private fun calculatePrizeForRank(rank: Int, pool: Int): Int {
+    val basePrize = GameConstants.prizeForRank(rank)
+    if (basePrize <= 0) return 0
+    val safePool = pool.coerceAtLeast(100)
+    return ((basePrize.toLong() * safePool.toLong()) / GameConstants.TOURNAMENT_PRIZE_POOL.toLong())
+      .toInt()
+      .coerceAtLeast(1)
+  }
+
   private fun awardEarnedCoins(progress: SavedProgress, amount: Int): SavedProgress {
     val activeDay = todayKey()
     val settled = settleExpiredTournamentIfNeeded(progress).first
@@ -1091,28 +1151,35 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   private fun settleExpiredTournamentIfNeeded(progress: SavedProgress): Pair<SavedProgress, String?> {
     val today = todayKey()
+    val liveNow = isTournamentLiveNow()
     val prevDay = progress.dailyTournamentDayKey
-    if (prevDay.isBlank() || (prevDay == today && isTournamentLiveNow())) {
+
+    // If player has daily coins and tournament is currently live today, don't settle yet
+    if (prevDay.isBlank() || (prevDay == today && liveNow)) {
       return progress to null
     }
+    // Tournament countdown finished (crossed midnight into 00:00-05:59 or next day!)
     if (progress.dailyCoinsEarned > 0 && progress.lastClaimedTournamentDayKey != prevDay) {
-      val prize = GameConstants.prizeForRank(1)
+      val rank = currentTournamentRank(progress)
+      val prize = calculatePrizeForRank(rank, progress.adminConfig.tournamentPrizePool)
       val winnerName = progress.playerName.ifBlank { "Player" }
-      val updated =
-        progress.copy(
-          coins = progress.coins + prize,
-          dailyTournamentDayKey = if (isTournamentLiveNow()) today else "",
-          dailyCoinsEarned = 0,
-          lastClaimedTournamentDayKey = prevDay,
-          lastWinnerName = winnerName,
-          lastWinnerCoins = progress.dailyCoinsEarned,
-          lastWinnerPrize = prize,
-        )
-      return updated to "Tournament Prize Claimed: +$prize Coins!"
+      if (prize > 0) {
+        val updated =
+          progress.copy(
+            coins = progress.coins + prize,
+            dailyTournamentDayKey = if (liveNow) today else "",
+            dailyCoinsEarned = 0,
+            lastClaimedTournamentDayKey = prevDay,
+            lastWinnerName = winnerName,
+            lastWinnerCoins = progress.dailyCoinsEarned,
+            lastWinnerPrize = prize,
+          )
+        return updated to "Tournament #$rank Prize Added: +$prize Coins!"
+      }
     }
     val reset =
       progress.copy(
-        dailyTournamentDayKey = if (isTournamentLiveNow()) today else "",
+        dailyTournamentDayKey = if (liveNow) today else "",
         dailyCoinsEarned = 0,
       )
     return reset to null

@@ -129,7 +129,7 @@ service cloud.firestore {
              data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 8 &&
              data.countryName is string && data.countryName.size() >= 1 && data.countryName.size() <= 80 &&
              data.timeZoneRegion is string && data.timeZoneRegion.size() >= 1 && data.timeZoneRegion.size() <= 64 &&
-             data.installSource is string && data.installSource in ['Google', 'Play Store', 'Invite', 'Unknown'] &&
+             data.installSource is string && data.installSource in ['Google', 'Play Store', 'Direct / Web', 'Invite', 'Unknown', 'Not known yet'] &&
              data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 24 &&
              data.activeDayKey is string && data.activeDayKey.size() >= 8 && data.activeDayKey.size() <= 20 &&
              data.firstActiveDayKey is string && data.firstActiveDayKey.size() >= 8 && data.firstActiveDayKey.size() <= 20 &&

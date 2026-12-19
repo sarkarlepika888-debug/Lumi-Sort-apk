@@ -81,6 +81,7 @@ sealed class LeaderboardSlot(val rank: Int) {
 
 private data class TournamentClockParts(
   val isOpen: Boolean,
+  val totalSeconds: Long,
   val headerLabel: String,
   val hrs: String,
   val min: String,
@@ -108,6 +109,7 @@ private fun computeTournamentClockParts(): TournamentClockParts {
   val s = diffSec % 60
   return TournamentClockParts(
     isOpen = hour in 6..23,
+    totalSeconds = diffSec,
     headerLabel = if (hour in 6..23) "Ends In 👇" else "Starts In 👇",
     hrs = String.format(Locale.US, "%02d", h),
     min = String.format(Locale.US, "%02d", m),
@@ -131,6 +133,7 @@ fun LeaderboardModal(
   lastWinnerName: String,
   lastWinnerCoins: Int,
   lastWinnerPrize: Int,
+  onTournamentEnded: () -> Unit = {},
   onOpenSettings: () -> Unit,
   onDismiss: () -> Unit,
 ) {
@@ -138,9 +141,16 @@ fun LeaderboardModal(
   var showLastWinnersDialog by remember { mutableStateOf(false) }
 
   LaunchedEffect(Unit) {
+    onTournamentEnded()
+    var prevOpen = clockParts.isOpen
     while (true) {
-      clockParts = computeTournamentClockParts()
       delay(1000)
+      val next = computeTournamentClockParts()
+      if ((prevOpen && !next.isOpen) || next.totalSeconds == 0L) {
+        onTournamentEnded()
+      }
+      prevOpen = next.isOpen
+      clockParts = next
     }
   }
 

@@ -3,28 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LumiSort 3D — Admin Panel</title>
+  <title>LumiSort 3D — Console</title>
   <style>
     :root {
-      --bg-black: #050609;
-      --bg-sidebar: #0b0d14;
-      --bg-topbar: rgba(11, 13, 20, 0.92);
-      --bg-card: #111521;
-      --bg-card-hover: #161b2a;
-      --bg-input: #080a10;
-      --border: #1e2436;
-      --border-strong: #2d3650;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
+      --bg-page: #f5f7fb;
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-input: #f8fafc;
+      --border: #e5eaf2;
+      --border-strong: #d0d8e6;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --text-light: #94a3b8;
+      --blue: #2563eb;
+      --blue-soft: #e8f1ff;
       --green: #10b981;
-      --blue: #3b82f6;
-      --cyan: #06b6d4;
+      --green-dark: #059669;
+      --green-soft: #dcfce7;
+      --teal: #0ea5e9;
       --purple: #8b5cf6;
       --pink: #ec4899;
       --amber: #f59e0b;
-      --orange: #f97316;
       --red: #ef4444;
-      --indigo: #6366f1;
+      --red-soft: #fee2e2;
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+      --shadow-pop: 0 12px 32px rgba(15, 23, 42, 0.12);
     }
 
     * {
@@ -36,67 +41,75 @@
 
     body {
       min-height: 100vh;
-      background: var(--bg-black);
+      background: var(--bg-page);
       color: var(--text);
       line-height: 1.45;
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
     .hidden { display: none !important; }
 
-    /* Buttons & Inputs */
+    /* Buttons */
     .btn {
       appearance: none;
       border: 1px solid transparent;
       border-radius: 10px;
-      padding: 10px 16px;
-      min-height: 44px;
-      font-size: 13.5px;
-      font-weight: 700;
+      padding: 9px 15px;
+      min-height: 40px;
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      transition: transform 0.12s ease, filter 0.15s ease, background 0.15s ease;
+      gap: 7px;
+      transition: transform 0.1s ease, filter 0.14s ease, background 0.14s ease, border-color 0.14s ease;
       text-decoration: none;
       color: var(--text);
+      white-space: nowrap;
     }
-    .btn:hover:not(:disabled) { filter: brightness(1.1); }
+    .btn:hover:not(:disabled) { filter: brightness(0.97); }
     .btn:active:not(:disabled) { transform: scale(0.98); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+    .btn-sm { min-height: 32px; padding: 5px 11px; font-size: 12px; border-radius: 8px; }
 
+    .btn-primary {
+      background: var(--blue);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    }
     .btn-live {
       background: linear-gradient(135deg, #10b981, #059669);
       color: #fff;
-      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.32);
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28);
     }
     .btn-gold {
       background: linear-gradient(135deg, #f59e0b, #ea580c);
       color: #fff;
     }
-    .btn-blue {
-      background: linear-gradient(135deg, #3b82f6, #2563eb);
-      color: #fff;
-    }
     .btn-ghost {
-      background: rgba(255, 255, 255, 0.04);
+      background: #fff;
       border-color: var(--border-strong);
+      color: var(--text-secondary);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-subtle);
       color: var(--text);
     }
     .btn-danger {
-      background: rgba(239, 68, 68, 0.14);
-      border-color: rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
+      background: var(--red-soft);
+      border-color: #fecaca;
+      color: #b91c1c;
     }
 
+    /* Form Controls */
     .field { margin-bottom: 12px; text-align: left; }
     .field label {
       display: block;
       font-size: 12px;
       font-weight: 600;
-      color: #cbd5e1;
+      color: var(--text-secondary);
       margin-bottom: 5px;
     }
     .input, .textarea, .select {
@@ -104,17 +117,20 @@
       background: var(--bg-input);
       border: 1px solid var(--border-strong);
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 9px 12px;
       color: var(--text);
       font-size: 13.5px;
       outline: none;
+      transition: border-color 0.14s ease, background 0.14s ease;
     }
     .input:focus, .textarea:focus, .select:focus {
-      border-color: var(--cyan);
+      background: #fff;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
     .textarea { resize: vertical; min-height: 74px; }
 
-    /* Auth Gates */
+    /* Auth Gates (Light crisp Console look) */
     .auth-shell {
       min-height: 100vh;
       display: flex;
@@ -123,43 +139,40 @@
       justify-content: center;
       padding: 20px;
       background:
-        radial-gradient(circle at 20% 15%, rgba(16, 185, 129, 0.12), transparent 40%),
-        radial-gradient(circle at 80% 15%, rgba(59, 130, 246, 0.12), transparent 40%),
-        var(--bg-black);
+        radial-gradient(circle at 18% 12%, rgba(59, 130, 246, 0.10), transparent 42%),
+        radial-gradient(circle at 82% 18%, rgba(16, 185, 129, 0.08), transparent 42%),
+        var(--bg-page);
     }
-
     .auth-card {
       width: 100%;
-      max-width: 440px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-strong);
+      max-width: 430px;
+      background: #fff;
+      border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 28px 24px;
+      padding: 32px 26px;
       text-align: center;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
     }
-
-    .brand-logo {
-      width: 46px;
-      height: 46px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #10b981, #06b6d4, #6366f1);
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 52%, #8b5cf6 100%);
       display: inline-grid;
       place-items: center;
-      font-weight: 900;
-      font-size: 18px;
       color: #fff;
-      box-shadow: 0 6px 20px rgba(6, 182, 212, 0.35);
+      font-weight: 900;
+      font-size: 16px;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.28);
       flex-shrink: 0;
     }
-
-    .auth-card h1 { font-size: 21px; font-weight: 800; margin: 12px 0 6px; }
+    .auth-card h1 { font-size: 21px; font-weight: 800; color: var(--text); margin: 14px 0 6px; }
     .auth-card p { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
 
     .error-box {
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      color: #fecaca;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
       border-radius: 10px;
       padding: 10px 12px;
       font-size: 12.5px;
@@ -168,9 +181,9 @@
       word-break: break-word;
     }
     .info-box {
-      background: rgba(6, 182, 212, 0.1);
-      border: 1px solid rgba(6, 182, 212, 0.35);
-      color: #a5f3fc;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
       border-radius: 10px;
       padding: 10px 12px;
       font-size: 12px;
@@ -178,15 +191,14 @@
       margin-top: 14px;
     }
 
-    /* Admin App Layout */
-    .app-layout {
+    /* Main Layout matching Reference Screenshot */
+    .console-shell {
       display: flex;
       min-height: 100vh;
-      background: var(--bg-black);
     }
 
     .sidebar {
-      width: 248px;
+      width: 236px;
       background: var(--bg-sidebar);
       border-right: 1px solid var(--border);
       display: flex;
@@ -203,18 +215,41 @@
     .sidebar-brand {
       display: flex;
       align-items: center;
-      gap: 11px;
-      padding: 6px 8px 18px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 12px;
+      gap: 10px;
+      padding: 4px 8px 18px;
+      margin-bottom: 6px;
     }
-    .sidebar-brand h2 { font-size: 16px; font-weight: 800; letter-spacing: 0.2px; }
-    .sidebar-brand span { font-size: 11px; color: var(--text-muted); display: block; }
+    .sidebar-brand .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 12px;
+    }
+    .sidebar-brand h2 {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    .sidebar-brand span {
+      font-size: 11px;
+      color: var(--text-light);
+      font-weight: 500;
+    }
+
+    .nav-section-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-light);
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      padding: 12px 10px 6px;
+    }
 
     .nav-list {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
       flex: 1;
       overflow-y: auto;
     }
@@ -223,330 +258,373 @@
       appearance: none;
       border: none;
       background: transparent;
-      color: var(--text-muted);
+      color: #334155;
       width: 100%;
-      min-height: 42px;
-      padding: 9px 12px;
+      min-height: 38px;
+      padding: 8px 10px;
       border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.14s ease, color 0.14s ease;
       text-align: left;
     }
     .nav-item:hover {
-      background: rgba(255, 255, 255, 0.05);
+      background: #f1f5f9;
       color: var(--text);
     }
     .nav-item.active {
-      background: linear-gradient(90deg, rgba(59, 130, 246, 0.22), rgba(6, 182, 212, 0.12));
-      color: #fff;
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: var(--blue-soft);
+      color: #1d6feb;
+      font-weight: 700;
     }
-    .nav-left { display: flex; align-items: center; gap: 10px; }
-    .nav-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-      opacity: 0.85;
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .nav-badge {
-      font-size: 11px;
+    .nav-svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    .nav-pill-live {
+      font-size: 10px;
       font-weight: 700;
       padding: 2px 7px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text);
+      background: var(--green-soft);
+      color: #15803d;
+      text-transform: lowercase;
     }
-    .nav-badge.green { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
-    .nav-badge.red { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
-
-    .sidebar-footer {
-      border-top: 1px solid var(--border);
-      padding-top: 10px;
-      margin-top: 8px;
+    .nav-pill-count {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--text-secondary);
     }
-    .nav-signout {
-      color: #fca5a5 !important;
-    }
-    .nav-signout:hover {
-      background: rgba(239, 68, 68, 0.14) !important;
+    .nav-pill-count.red {
+      background: var(--red-soft);
+      color: #b91c1c;
     }
 
     .sidebar-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(15, 23, 42, 0.45);
       z-index: 55;
       display: none;
     }
 
-    /* Main Content */
-    .main-wrap {
+    /* Main Content Area */
+    .main-area {
       flex: 1;
-      margin-left: 248px;
+      margin-left: 236px;
       min-width: 0;
       display: flex;
       flex-direction: column;
     }
 
-    .topbar {
+    .mobile-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
       z-index: 40;
-      background: var(--bg-topbar);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 22px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
     }
-
-    .topbar-left { display: flex; align-items: center; gap: 12px; }
-    .menu-toggle {
-      display: none;
-      background: var(--bg-card);
+    .menu-btn {
+      background: #f8fafc;
       border: 1px solid var(--border-strong);
-      color: var(--text);
-      border-radius: 10px;
-      width: 42px;
-      height: 42px;
-      font-size: 18px;
+      border-radius: 9px;
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
       cursor: pointer;
-    }
-
-    .app-title-wrap h1 { font-size: 17px; font-weight: 800; line-height: 1.2; }
-    .app-title-wrap small { font-size: 11.5px; color: var(--text-muted); }
-
-    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-    .online-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.42);
-      color: #6ee7b7;
-    }
-
-    .green-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #10b981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
-      display: inline-block;
-      animation: pulseDot 1.8s infinite;
-    }
-    @keyframes pulseDot {
-      0%, 100% { box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.32); }
-      50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.08); }
+      color: var(--text);
+      font-size: 18px;
     }
 
     .content {
-      padding: 20px 22px 90px;
-      max-width: 1400px;
+      padding: 26px 30px 92px;
+      max-width: 1320px;
       width: 100%;
       margin: 0 auto;
     }
 
-    .page-header {
+    /* Page Header matching Screenshot */
+    .page-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .page-head h1 {
+      font-size: 27px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.4px;
+      line-height: 1.15;
+    }
+    .page-head p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .header-right {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 18px;
     }
-    .page-header h2 { font-size: 20px; font-weight: 800; }
-    .page-header p { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
 
-    /* Top 8 Colorful Cards */
+    .online-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #059669;
+    }
+    .green-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      display: inline-block;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+      animation: dotPulse 1.8s infinite;
+    }
+    @keyframes dotPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.26); }
+      50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.08); }
+    }
+
+    /* TOP 8 WHITE KPI CARDS (2 rows x 4 cols) */
     .kpi-grid-8 {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 14px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .kpi-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      position: relative;
-      overflow: hidden;
-      transition: border-color 0.15s ease, transform 0.15s ease;
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
     }
-    .kpi-card::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: var(--accent, var(--blue));
+    .kpi-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
     }
-    .kpi-card:hover { border-color: var(--border-strong); }
-
-    .kpi-top {
+    .kpi-label-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 7px;
+      margin-bottom: 8px;
     }
-    .kpi-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .kpi-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 9px;
+    .kpi-icon-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
       display: grid;
       place-items: center;
-      font-size: 14px;
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--accent, var(--blue));
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--chip-bg, #eff6ff);
+      color: var(--chip-color, #2563eb);
+      flex-shrink: 0;
     }
-    .kpi-val {
+    .kpi-icon-badge svg { width: 14px; height: 14px; }
+    .kpi-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .kpi-value {
       font-size: 27px;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      color: #fff;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.6px;
       line-height: 1.15;
     }
     .kpi-sub {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--text-muted);
-      margin-top: 5px;
+      margin-top: 4px;
     }
 
-    /* Cards & Grids */
+    /* Middle 2 Sections (~66% / 34% matching Screenshot) */
+    .analytics-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.9fr) minmax(290px, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 16px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
       margin-bottom: 16px;
     }
-    .grid-2 .card, .grid-3 .card { margin-bottom: 0; }
+    .analytics-row .card, .grid-2 .card, .grid-3 .card { margin-bottom: 0; }
 
     .card-head {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 10px;
       margin-bottom: 14px;
       flex-wrap: wrap;
     }
-    .card-head h3 { font-size: 15.5px; font-weight: 800; }
-    .card-head small { font-size: 12px; color: var(--text-muted); display: block; margin-top: 2px; }
-
-    .tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text-muted);
-      border: 1px solid var(--border);
+    .card-head h3 {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.25;
     }
-    .tag.live { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
-    .tag.off { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
-    .tag.blue { background: rgba(59, 130, 246, 0.14); border-color: rgba(59, 130, 246, 0.4); color: #93c5fd; }
-    .tag.amber { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.4); color: #fde68a; }
+    .card-head small {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
 
     /* Charts */
-    .chart-box {
+    .area-chart-wrap {
       width: 100%;
-      min-height: 220px;
-      background: rgba(5, 6, 9, 0.65);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
+      position: relative;
+      min-height: 196px;
     }
 
-    .donut-wrap {
+    .donut-layout {
       display: flex;
       align-items: center;
-      gap: 20px;
+      justify-content: space-between;
+      gap: 16px;
       flex-wrap: wrap;
     }
     .donut-legend {
       flex: 1;
-      min-width: 180px;
+      min-width: 145px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
-    .legend-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 13px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
-    }
-    .legend-left { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-    .legend-swatch { width: 10px; height: 10px; border-radius: 3px; }
-
-    .city-list {
-      margin-top: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .city-row {
+    .legend-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-size: 12.5px;
-      padding: 8px 10px;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid var(--border);
+      color: var(--text-secondary);
     }
+    .legend-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+    }
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .legend-tri {
+      width: 0;
+      height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-bottom: 9px solid #10b981;
+      transform: rotate(90deg);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .legend-val {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Badges / Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: var(--text-secondary);
+    }
+    .tag.live { background: var(--green-soft); color: #15803d; }
+    .tag.off { background: var(--red-soft); color: #b91c1c; }
+    .tag.blue { background: var(--blue-soft); color: #1d4ed8; }
+    .tag.amber { background: #fef3c7; color: #b45309; }
+
+    /* Compact Player / City rows */
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+    }
+    .list-row:last-child { border-bottom: none; }
+    .list-row-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .avatar-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #eff6ff;
+      color: #2563eb;
+      font-weight: 800;
+      font-size: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .row-title { font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row-sub { font-size: 11.5px; color: var(--text-muted); }
 
     /* Tables */
     .table-wrap {
@@ -554,7 +632,6 @@
       overflow-x: auto;
       border: 1px solid var(--border);
       border-radius: 12px;
-      background: rgba(5, 6, 9, 0.5);
     }
     table {
       width: 100%;
@@ -563,65 +640,58 @@
       font-size: 13px;
     }
     th, td {
-      padding: 11px 12px;
+      padding: 10px 13px;
       text-align: left;
       border-bottom: 1px solid var(--border);
     }
     th {
-      font-size: 11.5px;
+      font-size: 11px;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.4px;
       color: var(--text-muted);
-      background: rgba(255, 255, 255, 0.02);
+      background: #f8fafc;
     }
     tr:last-child td { border-bottom: none; }
-    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    tr:hover td { background: #f8fafc; }
 
-    /* Toggles & Settings */
+    /* Toggles */
     .toggle-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       padding: 10px 0;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid #f1f5f9;
     }
     .toggle-row:last-of-type { border-bottom: none; }
-    .toggle-title { font-size: 13.5px; font-weight: 700; }
+    .toggle-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
     .toggle-sub { font-size: 11.5px; color: var(--text-muted); }
 
-    .switch {
-      position: relative;
-      width: 48px;
-      height: 28px;
-      flex-shrink: 0;
-    }
+    .switch { position: relative; width: 44px; height: 25px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
       position: absolute;
       inset: 0;
-      background: #1f2937;
-      border: 1px solid var(--border-strong);
+      background: #cbd5e1;
       border-radius: 999px;
       cursor: pointer;
-      transition: background 0.18s ease;
+      transition: background 0.16s ease;
     }
     .slider::before {
       content: "";
       position: absolute;
-      width: 20px;
-      height: 20px;
+      width: 19px;
+      height: 19px;
       left: 3px;
       top: 3px;
       border-radius: 50%;
       background: #fff;
-      transition: transform 0.18s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.16s ease;
     }
-    .switch input:checked + .slider {
-      background: var(--green);
-      border-color: var(--green);
-    }
-    .switch input:checked + .slider::before { transform: translateX(20px); }
+    .switch input:checked + .slider { background: var(--green); }
+    .switch input:checked + .slider::before { transform: translateX(19px); }
 
     .num-grid {
       display: grid;
@@ -633,23 +703,24 @@
     .publish-bar {
       position: fixed;
       bottom: 14px;
-      left: 268px;
-      right: 22px;
+      left: 258px;
+      right: 26px;
       z-index: 45;
-      background: rgba(15, 20, 32, 0.96);
-      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border-strong);
       border-radius: 14px;
-      padding: 12px 16px;
+      padding: 11px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
-      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-pop);
+      backdrop-filter: blur(10px);
     }
     .publish-bar.dirty {
-      border-color: rgba(245, 158, 11, 0.9);
+      border-color: #f59e0b;
+      background: #fffbeb;
     }
 
     /* Modal */
@@ -657,7 +728,7 @@
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(15, 23, 42, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -665,11 +736,12 @@
     }
     .modal-card {
       width: 100%;
-      max-width: 420px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-strong);
+      max-width: 410px;
+      background: #fff;
+      border: 1px solid var(--border);
       border-radius: 16px;
       padding: 20px;
+      box-shadow: var(--shadow-pop);
     }
 
     .toast {
@@ -678,40 +750,40 @@
       right: 16px;
       z-index: 200;
       background: #0f172a;
-      border: 1px solid var(--cyan);
       color: #fff;
-      padding: 11px 16px;
-      border-radius: 12px;
+      padding: 10px 16px;
+      border-radius: 10px;
       font-size: 13px;
-      font-weight: 700;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      font-weight: 600;
+      box-shadow: var(--shadow-pop);
       display: none;
     }
 
     .empty-state {
       text-align: center;
-      padding: 28px 16px;
-      color: var(--text-muted);
+      padding: 22px 12px;
+      color: var(--text-light);
       font-size: 13px;
     }
 
-    @media (max-width: 1100px) {
+    @media (max-width: 1160px) {
+      .analytics-row { grid-template-columns: 1fr; }
       .kpi-grid-8 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .grid-3 { grid-template-columns: 1fr; }
     }
-    @media (max-width: 900px) {
+    @media (max-width: 880px) {
       .sidebar { transform: translateX(-100%); }
       .sidebar.open { transform: translateX(0); }
       .sidebar-backdrop.open { display: block; }
-      .main-wrap { margin-left: 0; }
-      .menu-toggle { display: inline-grid; place-items: center; }
+      .main-area { margin-left: 0; }
+      .mobile-bar { display: flex; }
+      .content { padding: 18px 16px 98px; }
       .publish-bar { left: 14px; right: 14px; }
       .grid-2 { grid-template-columns: 1fr; }
     }
     @media (max-width: 520px) {
       .kpi-grid-8 { grid-template-columns: 1fr; }
-      .content { padding: 14px 14px 96px; }
-      .topbar { padding: 10px 14px; }
+      .donut-layout { justify-content: center; }
     }
   </style>
 </head>
@@ -721,15 +793,15 @@
   <!-- GATE 1: GOOGLE SIGN IN -->
   <section id="loginGate" class="auth-shell">
     <div class="auth-card">
-      <div class="brand-logo">LS</div>
-      <h1>LumiSort 3D — Admin Panel</h1>
-      <p>Sign in with your Owner Google Account (<strong>sarkarlepika888@gmail.com</strong>) to access real-time analytics and live game controls.</p>
+      <div class="brand-icon">LS</div>
+      <h1>LumiSort 3D Console</h1>
+      <p>Sign in with your Owner Google Account (<strong>sarkarlepika888@gmail.com</strong>) to open your real-time Admin Panel.</p>
       <div id="loginError" class="error-box hidden"></div>
-      <button id="googleSignInBtn" class="btn btn-gold" style="width: 100%;" type="button">
+      <button id="googleSignInBtn" class="btn btn-primary" style="width: 100%; min-height: 44px;" type="button">
         Sign in with Owner Google Account
       </button>
       <div class="info-box">
-        Real-time sync connected to Firebase Firestore. Add your GitHub Pages domain in Firebase Authentication → Authorized domains if prompted.
+        Connected live to Firebase Firestore. All dashboard counts start from <strong>0</strong> and update automatically from real players.
       </div>
     </div>
   </section>
@@ -737,24 +809,20 @@
   <!-- GATE 2: ACCESS DENIED -->
   <section id="deniedGate" class="auth-shell hidden">
     <div class="auth-card">
-      <div class="brand-logo" style="background: linear-gradient(135deg, #ef4444, #b91c1c);">!</div>
-      <h1 style="color: #fca5a5;">Owner Access Only</h1>
-      <p>Signed in as: <strong id="deniedEmail">-</strong><br />Only the authorized owner account can manage LumiSort 3D.</p>
-      <button id="switchAccountBtn" class="btn btn-blue" style="width: 100%;" type="button">
-        Switch Google Account
-      </button>
-      <button id="deniedSignOutBtn" class="btn btn-ghost" style="width: 100%; margin-top: 8px;" type="button">
-        Sign Out
-      </button>
+      <div class="brand-icon" style="background: #ef4444;">!</div>
+      <h1 style="color: #b91c1c;">Owner Access Only</h1>
+      <p>Signed in as: <strong id="deniedEmail">-</strong><br />Only the authorized owner account can access LumiSort 3D Console.</p>
+      <button id="switchAccountBtn" class="btn btn-primary" style="width: 100%;" type="button">Switch Google Account</button>
+      <button id="deniedSignOutBtn" class="btn btn-ghost" style="width: 100%; margin-top: 8px;" type="button">Sign Out</button>
     </div>
   </section>
 
-  <!-- GATE 3: SECRET ADMIN PASSWORD -->
+  <!-- GATE 3: SECRET PASSWORD -->
   <section id="passwordGate" class="auth-shell hidden">
     <div class="auth-card">
-      <div class="brand-logo">🔐</div>
+      <div class="brand-icon">LS</div>
       <h1 id="pwGateTitle">Secret Admin Password</h1>
-      <p id="pwGateSubtitle">Enter your private admin password to unlock live controls.</p>
+      <p id="pwGateSubtitle">Enter your private admin password to unlock your Console.</p>
       <div id="pwError" class="error-box hidden"></div>
       <div id="pwHintDisplay" class="info-box hidden" style="margin-top: 0; margin-bottom: 12px;"></div>
       <form id="pwForm">
@@ -770,226 +838,288 @@
           <label for="pwHintInput">Optional Hint</label>
           <input id="pwHintInput" class="input" type="text" maxlength="60" placeholder="Private reminder" />
         </div>
-        <button id="pwSubmitBtn" class="btn btn-live" style="width: 100%;" type="submit">
-          Unlock Admin Panel
+        <button id="pwSubmitBtn" class="btn btn-primary" style="width: 100%; min-height: 44px;" type="submit">
+          Unlock Console
         </button>
       </form>
-      <button id="pwSignOutBtn" class="btn btn-ghost" style="width: 100%; margin-top: 8px;" type="button">
-        Sign Out
-      </button>
+      <button id="pwSignOutBtn" class="btn btn-ghost" style="width: 100%; margin-top: 8px;" type="button">Sign Out</button>
     </div>
   </section>
 
-  <!-- MAIN ADMIN PORTAL -->
-  <div id="adminApp" class="app-layout hidden">
+  <!-- MAIN CONSOLE APP -->
+  <div id="adminApp" class="console-shell hidden">
     <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
-    <!-- LEFT SIDEBAR (10 ITEMS) -->
+    <!-- LEFT SIDEBAR (Matches Reference Screenshot) -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-brand">
-        <div class="brand-logo" style="width: 38px; height: 38px; font-size: 15px;">LS</div>
+        <div class="brand-icon">LS</div>
         <div>
           <h2>LumiSort 3D</h2>
-          <span>Owner Command Center</span>
+          <span>Console</span>
         </div>
       </div>
 
       <nav class="nav-list" id="sidebarNav">
+        <div class="nav-section-label">Overview</div>
+
         <button class="nav-item active" data-tab="dashboard" type="button">
-          <span class="nav-left"><span class="nav-dot" style="color: #38bdf8;"></span> Dashboard</span>
+          <span class="nav-left">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            Dashboard
+          </span>
         </button>
+
         <button class="nav-item" data-tab="live-now" type="button">
-          <span class="nav-left"><span class="nav-dot" style="color: #10b981;"></span> Live Now</span>
-          <span class="nav-badge green" id="navOnlineBadge">0</span>
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #10b981;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>
+            Live Now
+          </span>
+          <span class="nav-pill-live" id="navLiveBadge">live</span>
         </button>
+
         <button class="nav-item" data-tab="ad-earnings" type="button">
-          <span class="nav-left"><span class="nav-dot" style="color: #f59e0b;"></span> Ad Earnings</span>
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #059669;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            Ad Earnings
+          </span>
         </button>
+
+        <div class="nav-section-label">Manage</div>
+
         <button class="nav-item" data-tab="players" type="button">
-          <span class="nav-left"><span class="nav-dot" style="color: #6366f1;"></span> Players</span>
-          <span class="nav-badge" id="navPlayersBadge">0</span>
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #6366f1;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Players
+          </span>
+          <span class="nav-pill-count" id="navPlayersBadge">0</span>
         </button>
+
         <button class="nav-item" data-tab="coins" type="button">
-          <span class="nav-left"><span class="nav-dot" style="color: #fbbf24;"></span> Coins</span>
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #f59e0b;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 4.5a2.5 2.5 0 0 1-5 0"/><line x1="12" y1="6.5" x2="12" y2="17.5"/></svg>
+            Coins
+          </span>
         </button>
+
         <button class="nav-item" data-tab="reports-bans" type="button">
-          <span class="nav-left"><span class="nav-dot" style="color: #ef4444;"></span> Reports &amp; Bans</span>
-          <span class="nav-badge red" id="navReportsBadge">0</span>
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #ef4444;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Reports &amp; Bans
+          </span>
+          <span class="nav-pill-count red" id="navReportsBadge">0</span>
         </button>
+
         <button class="nav-item" data-tab="notifications" type="button">
-          <span class="nav-left"><span class="nav-dot" style="color: #ec4899;"></span> Notifications</span>
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #2563eb;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            Notifications
+          </span>
         </button>
+
         <button class="nav-item" data-tab="auto-posting" type="button">
-          <span class="nav-left"><span class="nav-dot" style="color: #a855f7;"></span> Auto Posting</span>
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #0ea5e9;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Auto Posting
+          </span>
         </button>
+
         <button class="nav-item" data-tab="game-controls" type="button">
-          <span class="nav-left"><span class="nav-dot" style="color: #06b6d4;"></span> Game Controls</span>
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #10b981;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15.5" cy="11" r="1"/><circle cx="17.5" cy="13" r="1"/></svg>
+            Game Controls
+          </span>
+        </button>
+
+        <button id="sidebarSignOutBtn" class="nav-item" type="button" style="margin-top: 8px; color: #64748b;">
+          <span class="nav-left">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Sign Out
+          </span>
         </button>
       </nav>
-
-      <div class="sidebar-footer">
-        <button id="sidebarSignOutBtn" class="nav-item nav-signout" type="button">
-          <span class="nav-left"><span class="nav-dot" style="color: #ef4444;"></span> Sign Out</span>
-        </button>
-      </div>
     </aside>
 
-    <!-- MAIN CONTENT SHELL -->
-    <div class="main-wrap">
-      <!-- TOP BAR -->
-      <header class="topbar">
-        <div class="topbar-left">
-          <button id="menuToggleBtn" class="menu-toggle" type="button" aria-label="Menu">☰</button>
-          <div class="app-title-wrap">
-            <h1>LumiSort 3D</h1>
-            <small id="ownerEmailLabel">sarkarlepika888@gmail.com</small>
-          </div>
-        </div>
-        <div class="topbar-right">
-          <span class="online-pill">
-            <span class="green-dot"></span>
-            Admin Online
-          </span>
-          <button id="topPublishBtn" class="btn btn-live btn-sm" type="button">
-            Publish All Changes Live
-          </button>
-        </div>
-      </header>
+    <!-- MAIN CONTENT -->
+    <div class="main-area">
+      <div class="mobile-bar">
+        <button id="menuToggleBtn" class="menu-btn" type="button" aria-label="Menu">☰</button>
+        <strong style="font-size: 15px;">LumiSort 3D</strong>
+        <span class="online-status-pill" style="padding: 4px 10px; font-size: 11.5px;">
+          <span class="green-dot"></span>
+          <span id="mobileOnlineCount">0 online</span>
+        </span>
+      </div>
 
       <main class="content">
         <!-- TAB 1: DASHBOARD -->
         <section id="tab-dashboard" class="tab-section">
-          <div class="page-header">
+          <div class="page-head">
             <div>
-              <h2>Live Overview Dashboard</h2>
-              <p>Real-time Firebase metrics starting from 0 — updates instantly as players open LumiSort 3D.</p>
+              <h1>Dashboard</h1>
+              <p id="dashSubtitle">0 players • 0% active today</p>
             </div>
-            <span class="tag live" id="syncClockTag">Real-time Sync Active</span>
+            <div class="header-right">
+              <span class="online-status-pill">
+                <span class="green-dot"></span>
+                <span id="topOnlinePillText">0 online</span>
+              </span>
+            </div>
           </div>
 
-          <!-- TOP 8 LIVE CARDS -->
+          <!-- TOP 8 CARDS (2x4 Grid matching Screenshot) -->
           <div class="kpi-grid-8">
-            <div class="kpi-card" style="--accent: #3b82f6;">
-              <div class="kpi-top">
+            <div class="kpi-card">
+              <div class="kpi-label-row">
+                <span class="kpi-icon-badge" style="--chip-bg:#eff6ff;--chip-color:#2563eb;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+                </span>
                 <span class="kpi-label">Players</span>
-                <span class="kpi-icon">👥</span>
               </div>
-              <div class="kpi-val" id="kpiPlayers">0</div>
-              <div class="kpi-sub">Total synced players</div>
+              <div class="kpi-value" id="kpiPlayers">0</div>
+              <div class="kpi-sub">Total to date</div>
             </div>
 
-            <div class="kpi-card" style="--accent: #10b981;">
-              <div class="kpi-top">
-                <span class="kpi-label"><span class="green-dot" style="width:7px;height:7px;"></span> Online Now</span>
-                <span class="kpi-icon">🟢</span>
+            <div class="kpi-card">
+              <div class="kpi-label-row">
+                <span class="kpi-icon-badge" style="--chip-bg:#ecfdf5;--chip-color:#10b981;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+                </span>
+                <span class="kpi-label">Online Now</span>
               </div>
-              <div class="kpi-val" id="kpiOnlineNow">0</div>
-              <div class="kpi-sub">Playing right now</div>
+              <div class="kpi-value" id="kpiOnlineNow">0</div>
+              <div class="kpi-sub" id="kpiOnlineSub">0 playing right now</div>
             </div>
 
-            <div class="kpi-card" style="--accent: #06b6d4;">
-              <div class="kpi-top">
+            <div class="kpi-card">
+              <div class="kpi-label-row">
+                <span class="kpi-icon-badge" style="--chip-bg:#e0f2fe;--chip-color:#0284c7;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </span>
                 <span class="kpi-label">Active Today</span>
-                <span class="kpi-icon">⚡</span>
               </div>
-              <div class="kpi-val" id="kpiActiveToday">0</div>
-              <div class="kpi-sub" id="kpiTodayLabel">Today</div>
+              <div class="kpi-value" id="kpiActiveToday">0</div>
+              <div class="kpi-sub" id="kpiActiveSub">0% this week • 0 this month</div>
             </div>
 
-            <div class="kpi-card" style="--accent: #8b5cf6;">
-              <div class="kpi-top">
+            <div class="kpi-card">
+              <div class="kpi-label-row">
+                <span class="kpi-icon-badge" style="--chip-bg:#f3e8ff;--chip-color:#9333ea;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                </span>
                 <span class="kpi-label">Came Back</span>
-                <span class="kpi-icon">🔁</span>
               </div>
-              <div class="kpi-val" id="kpiCameBackPct">0%</div>
-              <div class="kpi-sub" id="kpiCameBackCount">0 returning players</div>
+              <div class="kpi-value" id="kpiCameBackPct">0%</div>
+              <div class="kpi-sub" id="kpiCameBackSub">0 played again after day one</div>
             </div>
 
-            <div class="kpi-card" style="--accent: #ec4899;">
-              <div class="kpi-top">
+            <div class="kpi-card">
+              <div class="kpi-label-row">
+                <span class="kpi-icon-badge" style="--chip-bg:#fce7f3;--chip-color:#db2777;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </span>
                 <span class="kpi-label">Chats Today</span>
-                <span class="kpi-icon">💬</span>
               </div>
-              <div class="kpi-val" id="kpiChatsToday">0</div>
-              <div class="kpi-sub">Live support messages</div>
+              <div class="kpi-value" id="kpiChatsToday">0</div>
+              <div class="kpi-sub" id="kpiChatsSub">0 chat messages</div>
             </div>
 
-            <div class="kpi-card" style="--accent: #f59e0b;">
-              <div class="kpi-top">
+            <div class="kpi-card">
+              <div class="kpi-label-row">
+                <span class="kpi-icon-badge" style="--chip-bg:#fef3c7;--chip-color:#d97706;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/></svg>
+                </span>
                 <span class="kpi-label">Coins Held</span>
-                <span class="kpi-icon">🪙</span>
               </div>
-              <div class="kpi-val" id="kpiCoinsHeld">0</div>
-              <div class="kpi-sub">Total player balances</div>
+              <div class="kpi-value" id="kpiCoinsHeld">0</div>
+              <div class="kpi-sub" id="kpiCoinsSub">About 0 each</div>
             </div>
 
-            <div class="kpi-card" style="--accent: #f97316;">
-              <div class="kpi-top">
+            <div class="kpi-card">
+              <div class="kpi-label-row">
+                <span class="kpi-icon-badge" style="--chip-bg:#e0e7ff;--chip-color:#4f46e5;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                </span>
                 <span class="kpi-label">Notifications</span>
-                <span class="kpi-icon">🔔</span>
               </div>
-              <div class="kpi-val" id="kpiNotifications">0</div>
+              <div class="kpi-value" id="kpiNotifications">0</div>
               <div class="kpi-sub">Sent alerts</div>
             </div>
 
-            <div class="kpi-card" style="--accent: #ef4444;">
-              <div class="kpi-top">
+            <div class="kpi-card">
+              <div class="kpi-label-row">
+                <span class="kpi-icon-badge" style="--chip-bg:#fee2e2;--chip-color:#dc2626;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                </span>
                 <span class="kpi-label">Open Reports</span>
-                <span class="kpi-icon">🚨</span>
               </div>
-              <div class="kpi-val" id="kpiOpenReports">0</div>
-              <div class="kpi-sub">Pending review</div>
+              <div class="kpi-value" id="kpiOpenReports">0</div>
+              <div class="kpi-sub" id="kpiBannedSub">0 banned</div>
             </div>
           </div>
 
-          <!-- BOTTOM 2 LIVE SECTIONS -->
-          <div class="grid-2">
-            <!-- Active Players Daily Graph -->
+          <!-- MIDDLE 2 SECTIONS: Active Players Smooth Area Chart + Where Players Come From Donut -->
+          <div class="analytics-row">
             <div class="card">
               <div class="card-head">
                 <div>
-                  <h3>Active Players Graph</h3>
-                  <small>Daily active players over the last 7 days (real Firebase activity)</small>
+                  <h3>Active Players</h3>
+                  <small>Players who opened the game each day</small>
                 </div>
-                <span class="tag live">Daily Live</span>
+                <span class="tag blue">Last 14 days</span>
               </div>
-              <div id="activeGraphContainer" class="chart-box"></div>
+              <div id="activeAreaChart" class="area-chart-wrap"></div>
             </div>
 
-            <!-- Where Players Come From (Donut + Top Source + City Downloads) -->
             <div class="card">
               <div class="card-head">
                 <div>
                   <h3>Where Players Come From</h3>
-                  <small>Download sources &amp; today's city breakdown (Kolkata, Siliguri, Delhi...)</small>
+                  <small>New players, last 30 days</small>
                 </div>
-                <span class="tag blue" id="topSourceBadge">Top: —</span>
+                <span class="tag" id="topSourceBadge">Top: —</span>
               </div>
-
-              <div class="donut-wrap">
+              <div class="donut-layout">
                 <div id="sourceDonutContainer"></div>
                 <div class="donut-legend" id="sourceLegend"></div>
               </div>
+            </div>
+          </div>
 
-              <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border);">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                  <strong style="font-size: 13px;">Today's Downloads &amp; Players by City</strong>
-                  <span class="tag" id="todayCityCountTag">0 cities</span>
+          <!-- BOTTOM 2 SECTIONS: New Players + Online Today (Matching Screenshot Bottom Row) -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>New Players</h3>
+                  <small>Latest synced installs &amp; city breakdown</small>
                 </div>
-                <div id="cityDownloadsList" class="city-list"></div>
+                <span class="tag" id="newPlayersCityBadge">0 cities</span>
               </div>
+              <div id="newPlayersList"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Online Today</h3>
+                  <small>Players active today by city (Kolkata, Siliguri, Delhi...)</small>
+                </div>
+                <span class="tag live" id="onlineTodayBadge">0 today</span>
+              </div>
+              <div id="onlineTodayList"></div>
             </div>
           </div>
         </section>
 
         <!-- TAB 2: LIVE NOW -->
         <section id="tab-live-now" class="tab-section hidden">
-          <div class="page-header">
+          <div class="page-head">
             <div>
-              <h2>Live Players Online Now</h2>
-              <p>Players currently active in LumiSort 3D without refreshing the page.</p>
+              <h1>Live Now</h1>
+              <p>Players currently playing LumiSort 3D in real time</p>
             </div>
-            <span class="tag live"><span class="green-dot" style="width:7px;height:7px;"></span> <span id="liveNowCountLabel">0</span> Online</span>
+            <span class="online-status-pill"><span class="green-dot"></span> <span id="liveNowCountLabel">0 online</span></span>
           </div>
           <div class="card">
             <div class="table-wrap">
@@ -1013,39 +1143,37 @@
 
         <!-- TAB 3: AD EARNINGS -->
         <section id="tab-ad-earnings" class="tab-section hidden">
-          <div class="page-header">
+          <div class="page-head">
             <div>
-              <h2>Ad Earnings — AdMob, Monetag &amp; Adsterra</h2>
-              <p>Separate network breakdown synced from Firebase (`ad_earnings/summary`). Starts at $0.00.</p>
+              <h1>Ad Earnings</h1>
+              <p>Separate revenue &amp; impressions for AdMob, Monetag &amp; Adsterra</p>
             </div>
-            <span class="tag" id="adMasterStatusTag">Master Ads: Checking...</span>
+            <span class="tag" id="adMasterStatusTag">Master Ads: ON</span>
           </div>
 
           <div class="grid-3">
-            <div class="kpi-card" style="--accent: #10b981;">
-              <div class="kpi-top">
-                <span class="kpi-label">AdMob Earnings</span>
+            <div class="kpi-card">
+              <div class="kpi-label-row">
+                <span class="kpi-label" style="flex:1;">AdMob Earnings</span>
                 <span class="tag" id="admobLiveBadge">OFF</span>
               </div>
-              <div class="kpi-val" id="admobRevVal">$0.00</div>
+              <div class="kpi-value" id="admobRevVal">$0.00</div>
               <div class="kpi-sub" id="admobImpVal">0 impressions</div>
             </div>
-
-            <div class="kpi-card" style="--accent: #3b82f6;">
-              <div class="kpi-top">
-                <span class="kpi-label">Monetag Earnings</span>
+            <div class="kpi-card">
+              <div class="kpi-label-row">
+                <span class="kpi-label" style="flex:1;">Monetag Earnings</span>
                 <span class="tag" id="monetagLiveBadge">OFF</span>
               </div>
-              <div class="kpi-val" id="monetagRevVal">$0.00</div>
+              <div class="kpi-value" id="monetagRevVal">$0.00</div>
               <div class="kpi-sub" id="monetagImpVal">0 impressions</div>
             </div>
-
-            <div class="kpi-card" style="--accent: #f59e0b;">
-              <div class="kpi-top">
-                <span class="kpi-label">Adsterra Earnings</span>
+            <div class="kpi-card">
+              <div class="kpi-label-row">
+                <span class="kpi-label" style="flex:1;">Adsterra Earnings</span>
                 <span class="tag" id="adsterraLiveBadge">OFF</span>
               </div>
-              <div class="kpi-val" id="adsterraRevVal">$0.00</div>
+              <div class="kpi-value" id="adsterraRevVal">$0.00</div>
               <div class="kpi-sub" id="adsterraImpVal">0 impressions</div>
             </div>
           </div>
@@ -1053,57 +1181,39 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h3>Update Verified Ad Network Totals</h3>
-                <small>Record real AdMob, Monetag, and Adsterra revenue/impression figures in Firebase</small>
+                <h3>Update Ad Network Totals</h3>
+                <small>Record verified real earnings from AdMob, Monetag, and Adsterra</small>
               </div>
               <button class="btn btn-ghost btn-sm" id="jumpToAdsControlsBtn" type="button">Configure Ad Switches</button>
             </div>
             <form id="adEarningsForm">
               <div class="grid-3" style="margin-bottom: 12px;">
                 <div>
-                  <div class="field">
-                    <label for="inAdmobRev">AdMob Revenue (USD)</label>
-                    <input id="inAdmobRev" class="input" type="number" step="0.01" min="0" value="0" />
-                  </div>
-                  <div class="field">
-                    <label for="inAdmobImp">AdMob Impressions</label>
-                    <input id="inAdmobImp" class="input" type="number" min="0" value="0" />
-                  </div>
+                  <div class="field"><label for="inAdmobRev">AdMob Revenue (USD)</label><input id="inAdmobRev" class="input" type="number" step="0.01" min="0" value="0" /></div>
+                  <div class="field"><label for="inAdmobImp">AdMob Impressions</label><input id="inAdmobImp" class="input" type="number" min="0" value="0" /></div>
                 </div>
                 <div>
-                  <div class="field">
-                    <label for="inMonetagRev">Monetag Revenue (USD)</label>
-                    <input id="inMonetagRev" class="input" type="number" step="0.01" min="0" value="0" />
-                  </div>
-                  <div class="field">
-                    <label for="inMonetagImp">Monetag Impressions</label>
-                    <input id="inMonetagImp" class="input" type="number" min="0" value="0" />
-                  </div>
+                  <div class="field"><label for="inMonetagRev">Monetag Revenue (USD)</label><input id="inMonetagRev" class="input" type="number" step="0.01" min="0" value="0" /></div>
+                  <div class="field"><label for="inMonetagImp">Monetag Impressions</label><input id="inMonetagImp" class="input" type="number" min="0" value="0" /></div>
                 </div>
                 <div>
-                  <div class="field">
-                    <label for="inAdsterraRev">Adsterra Revenue (USD)</label>
-                    <input id="inAdsterraRev" class="input" type="number" step="0.01" min="0" value="0" />
-                  </div>
-                  <div class="field">
-                    <label for="inAdsterraImp">Adsterra Impressions</label>
-                    <input id="inAdsterraImp" class="input" type="number" min="0" value="0" />
-                  </div>
+                  <div class="field"><label for="inAdsterraRev">Adsterra Revenue (USD)</label><input id="inAdsterraRev" class="input" type="number" step="0.01" min="0" value="0" /></div>
+                  <div class="field"><label for="inAdsterraImp">Adsterra Impressions</label><input id="inAdsterraImp" class="input" type="number" min="0" value="0" /></div>
                 </div>
               </div>
-              <button id="saveAdEarningsBtn" class="btn btn-live" type="submit">Save Ad Earnings to Firebase</button>
+              <button id="saveAdEarningsBtn" class="btn btn-live" type="submit">Save Ad Earnings</button>
             </form>
           </div>
         </section>
 
         <!-- TAB 4: PLAYERS -->
         <section id="tab-players" class="tab-section hidden">
-          <div class="page-header">
+          <div class="page-head">
             <div>
-              <h2>Players Directory</h2>
-              <p>Live level, coin balance, city, install source, and account moderation.</p>
+              <h1>Players</h1>
+              <p>Live levels, coins, cities, install sources &amp; moderation</p>
             </div>
-            <input id="playerSearchInput" class="input" style="max-width: 280px;" type="search" placeholder="Search name, city, UID..." />
+            <input id="playerSearchInput" class="input" style="max-width: 260px;" type="search" placeholder="Search name, city, UID..." />
           </div>
           <div class="card">
             <div class="table-wrap">
@@ -1128,75 +1238,49 @@
 
         <!-- TAB 5: COINS -->
         <section id="tab-coins" class="tab-section hidden">
-          <div class="page-header">
+          <div class="page-head">
             <div>
-              <h2>Coin Control System</h2>
-              <p>Adjust global coin rewards, multipliers, and individual player coin balances live.</p>
+              <h1>Coins</h1>
+              <p>Adjust reward amounts, multipliers, and player coin balances live</p>
             </div>
             <button class="btn btn-live" id="coinsPublishBtn" type="button">Publish All Changes Live</button>
           </div>
-
           <div class="grid-2">
             <div class="card">
               <div class="card-head">
                 <div>
-                  <h3>Global Coin &amp; Reward Rules</h3>
-                  <small>Synced to `adminControls/global` — active on next game launch/live sync</small>
+                  <h3>Global Coin Rules</h3>
+                  <small>Saved live to <code>adminControls/global</code></small>
                 </div>
               </div>
               <div class="num-grid">
-                <div class="field">
-                  <label for="level_win_coins">Level Win Coins</label>
-                  <input id="level_win_coins" class="input" type="number" min="1" max="5000" value="25" />
-                </div>
-                <div class="field">
-                  <label for="daily_bonus_coins">Daily Bonus Coins</label>
-                  <input id="daily_bonus_coins" class="input" type="number" min="1" max="5000" value="10" />
-                </div>
-                <div class="field">
-                  <label for="double_coin_multiplier">Double Coin Multiplier (x)</label>
-                  <input id="double_coin_multiplier" class="input" type="number" min="1" max="10" value="2" />
-                </div>
-                <div class="field">
-                  <label for="special_offer_coins">Special Offer Coins</label>
-                  <input id="special_offer_coins" class="input" type="number" min="1" max="5000" value="100" />
-                </div>
-                <div class="field">
-                  <label for="free_coins_bonus">Free Rewarded Ad Bonus</label>
-                  <input id="free_coins_bonus" class="input" type="number" min="1" max="2000" value="25" />
-                </div>
-                <div class="field">
-                  <label for="store_discount_percent">Store Discount (%)</label>
-                  <input id="store_discount_percent" class="input" type="number" min="0" max="90" value="0" />
-                </div>
-                <div class="field">
-                  <label for="tournament_prize_pool">Tournament Prize Pool</label>
-                  <input id="tournament_prize_pool" class="input" type="number" min="100" max="1000000" value="5000" />
-                </div>
+                <div class="field"><label for="level_win_coins">Level Win Coins</label><input id="level_win_coins" class="input" type="number" min="1" max="5000" value="25" /></div>
+                <div class="field"><label for="daily_bonus_coins">Daily Bonus Coins</label><input id="daily_bonus_coins" class="input" type="number" min="1" max="5000" value="10" /></div>
+                <div class="field"><label for="double_coin_multiplier">Double Coin Multiplier (x)</label><input id="double_coin_multiplier" class="input" type="number" min="1" max="10" value="2" /></div>
+                <div class="field"><label for="special_offer_coins">Special Offer Coins</label><input id="special_offer_coins" class="input" type="number" min="1" max="5000" value="100" /></div>
+                <div class="field"><label for="free_coins_bonus">Free Rewarded Ad Bonus</label><input id="free_coins_bonus" class="input" type="number" min="1" max="2000" value="25" /></div>
+                <div class="field"><label for="store_discount_percent">Store Discount (%)</label><input id="store_discount_percent" class="input" type="number" min="0" max="90" value="0" /></div>
+                <div class="field"><label for="tournament_prize_pool">Tournament Prize Pool</label><input id="tournament_prize_pool" class="input" type="number" min="100" max="1000000" value="5000" /></div>
               </div>
             </div>
 
             <div class="card">
               <div class="card-head">
                 <div>
-                  <h3>Player Coin Balance Control</h3>
-                  <small>Total Coins Held right now: <strong id="coinsHeldInline" style="color: #fbbf24;">0</strong></small>
+                  <h3>Player Coin Balance</h3>
+                  <small>Total Coins Held: <strong id="coinsHeldInline" style="color: #d97706;">0</strong></small>
                 </div>
               </div>
               <form id="playerCoinForm">
                 <div class="field">
                   <label for="coinPlayerSelect">Select Player</label>
-                  <select id="coinPlayerSelect" class="select">
-                    <option value="">No players synced yet</option>
-                  </select>
+                  <select id="coinPlayerSelect" class="select"><option value="">0 players synced yet</option></select>
                 </div>
                 <div class="field">
                   <label for="coinBalanceInput">New Coin Balance</label>
                   <input id="coinBalanceInput" class="input" type="number" min="0" max="10000000" value="0" />
                 </div>
-                <button id="applyPlayerCoinsBtn" class="btn btn-gold" style="width: 100%;" type="submit">
-                  Update Player Coin Balance Live
-                </button>
+                <button class="btn btn-gold" style="width: 100%;" type="submit">Update Player Coins Live</button>
               </form>
             </div>
           </div>
@@ -1204,31 +1288,23 @@
 
         <!-- TAB 6: REPORTS & BANS -->
         <section id="tab-reports-bans" class="tab-section hidden">
-          <div class="page-header">
+          <div class="page-head">
             <div>
-              <h2>Reports &amp; Bans</h2>
-              <p>Review open player reports and manage banned accounts in real time.</p>
+              <h1>Reports &amp; Bans</h1>
+              <p>Moderate open player reports and manage banned accounts</p>
             </div>
           </div>
-
           <div class="grid-2">
             <div class="card">
               <div class="card-head">
-                <div>
-                  <h3>Player Reports</h3>
-                  <small>Open reports waiting for admin action</small>
-                </div>
-                <span class="tag red" id="openReportsBadge">0 open</span>
+                <div><h3>Player Reports</h3><small>Pending review</small></div>
+                <span class="tag off" id="openReportsBadge">0 open</span>
               </div>
               <div id="reportsList"></div>
             </div>
-
             <div class="card">
               <div class="card-head">
-                <div>
-                  <h3>Banned Players</h3>
-                  <small>Banned users cannot play until unbanned</small>
-                </div>
+                <div><h3>Banned Players</h3><small>Suspended accounts</small></div>
                 <span class="tag" id="bannedPlayersBadge">0 banned</span>
               </div>
               <div id="bannedList"></div>
@@ -1238,30 +1314,18 @@
 
         <!-- TAB 7: NOTIFICATIONS -->
         <section id="tab-notifications" class="tab-section hidden">
-          <div class="page-header">
+          <div class="page-head">
             <div>
-              <h2>Notifications Center</h2>
-              <p>Create announcements and push live notices directly to the game Home Screen.</p>
+              <h1>Notifications</h1>
+              <p>Send alerts and update the live Home Screen notice banner</p>
             </div>
           </div>
-
           <div class="grid-2">
             <div class="card">
-              <div class="card-head">
-                <div>
-                  <h3>Send New Notification</h3>
-                  <small>Logs to `notifications` and optionally activates Home Notice Banner</small>
-                </div>
-              </div>
+              <div class="card-head"><div><h3>Send Notification</h3><small>Logs to Firebase and optionally updates live banner</small></div></div>
               <form id="notificationForm">
-                <div class="field">
-                  <label for="notifTitle">Title</label>
-                  <input id="notifTitle" class="input" type="text" maxlength="80" placeholder="e.g. Weekend Double Coins!" required />
-                </div>
-                <div class="field">
-                  <label for="notifMessage">Message</label>
-                  <textarea id="notifMessage" class="textarea" maxlength="240" placeholder="Notice displayed to players..." required></textarea>
-                </div>
+                <div class="field"><label for="notifTitle">Title</label><input id="notifTitle" class="input" type="text" maxlength="80" placeholder="e.g. Weekend Double Coins!" required /></div>
+                <div class="field"><label for="notifMessage">Message</label><textarea id="notifMessage" class="textarea" maxlength="240" placeholder="Notice shown to players..." required></textarea></div>
                 <div class="field">
                   <label for="notifTarget">Target Audience</label>
                   <select id="notifTarget" class="select">
@@ -1272,25 +1336,16 @@
                 </div>
                 <div class="toggle-row" style="margin-bottom: 12px;">
                   <div>
-                    <div class="toggle-title">Push to Live Home Notice Banner</div>
-                    <div class="toggle-sub">Also shows immediately on game Home Screen</div>
+                    <div class="toggle-title">Push to Home Notice Banner</div>
+                    <div class="toggle-sub">Shows live on game Home Screen</div>
                   </div>
-                  <label class="switch">
-                    <input id="notifPushHome" type="checkbox" checked />
-                    <span class="slider"></span>
-                  </label>
+                  <label class="switch"><input id="notifPushHome" type="checkbox" checked /><span class="slider"></span></label>
                 </div>
-                <button class="btn btn-live" style="width: 100%;" type="submit">Send Notification Live</button>
+                <button class="btn btn-primary" style="width: 100%;" type="submit">Send Notification</button>
               </form>
             </div>
-
             <div class="card">
-              <div class="card-head">
-                <div>
-                  <h3>Sent Notifications History</h3>
-                  <small>Real-time list from Firebase</small>
-                </div>
-              </div>
+              <div class="card-head"><div><h3>Sent History</h3><small>Real-time log from Firebase</small></div></div>
               <div id="notificationsList"></div>
             </div>
           </div>
@@ -1298,45 +1353,24 @@
 
         <!-- TAB 8: AUTO POSTING -->
         <section id="tab-auto-posting" class="tab-section hidden">
-          <div class="page-header">
+          <div class="page-head">
             <div>
-              <h2>Auto Posting &amp; Scheduled Notices</h2>
-              <p>Prepare reusable event banners and push them live to the game with one click.</p>
+              <h1>Auto Posting</h1>
+              <p>Create reusable banner posts and push them live in one click</p>
             </div>
           </div>
-
           <div class="grid-2">
             <div class="card">
-              <div class="card-head">
-                <div>
-                  <h3>Create Auto Post Template</h3>
-                  <small>Stored in `auto_posts`</small>
-                </div>
-              </div>
+              <div class="card-head"><div><h3>New Auto Post</h3><small>Saved in <code>auto_posts</code></small></div></div>
               <form id="autoPostForm">
-                <div class="field">
-                  <label for="autoPostTitle">Post Title</label>
-                  <input id="autoPostTitle" class="input" type="text" maxlength="80" placeholder="e.g. Daily Tournament Live" required />
-                </div>
-                <div class="field">
-                  <label for="autoPostMessage">Banner Copy</label>
-                  <textarea id="autoPostMessage" class="textarea" maxlength="240" placeholder="Message pushed to game banner..." required></textarea>
-                </div>
-                <div class="field">
-                  <label for="autoPostSchedule">Schedule Label</label>
-                  <input id="autoPostSchedule" class="input" type="text" maxlength="60" value="Daily 6:00 PM IST" required />
-                </div>
-                <button class="btn btn-blue" style="width: 100%;" type="submit">Save Auto Post</button>
+                <div class="field"><label for="autoPostTitle">Title</label><input id="autoPostTitle" class="input" type="text" maxlength="80" placeholder="e.g. Daily Tournament Live" required /></div>
+                <div class="field"><label for="autoPostMessage">Banner Message</label><textarea id="autoPostMessage" class="textarea" maxlength="240" placeholder="Text shown on banner..." required></textarea></div>
+                <div class="field"><label for="autoPostSchedule">Schedule Label</label><input id="autoPostSchedule" class="input" type="text" maxlength="60" value="Daily 6:00 PM IST" required /></div>
+                <button class="btn btn-primary" style="width: 100%;" type="submit">Save Auto Post</button>
               </form>
             </div>
-
             <div class="card">
-              <div class="card-head">
-                <div>
-                  <h3>Saved Auto Posts</h3>
-                  <small>Toggle active status or push live to Home Banner</small>
-                </div>
-              </div>
+              <div class="card-head"><div><h3>Saved Templates</h3><small>Enable, pause, or push live</small></div></div>
               <div id="autoPostsList"></div>
             </div>
           </div>
@@ -1344,197 +1378,63 @@
 
         <!-- TAB 9: GAME CONTROLS -->
         <section id="tab-game-controls" class="tab-section hidden">
-          <div class="page-header">
+          <div class="page-head">
             <div>
-              <h2>Live Game &amp; Ads Controls</h2>
-              <p>All changes below sync directly to `adminControls/global` without requiring an app update.</p>
+              <h1>Game Controls</h1>
+              <p>Live switches for ads, maintenance mode, notice banner &amp; gameplay features</p>
             </div>
             <button class="btn btn-live" id="controlsPublishBtn" type="button">Publish All Changes Live</button>
           </div>
-
           <div class="grid-2">
-            <!-- ADS CONTROL -->
             <div class="card">
               <div class="card-head">
-                <div>
-                  <h3>Ads Control (AdMob + Monetag + Adsterra)</h3>
-                  <small>If Ads Master Switch is OFF, zero ads show in game</small>
-                </div>
-                <button id="resetAdIdsBtn" class="btn btn-ghost btn-sm" type="button">Fill Google Test IDs</button>
+                <div><h3>Ads Control (AdMob + Monetag + Adsterra)</h3><small>If Master Ads is OFF, zero ads show in game</small></div>
+                <button id="resetAdIdsBtn" class="btn btn-ghost btn-sm" type="button">Fill Test IDs</button>
               </div>
-
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-title">Master Ads ON / OFF (`ads_on`)</div>
-                  <div class="toggle-sub">Turn off to disable all ads across the entire game</div>
-                </div>
-                <label class="switch"><input id="ads_on" type="checkbox" checked /><span class="slider"></span></label>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-title">Banner Ads ON / OFF</div>
-                  <div class="toggle-sub">Bottom banner ad inside gameplay</div>
-                </div>
-                <label class="switch"><input id="banner_ads_on" type="checkbox" checked /><span class="slider"></span></label>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-title">Interstitial Ads ON / OFF</div>
-                  <div class="toggle-sub">Fullscreen ad between completed levels</div>
-                </div>
-                <label class="switch"><input id="interstitial_ads_on" type="checkbox" checked /><span class="slider"></span></label>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-title">Rewarded Ads ON / OFF</div>
-                  <div class="toggle-sub">2x Coins, Free Coins, Extra Glass &amp; Skip Level</div>
-                </div>
-                <label class="switch"><input id="rewarded_ads_on" type="checkbox" checked /><span class="slider"></span></label>
-              </div>
-
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-title">AdMob Network</div>
-                  <div class="toggle-sub">Enable Google AdMob SDK</div>
-                </div>
-                <label class="switch"><input id="admob_enabled" type="checkbox" checked /><span class="slider"></span></label>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div class="toggle-title">Monetag Network</div>
-                  <div class="toggle-sub">Enable Monetag zone tracking</div>
-                </div>
-                <label class="switch"><input id="monetag_enabled" type="checkbox" /><span class="slider"></span></label>
-              </div>
-              <div class="toggle-row" style="margin-bottom: 12px;">
-                <div>
-                  <div class="toggle-title">Adsterra Network</div>
-                  <div class="toggle-sub">Enable Adsterra placement key</div>
-                </div>
-                <label class="switch"><input id="adsterra_enabled" type="checkbox" /><span class="slider"></span></label>
-              </div>
+              <div class="toggle-row"><div><div class="toggle-title">Master Ads ON / OFF</div><div class="toggle-sub">Controls all ads across LumiSort 3D</div></div><label class="switch"><input id="ads_on" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><div class="toggle-title">Banner Ads</div></div><label class="switch"><input id="banner_ads_on" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><div class="toggle-title">Interstitial Ads</div></div><label class="switch"><input id="interstitial_ads_on" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><div class="toggle-title">Rewarded Ads</div></div><label class="switch"><input id="rewarded_ads_on" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><div class="toggle-title">AdMob Network</div></div><label class="switch"><input id="admob_enabled" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><div class="toggle-title">Monetag Network</div></div><label class="switch"><input id="monetag_enabled" type="checkbox" /><span class="slider"></span></label></div>
+              <div class="toggle-row" style="margin-bottom: 10px;"><div><div class="toggle-title">Adsterra Network</div></div><label class="switch"><input id="adsterra_enabled" type="checkbox" /><span class="slider"></span></label></div>
 
               <div class="num-grid" style="margin-bottom: 10px;">
-                <div class="field">
-                  <label for="interstitial_after_level">Interstitial After N Levels</label>
-                  <input id="interstitial_after_level" class="input" type="number" min="1" max="20" value="3" />
-                </div>
-                <div class="field">
-                  <label for="monetag_zone_id">Monetag Zone ID</label>
-                  <input id="monetag_zone_id" class="input" type="text" maxlength="120" placeholder="Optional Zone ID" />
-                </div>
-                <div class="field">
-                  <label for="adsterra_key">Adsterra Placement Key</label>
-                  <input id="adsterra_key" class="input" type="text" maxlength="120" placeholder="Optional Adsterra Key" />
-                </div>
+                <div class="field"><label for="interstitial_after_level">Interstitial After N Levels</label><input id="interstitial_after_level" class="input" type="number" min="1" max="20" value="3" /></div>
+                <div class="field"><label for="monetag_zone_id">Monetag Zone ID</label><input id="monetag_zone_id" class="input" type="text" maxlength="120" placeholder="Optional" /></div>
+                <div class="field"><label for="adsterra_key">Adsterra Key</label><input id="adsterra_key" class="input" type="text" maxlength="120" placeholder="Optional" /></div>
               </div>
-
-              <div class="field">
-                <label for="banner_ad_unit_id">AdMob Banner Unit ID</label>
-                <input id="banner_ad_unit_id" class="input" type="text" maxlength="120" />
-              </div>
-              <div class="field">
-                <label for="interstitial_ad_unit_id">AdMob Interstitial Unit ID</label>
-                <input id="interstitial_ad_unit_id" class="input" type="text" maxlength="120" />
-              </div>
-              <div class="field">
-                <label for="rewarded_ad_unit_id">AdMob Rewarded Unit ID</label>
-                <input id="rewarded_ad_unit_id" class="input" type="text" maxlength="120" />
-              </div>
+              <div class="field"><label for="banner_ad_unit_id">AdMob Banner Unit ID</label><input id="banner_ad_unit_id" class="input" type="text" maxlength="120" /></div>
+              <div class="field"><label for="interstitial_ad_unit_id">AdMob Interstitial Unit ID</label><input id="interstitial_ad_unit_id" class="input" type="text" maxlength="120" /></div>
+              <div class="field"><label for="rewarded_ad_unit_id">AdMob Rewarded Unit ID</label><input id="rewarded_ad_unit_id" class="input" type="text" maxlength="120" /></div>
             </div>
 
-            <!-- MAINTENANCE, NOTICE & FEATURES -->
             <div style="display: flex; flex-direction: column; gap: 16px;">
               <div class="card">
-                <div class="card-head">
-                  <div>
-                    <h3>Maintenance &amp; Home Notice Banner</h3>
-                    <small>Control live game availability &amp; home banner text</small>
-                  </div>
-                </div>
-
-                <div class="toggle-row">
-                  <div>
-                    <div class="toggle-title">Maintenance Mode ON / OFF</div>
-                    <div class="toggle-sub">Shows maintenance screen across the game</div>
-                  </div>
-                  <label class="switch"><input id="maintenance_mode" type="checkbox" /><span class="slider"></span></label>
-                </div>
-                <div class="field" style="margin-top: 8px;">
-                  <label for="maintenance_message">Maintenance Message</label>
-                  <textarea id="maintenance_message" class="textarea" maxlength="240"></textarea>
-                </div>
-
-                <div class="toggle-row">
-                  <div>
-                    <div class="toggle-title">Home Notice Banner ON / OFF</div>
-                    <div class="toggle-sub">Shows live notice card on game Home Screen</div>
-                  </div>
-                  <label class="switch"><input id="home_notice_enabled" type="checkbox" /><span class="slider"></span></label>
-                </div>
-                <div class="field" style="margin-top: 8px;">
-                  <label for="home_notice_banner">Home Notice Banner Text</label>
-                  <input id="home_notice_banner" class="input" type="text" maxlength="200" placeholder="Enter live home announcement..." />
-                </div>
+                <div class="card-head"><div><h3>Maintenance &amp; Home Notice</h3><small>Live app lock &amp; announcement text</small></div></div>
+                <div class="toggle-row"><div><div class="toggle-title">Maintenance Mode</div></div><label class="switch"><input id="maintenance_mode" type="checkbox" /><span class="slider"></span></label></div>
+                <div class="field" style="margin-top: 8px;"><label for="maintenance_message">Maintenance Message</label><textarea id="maintenance_message" class="textarea" maxlength="240"></textarea></div>
+                <div class="toggle-row"><div><div class="toggle-title">Home Notice Banner</div></div><label class="switch"><input id="home_notice_enabled" type="checkbox" /><span class="slider"></span></label></div>
+                <div class="field" style="margin-top: 8px;"><label for="home_notice_banner">Home Notice Banner Text</label><input id="home_notice_banner" class="input" type="text" maxlength="200" placeholder="Enter live home announcement..." /></div>
               </div>
 
               <div class="card">
-                <div class="card-head">
-                  <div>
-                    <h3>Gameplay Feature Toggles</h3>
-                    <small>Enable or hide game features remotely</small>
-                  </div>
-                </div>
-                <div class="toggle-row">
-                  <div><div class="toggle-title">7-Day Daily Bonus</div></div>
-                  <label class="switch"><input id="daily_bonus_enabled" type="checkbox" checked /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row">
-                  <div><div class="toggle-title">Coin Store</div></div>
-                  <label class="switch"><input id="store_enabled" type="checkbox" checked /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row">
-                  <div><div class="toggle-title">Daily Leaderboard</div></div>
-                  <label class="switch"><input id="leaderboard_enabled" type="checkbox" checked /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row">
-                  <div><div class="toggle-title">Special Offer Card</div></div>
-                  <label class="switch"><input id="special_offer_enabled" type="checkbox" checked /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row">
-                  <div><div class="toggle-title">Free Hint Tool</div></div>
-                  <label class="switch"><input id="hints_enabled" type="checkbox" checked /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row">
-                  <div><div class="toggle-title">+Extra Glass Tool</div></div>
-                  <label class="switch"><input id="extra_glass_enabled" type="checkbox" checked /><span class="slider"></span></label>
-                </div>
-                <div class="toggle-row">
-                  <div><div class="toggle-title">Skip Level Button</div></div>
-                  <label class="switch"><input id="skip_level_enabled" type="checkbox" checked /><span class="slider"></span></label>
-                </div>
+                <div class="card-head"><div><h3>Feature Toggles</h3><small>Turn game features ON or OFF remotely</small></div></div>
+                <div class="toggle-row"><div class="toggle-title">7-Day Daily Bonus</div><label class="switch"><input id="daily_bonus_enabled" type="checkbox" checked /><span class="slider"></span></label></div>
+                <div class="toggle-row"><div class="toggle-title">Coin Store</div><label class="switch"><input id="store_enabled" type="checkbox" checked /><span class="slider"></span></label></div>
+                <div class="toggle-row"><div class="toggle-title">Daily Leaderboard</div><label class="switch"><input id="leaderboard_enabled" type="checkbox" checked /><span class="slider"></span></label></div>
+                <div class="toggle-row"><div class="toggle-title">Special Offer Card</div><label class="switch"><input id="special_offer_enabled" type="checkbox" checked /><span class="slider"></span></label></div>
+                <div class="toggle-row"><div class="toggle-title">Hint Tool</div><label class="switch"><input id="hints_enabled" type="checkbox" checked /><span class="slider"></span></label></div>
+                <div class="toggle-row"><div class="toggle-title">+Extra Glass Tool</div><label class="switch"><input id="extra_glass_enabled" type="checkbox" checked /><span class="slider"></span></label></div>
+                <div class="toggle-row"><div class="toggle-title">Skip Level Button</div><label class="switch"><input id="skip_level_enabled" type="checkbox" checked /><span class="slider"></span></label></div>
               </div>
 
               <div class="card">
-                <div class="card-head">
-                  <div>
-                    <h3>Admin Secret Password</h3>
-                    <small>Update the password protecting this portal</small>
-                  </div>
-                </div>
+                <div class="card-head"><div><h3>Secret Admin Password</h3><small>Change your Console password</small></div></div>
                 <form id="changePwForm">
-                  <div class="field">
-                    <label for="newPwInput">New Secret Password</label>
-                    <input id="newPwInput" class="input" type="password" minlength="4" maxlength="32" required />
-                  </div>
-                  <div class="field">
-                    <label for="newPwConfirmInput">Confirm New Password</label>
-                    <input id="newPwConfirmInput" class="input" type="password" minlength="4" maxlength="32" required />
-                  </div>
-                  <div class="field">
-                    <label for="newPwHintInput">Optional Hint</label>
-                    <input id="newPwHintInput" class="input" type="text" maxlength="60" />
-                  </div>
+                  <div class="field"><label for="newPwInput">New Password</label><input id="newPwInput" class="input" type="password" minlength="4" maxlength="32" required /></div>
+                  <div class="field"><label for="newPwConfirmInput">Confirm New Password</label><input id="newPwConfirmInput" class="input" type="password" minlength="4" maxlength="32" required /></div>
+                  <div class="field"><label for="newPwHintInput">Optional Hint</label><input id="newPwHintInput" class="input" type="text" maxlength="60" /></div>
                   <button class="btn btn-gold" style="width: 100%;" type="submit">Update Admin Password</button>
                 </form>
               </div>
@@ -1544,24 +1444,22 @@
       </main>
     </div>
 
-    <!-- STICKY BOTTOM PUBLISH BAR -->
-    <div id="publishBar" class="publish-bar">
+    <!-- STICKY PUBLISH BAR (Appears when changes are made or on control tabs) -->
+    <div id="publishBar" class="publish-bar hidden">
       <div>
-        <strong id="publishBarTitle" style="font-size: 13.5px;">Live Sync Ready</strong>
-        <div id="publishBarSub" style="font-size: 12px; color: var(--text-muted);">
-          Press "Publish All Changes Live" after changing any coin, ad, notice, or game setting.
+        <strong id="publishBarTitle" style="font-size: 13px; color: var(--text);">Live Sync Ready</strong>
+        <div id="publishBarSub" style="font-size: 11.5px; color: var(--text-muted);">
+          Press "Publish All Changes Live" to update all players without an app update.
         </div>
       </div>
-      <button id="stickyPublishBtn" class="btn btn-live" type="button">
-        Publish All Changes Live
-      </button>
+      <button id="stickyPublishBtn" class="btn btn-live" type="button">Publish All Changes Live</button>
     </div>
   </div>
 
   <!-- MODAL: EDIT PLAYER COINS -->
   <div id="coinModal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <h3 style="font-size: 16px; margin-bottom: 6px;">Adjust Player Coin Balance</h3>
+      <h3 style="font-size: 16px; margin-bottom: 4px;">Adjust Player Coins</h3>
       <p id="coinModalPlayerLabel" style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;"></p>
       <form id="coinModalForm">
         <div class="field">
@@ -1657,7 +1555,6 @@
 
     const $ = (id) => document.getElementById(id);
 
-    // State
     let unsubscribers = [];
     let currentSecurityDoc = null;
     let isPasswordUnlocked = false;
@@ -1665,6 +1562,7 @@
     let appConfigExists = false;
     let adEarningsExists = false;
     let hasUnsavedChanges = false;
+    let activeTab = "dashboard";
     let modalEditUid = null;
 
     const liveState = {
@@ -1684,7 +1582,7 @@
       },
     };
 
-    // Helpers (Strict XSS-safe escaping)
+    // Strict XSS escaping for any user-controlled strings
     function escHtml(raw) {
       return String(raw ?? "")
         .replace(/&/g, "&amp;")
@@ -1699,7 +1597,7 @@
       el.textContent = String(msg);
       el.style.display = "block";
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 3000);
+      window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
     }
 
     function clampInt(val, min, max, fallback) {
@@ -1774,34 +1672,39 @@
       });
     }
 
+    function updatePublishBarVisibility() {
+      const showAlwaysTabs = activeTab === "coins" || activeTab === "game-controls";
+      $("publishBar").classList.toggle("hidden", !(hasUnsavedChanges || showAlwaysTabs));
+    }
+
     function switchTab(tabId) {
+      activeTab = tabId;
       document.querySelectorAll(".tab-section").forEach((sec) => {
         sec.classList.toggle("hidden", sec.id !== `tab-${tabId}`);
       });
-      document.querySelectorAll("#sidebarNav .nav-item").forEach((btn) => {
+      document.querySelectorAll("#sidebarNav .nav-item[data-tab]").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tab === tabId);
       });
       $("sidebar").classList.remove("open");
       $("sidebarBackdrop").classList.remove("open");
+      updatePublishBarVisibility();
     }
 
     function markDirty(dirty) {
       hasUnsavedChanges = dirty;
       const bar = $("publishBar");
-      const title = $("publishBarTitle");
-      const sub = $("publishBarSub");
       bar.classList.toggle("dirty", dirty);
       if (dirty) {
-        title.textContent = "Unsaved Changes Pending";
-        title.style.color = "#fde68a";
-        sub.textContent = "Click 'Publish All Changes Live' to push your updates immediately to players.";
+        $("publishBarTitle").textContent = "Unsaved Changes";
+        $("publishBarTitle").style.color = "#b45309";
+        $("publishBarSub").textContent = "Click 'Publish All Changes Live' to push changes immediately to the game.";
       } else {
-        title.textContent = "Live Sync Ready";
-        title.style.color = "#f8fafc";
+        $("publishBarTitle").textContent = "Live Sync Ready";
+        $("publishBarTitle").style.color = "#0f172a";
       }
+      updatePublishBarVisibility();
     }
 
-    // Map Firestore adminControls or legacy app_config doc into unified controls shape
     function normalizeControls(raw) {
       const r = raw || {};
       return {
@@ -1859,17 +1762,13 @@
       CONTROL_FIELD_IDS.forEach((id) => {
         const el = $(id);
         if (!el) return;
-        if (el.type === "checkbox") {
-          el.checked = Boolean(c[id]);
-        } else {
-          el.value = c[id] ?? "";
-        }
+        if (el.type === "checkbox") el.checked = Boolean(c[id]);
+        else el.value = c[id] ?? "";
       });
       renderAdEarningsView();
     }
 
     function readAdminControlsPayload() {
-      const bannerTxt = ($("home_notice_banner").value || "").trim().slice(0, 200);
       return {
         ads_on: $("ads_on").checked,
         banner_ads_on: $("banner_ads_on").checked,
@@ -1901,7 +1800,7 @@
         maintenance_mode: $("maintenance_mode").checked,
         maintenance_message: ($("maintenance_message").value || "").trim().slice(0, 240) || DEFAULT_CONTROLS.maintenance_message,
         home_notice_enabled: $("home_notice_enabled").checked,
-        home_notice_banner: bannerTxt,
+        home_notice_banner: ($("home_notice_banner").value || "").trim().slice(0, 200),
         updatedAt: serverTimestamp(),
       };
     }
@@ -1938,26 +1837,18 @@
     }
 
     async function publishAllControlsLive() {
-      const buttons = [$("topPublishBtn"), $("stickyPublishBtn"), $("coinsPublishBtn"), $("controlsPublishBtn")];
+      const buttons = [$("stickyPublishBtn"), $("coinsPublishBtn"), $("controlsPublishBtn")];
       buttons.forEach((b) => { if (b) { b.disabled = true; b.textContent = "Publishing..."; } });
       try {
         const acPayload = readAdminControlsPayload();
         const acRef = doc(db, "adminControls", "global");
-        if (adminControlsExists) {
-          await updateDoc(acRef, acPayload);
-        } else {
-          await setDoc(acRef, acPayload);
-          adminControlsExists = true;
-        }
+        if (adminControlsExists) await updateDoc(acRef, acPayload);
+        else { await setDoc(acRef, acPayload); adminControlsExists = true; }
 
         const legacyPayload = toLegacyAppConfigPayload(acPayload);
         const appRef = doc(db, "app_config", "global");
-        if (appConfigExists) {
-          await updateDoc(appRef, legacyPayload);
-        } else {
-          await setDoc(appRef, legacyPayload);
-          appConfigExists = true;
-        }
+        if (appConfigExists) await updateDoc(appRef, legacyPayload);
+        else { await setDoc(appRef, legacyPayload); appConfigExists = true; }
 
         markDirty(false);
         $("publishBarSub").textContent = `Published live at ${new Date().toLocaleTimeString()} — game updates automatically.`;
@@ -1969,7 +1860,6 @@
       }
     }
 
-    // Bind dirty tracking to all control inputs
     CONTROL_FIELD_IDS.forEach((id) => {
       const el = $(id);
       if (!el) return;
@@ -1982,118 +1872,124 @@
       el.addEventListener("change", () => markDirty(true));
     });
 
-    // Charts & Analytics Rendering (100% Real-Time, starts at 0)
-    function renderActivePlayersGraph(players, tKey) {
-      const container = $("activeGraphContainer");
+    // Smooth Blue Bezier Area Chart matching reference screenshot (0 baseline when empty)
+    function renderActiveAreaChart(players) {
+      const container = $("activeAreaChart");
       const days = [];
-      const dayCounts = new Map();
+      const countMap = new Map();
 
-      for (let i = 6; i >= 0; i--) {
+      for (let i = 13; i >= 0; i--) {
         const dt = new Date();
         dt.setDate(dt.getDate() - i);
         const k = dayKeyFromDate(dt);
-        const label = dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        const label = `${dt.getMonth() + 1}/${dt.getDate()}`;
         days.push({ key: k, label });
-        dayCounts.set(k, 0);
+        countMap.set(k, 0);
       }
 
       players.forEach((p) => {
-        const activeK = normalizeDayKey(p.activeDayKey);
-        if (dayCounts.has(activeK)) {
-          dayCounts.set(activeK, dayCounts.get(activeK) + 1);
-        } else if (tsToMillis(p.lastActive) > 0) {
-          const d = new Date(tsToMillis(p.lastActive));
-          const k = dayKeyFromDate(d);
-          if (dayCounts.has(k)) dayCounts.set(k, dayCounts.get(k) + 1);
+        const ak = normalizeDayKey(p.activeDayKey);
+        if (countMap.has(ak)) {
+          countMap.set(ak, countMap.get(ak) + 1);
+        } else {
+          const ms = tsToMillis(p.lastActive) || tsToMillis(p.lastSeenAt);
+          if (ms > 0) {
+            const dk = dayKeyFromDate(new Date(ms));
+            if (countMap.has(dk)) countMap.set(dk, countMap.get(dk) + 1);
+          }
         }
       });
 
-      const counts = days.map((d) => dayCounts.get(d.key) || 0);
-      const maxVal = Math.max(1, ...counts);
-      const totalInChart = counts.reduce((a, b) => a + b, 0);
+      const vals = days.map((d) => countMap.get(d.key) || 0);
+      const total = vals.reduce((a, b) => a + b, 0);
+      const maxVal = Math.max(1, ...vals);
 
-      const width = 560;
-      const height = 190;
-      const padL = 32;
+      const W = 680;
+      const H = 205;
+      const padL = 22;
       const padR = 16;
       const padT = 18;
-      const padB = 34;
-      const plotW = width - padL - padR;
-      const plotH = height - padT - padB;
-      const barW = Math.min(36, Math.floor(plotW / days.length) - 14);
+      const padB = 30;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const baseY = padT + plotH;
 
-      const gridLines = [0, 0.5, 1].map((frac) => {
-        const y = padT + plotH - frac * plotH;
-        const labelVal = totalInChart === 0 ? (frac === 0 ? "0" : "") : Math.round(maxVal * frac);
-        return `
-          <line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#1e2436" stroke-dasharray="3 3" />
-          <text x="${padL - 6}" y="${y + 4}" fill="#64748b" font-size="10" text-anchor="end">${labelVal}</text>
-        `;
+      const pts = vals.map((v, idx) => {
+        const x = padL + (idx / (vals.length - 1)) * plotW;
+        const y = total === 0 ? baseY : baseY - (v / maxVal) * (plotH - 10);
+        return { x, y, v, label: days[idx].label };
+      });
+
+      // Smooth cubic bezier curve
+      let lineD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i];
+        const p1 = pts[i + 1];
+        const cx = ((p0.x + p1.x) / 2).toFixed(1);
+        lineD += ` C ${cx} ${p0.y.toFixed(1)}, ${cx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+      }
+      const areaD = `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${baseY.toFixed(1)} L ${pts[0].x.toFixed(1)} ${baseY.toFixed(1)} Z`;
+
+      const grids = [0, 0.33, 0.66, 1].map((f) => {
+        const y = (padT + f * plotH).toFixed(1);
+        return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#eef2f7" stroke-width="1" />`;
       }).join("");
 
-      const bars = days.map((d, idx) => {
-        const c = counts[idx];
-        const step = plotW / days.length;
-        const cx = padL + step * idx + step / 2;
-        const barH = totalInChart === 0 ? 2 : Math.max(3, (c / maxVal) * plotH);
-        const y = padT + plotH - barH;
-        const isToday = d.key === tKey;
-        const fill = c === 0 ? "#1e2436" : (isToday ? "#10b981" : "#3b82f6");
-        return `
-          <g>
-            <rect x="${cx - barW / 2}" y="${y}" width="${barW}" height="${barH}" rx="6" fill="${fill}" />
-            <text x="${cx}" y="${y - 5}" fill="${c > 0 ? "#f8fafc" : "#64748b"}" font-size="10.5" font-weight="700" text-anchor="middle">${c}</text>
-            <text x="${cx}" y="${height - 10}" fill="${isToday ? "#6ee7b7" : "#94a3b8"}" font-size="10.5" text-anchor="middle">${escHtml(d.label)}</text>
-          </g>
-        `;
-      }).join("");
+      const xLabels = pts
+        .filter((_, idx) => idx % 2 === 0 || idx === pts.length - 1)
+        .map((p) => `<text x="${p.x.toFixed(1)}" y="${H - 8}" fill="#94a3b8" font-size="11" text-anchor="middle">${escHtml(p.label)}</text>`)
+        .join("");
+
+      const dots = pts
+        .filter((p) => p.v > 0)
+        .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#2563eb" stroke="#fff" stroke-width="1.5"><title>${escHtml(p.label)}: ${p.v} players</title></circle>`)
+        .join("");
 
       container.innerHTML = `
-        <svg viewBox="0 0 ${width} ${height}" style="width: 100%; height: auto; display: block;">
-          ${gridLines}
-          ${bars}
+        <svg viewBox="0 0 ${W} ${H}" style="width: 100%; height: auto; display: block;">
+          <defs>
+            <linearGradient id="areaBlueGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          ${grids}
+          <path d="${areaD}" fill="url(#areaBlueGrad)" />
+          <path d="${lineD}" fill="none" stroke="${total === 0 ? "#cbd5e1" : "#2563eb"}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          ${dots}
+          ${xLabels}
         </svg>
-        <div style="text-align: center; font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">
-          ${totalInChart === 0 ? "0 active players recorded yet — updates automatically as players play." : `${totalInChart} player-days tracked in last 7 days`}
-        </div>
+        ${total === 0 ? `<div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:2px;">0 active players recorded yet — chart fills live as players open LumiSort 3D.</div>` : ""}
       `;
     }
 
-    function renderSourceDonutAndCities(players, tKey) {
+    // Thick Colorful Ring Donut matching Screenshot (all 6 source categories!)
+    function renderSourceDonut(players) {
       const SOURCES = [
-        { name: "Google", color: "#3b82f6" },
-        { name: "Play Store", color: "#10b981" },
-        { name: "Invite", color: "#f59e0b" },
-        { name: "Unknown", color: "#64748b" },
+        { name: "Google", color: "#3b82f6", tri: false },
+        { name: "Play Store", color: "#10b981", tri: true },
+        { name: "Direct / Web", color: "#7c3aed", tri: false },
+        { name: "Unknown", color: "#cbd5e1", tri: false },
+        { name: "Invite", color: "#6366f1", tri: false },
+        { name: "Not known yet", color: "#94a3b8", tri: false },
       ];
-      const counts = { Google: 0, "Play Store": 0, Invite: 0, Unknown: 0 };
-      const todayCityCounts = new Map();
-      const allCityCounts = new Map();
+      const counts = {};
+      SOURCES.forEach((s) => { counts[s.name] = 0; });
 
       players.forEach((p) => {
-        const src = SOURCES.some((s) => s.name === p.installSource) ? p.installSource : "Unknown";
-        counts[src]++;
-
-        const city = (p.city || "Unknown").trim() || "Unknown";
-        allCityCounts.set(city, (allCityCounts.get(city) || 0) + 1);
-        const isTodayPlayer = normalizeDayKey(p.firstActiveDayKey) === tKey || normalizeDayKey(p.activeDayKey) === tKey;
-        if (isTodayPlayer) {
-          todayCityCounts.set(city, (todayCityCounts.get(city) || 0) + 1);
-        }
+        const src = (p.installSource || "").trim();
+        if (src in counts) counts[src]++;
+        else counts["Not known yet"]++;
       });
 
       const total = players.length;
-
-      // Top source badge
       if (total === 0) {
-        $("topSourceBadge").textContent = "Top: — (0)";
+        $("topSourceBadge").textContent = "Top: —";
       } else {
         const top = SOURCES.slice().sort((a, b) => counts[b.name] - counts[a.name])[0];
-        const pct = Math.round((counts[top.name] / total) * 100);
-        $("topSourceBadge").textContent = `Most Downloads: ${top.name} (${pct}%)`;
+        $("topSourceBadge").textContent = `Top: ${top.name} (${counts[top.name]})`;
       }
 
-      // SVG Donut
       const size = 148;
       const cx = size / 2;
       const cy = size / 2;
@@ -2102,58 +1998,33 @@
       let offset = 0;
 
       const rings = total === 0
-        ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#1e2436" stroke-width="18" />`
+        ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="18" />`
         : SOURCES.map((s) => {
-            const val = counts[s.name];
-            if (val <= 0) return "";
-            const seg = (val / total) * circ;
-            const dash = `${seg} ${circ - seg}`;
+            const v = counts[s.name];
+            if (v <= 0) return "";
+            const seg = (v / total) * circ;
             const rot = (offset / circ) * 360 - 90;
             offset += seg;
-            return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.color}" stroke-width="18" stroke-dasharray="${dash}" transform="rotate(${rot} ${cx} ${cy})" />`;
+            return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.color}" stroke-width="18" stroke-dasharray="${seg} ${circ - seg}" transform="rotate(${rot} ${cx} ${cy})" />`;
           }).join("");
 
       $("sourceDonutContainer").innerHTML = `
         <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="display:block; margin: 0 auto;">
           ${rings}
-          <text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="800">${total}</text>
-          <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#94a3b8" font-size="10.5">Downloads</text>
+          <text x="${cx}" y="${cy - 1}" text-anchor="middle" fill="#0f172a" font-size="22" font-weight="800">${total.toLocaleString()}</text>
+          <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="600">Players</text>
         </svg>
       `;
 
-      $("sourceLegend").innerHTML = SOURCES.map((s) => {
-        const c = counts[s.name];
-        const pct = total > 0 ? Math.round((c / total) * 100) : 0;
-        return `
-          <div class="legend-row">
-            <span class="legend-left">
-              <span class="legend-swatch" style="background: ${s.color};"></span>
-              ${escHtml(s.name)}
-            </span>
-            <span><strong>${c}</strong> <small style="color:var(--text-muted);">(${pct}%)</small></span>
-          </div>
-        `;
-      }).join("");
-
-      // Today's Downloads / Players by City (fallback to all cities if none today)
-      const targetMap = todayCityCounts.size > 0 ? todayCityCounts : allCityCounts;
-      const sortedCities = Array.from(targetMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8);
-      $("todayCityCountTag").textContent = `${todayCityCounts.size} today`;
-
-      if (sortedCities.length === 0) {
-        $("cityDownloadsList").innerHTML = `
-          <div class="city-row" style="justify-content:center; color: var(--text-muted);">
-            0 city downloads yet (Kolkata, Siliguri, Delhi will appear live as players join).
-          </div>
-        `;
-      } else {
-        $("cityDownloadsList").innerHTML = sortedCities.map(([city, cnt]) => `
-          <div class="city-row">
-            <span>📍 <strong>${escHtml(city)}</strong></span>
-            <span class="tag live">${cnt} ${cnt === 1 ? "player" : "players"}</span>
-          </div>
-        `).join("");
-      }
+      $("sourceLegend").innerHTML = SOURCES.map((s) => `
+        <div class="legend-item">
+          <span class="legend-name">
+            ${s.tri ? `<span class="legend-tri"></span>` : `<span class="legend-dot" style="background:${s.color};"></span>`}
+            ${escHtml(s.name)}
+          </span>
+          <span class="legend-val">${counts[s.name].toLocaleString()}</span>
+        </div>
+      `).join("");
     }
 
     function renderAllDashboardViews() {
@@ -2165,52 +2036,78 @@
 
       let onlineCount = 0;
       let activeTodayCount = 0;
+      let activeWeekCount = 0;
+      let activeMonthCount = 0;
       let cameBackCount = 0;
       let coinsHeld = 0;
+      const now = Date.now();
+      const weekCutoff = now - 7 * 86400 * 1000;
+      const monthCutoff = now - 30 * 86400 * 1000;
 
       players.forEach((p) => {
         if (isPlayerOnline(p)) onlineCount++;
         const aDay = normalizeDayKey(p.activeDayKey);
         const fDay = normalizeDayKey(p.firstActiveDayKey);
+        const lastMs = tsToMillis(p.lastActive) || tsToMillis(p.lastSeenAt);
+
         if (aDay === tKey) activeTodayCount++;
+        if (aDay === tKey || lastMs >= weekCutoff) activeWeekCount++;
+        if (aDay === tKey || lastMs >= monthCutoff) activeMonthCount++;
+
         if (p.cameBack === true || Number(p.sessionsCount || 1) >= 2 || (fDay && aDay && fDay !== aDay)) {
           cameBackCount++;
         }
         coinsHeld += Math.max(0, Number(p.coins || 0));
       });
 
-      const cameBackPct = players.length > 0 ? Math.round((cameBackCount / players.length) * 100) : 0;
-      const chatsTodayCount = chats.filter((c) => {
+      const totalPlayers = players.length;
+      const activeTodayPct = totalPlayers > 0 ? Math.round((activeTodayCount / totalPlayers) * 100) : 0;
+      const activeWeekPct = totalPlayers > 0 ? Math.round((activeWeekCount / totalPlayers) * 100) : 0;
+      const cameBackPct = totalPlayers > 0 ? Math.round((cameBackCount / totalPlayers) * 100) : 0;
+      const avgCoins = totalPlayers > 0 ? Math.round(coinsHeld / totalPlayers) : 0;
+      const chatsToday = chats.filter((c) => {
         if (normalizeDayKey(c.dayKey) === tKey) return true;
         const ms = tsToMillis(c.createdAt);
         return ms > 0 && dayKeyFromDate(new Date(ms)) === tKey;
       }).length;
-      const openReportsCount = reports.filter((r) => (r.status || "open") === "open").length;
+      const openReports = reports.filter((r) => (r.status || "open") === "open").length;
+      const bannedCount = players.filter((p) => p.banned === true).length;
 
-      // Top 8 Cards (0 when empty)
-      $("kpiPlayers").textContent = players.length.toLocaleString();
+      // Header & Online Pill
+      $("dashSubtitle").textContent = `${totalPlayers.toLocaleString()} players • ${activeTodayPct}% active today`;
+      $("topOnlinePillText").textContent = `${onlineCount} online`;
+      $("mobileOnlineCount").textContent = `${onlineCount} online`;
+
+      // Top 8 Cards
+      $("kpiPlayers").textContent = totalPlayers.toLocaleString();
       $("kpiOnlineNow").textContent = onlineCount.toLocaleString();
+      $("kpiOnlineSub").textContent = onlineCount === 0 ? "0 playing right now" : `${onlineCount} active right now`;
       $("kpiActiveToday").textContent = activeTodayCount.toLocaleString();
-      $("kpiTodayLabel").textContent = `Today (${tKey})`;
+      $("kpiActiveSub").textContent = `${activeWeekPct}% this week • ${activeMonthCount.toLocaleString()} this month`;
       $("kpiCameBackPct").textContent = `${cameBackPct}%`;
-      $("kpiCameBackCount").textContent = `${cameBackCount} returning ${cameBackCount === 1 ? "player" : "players"}`;
-      $("kpiChatsToday").textContent = chatsTodayCount.toLocaleString();
+      $("kpiCameBackSub").textContent = `${cameBackCount} played again after day one`;
+      $("kpiChatsToday").textContent = chatsToday.toLocaleString();
+      $("kpiChatsSub").textContent = `${chats.length.toLocaleString()} chat messages`;
       $("kpiCoinsHeld").textContent = coinsHeld.toLocaleString();
+      $("kpiCoinsSub").textContent = `About ${avgCoins.toLocaleString()} each`;
       $("kpiNotifications").textContent = notifications.length.toLocaleString();
-      $("kpiOpenReports").textContent = openReportsCount.toLocaleString();
+      $("kpiOpenReports").textContent = openReports.toLocaleString();
+      $("kpiBannedSub").textContent = `${bannedCount} banned`;
 
-      // Sidebar badges & inline coins total
-      $("navOnlineBadge").textContent = onlineCount;
-      $("navPlayersBadge").textContent = players.length;
-      $("navReportsBadge").textContent = openReportsCount;
+      // Sidebar badges
+      $("navPlayersBadge").textContent = totalPlayers;
+      $("navReportsBadge").textContent = openReports;
       $("coinsHeldInline").textContent = coinsHeld.toLocaleString();
-      $("openReportsBadge").textContent = `${openReportsCount} open`;
+      $("openReportsBadge").textContent = `${openReports} open`;
 
-      // Dashboard bottom 2 charts
-      renderActivePlayersGraph(players, tKey);
-      renderSourceDonutAndCities(players, tKey);
+      // Charts
+      renderActiveAreaChart(players);
+      renderSourceDonut(players);
 
-      // Sub-views
+      // Bottom 2 cards: New Players & Online Today
+      renderNewAndTodayCards(players, tKey);
+
+      // Other Tabs
       renderLiveNowTable(players);
       renderPlayersTable(players);
       populateCoinPlayerSelect(players);
@@ -2220,28 +2117,88 @@
       renderAdEarningsView();
     }
 
+    function renderNewAndTodayCards(players, tKey) {
+      const cities = new Set(players.map((p) => (p.city || "Unknown").trim()).filter(Boolean));
+      $("newPlayersCityBadge").textContent = `${cities.size} ${cities.size === 1 ? "city" : "cities"}`;
+
+      const newest = players
+        .slice()
+        .sort((a, b) => (tsToMillis(b.createdAt) || tsToMillis(b.lastActive)) - (tsToMillis(a.createdAt) || tsToMillis(a.lastActive)))
+        .slice(0, 6);
+
+      const newEl = $("newPlayersList");
+      if (newest.length === 0) {
+        newEl.innerHTML = `<div class="empty-state">No players yet — new installs will appear here live.</div>`;
+      } else {
+        newEl.innerHTML = newest.map((p) => {
+          const name = p.playerName || "Player";
+          const initial = escHtml(name.trim().charAt(0).toUpperCase() || "P");
+          const ms = tsToMillis(p.createdAt) || tsToMillis(p.lastActive);
+          return `
+            <div class="list-row">
+              <div class="list-row-left">
+                <div class="avatar-circle">${initial}</div>
+                <div style="min-width:0;">
+                  <div class="row-title">${escHtml(name)}</div>
+                  <div class="row-sub">📍 ${escHtml(p.city || "Unknown")} • ${escHtml(p.installSource || "Unknown")}</div>
+                </div>
+              </div>
+              <div style="text-align:right; flex-shrink:0;">
+                <div style="font-size:12px;font-weight:700;color:#0f172a;">Lv ${clampInt(p.level ?? p.unlockedLevel, 1, 100, 1)}</div>
+                <div class="row-sub">${escHtml(formatRelativeTime(ms))}</div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const todayPlayers = players
+        .filter((p) => normalizeDayKey(p.activeDayKey) === tKey)
+        .sort((a, b) => (tsToMillis(b.lastActive) || tsToMillis(b.lastSeenAt)) - (tsToMillis(a.lastActive) || tsToMillis(a.lastSeenAt)));
+
+      $("onlineTodayBadge").textContent = `${todayPlayers.length} today`;
+      const todayEl = $("onlineTodayList");
+      if (todayPlayers.length === 0) {
+        todayEl.innerHTML = `<div class="empty-state">0 players active today — live city data updates automatically.</div>`;
+      } else {
+        todayEl.innerHTML = todayPlayers.slice(0, 6).map((p) => {
+          const name = p.playerName || "Player";
+          const online = isPlayerOnline(p);
+          return `
+            <div class="list-row">
+              <div class="list-row-left">
+                <div class="avatar-circle" style="background:${online ? "#dcfce7" : "#f1f5f9"}; color:${online ? "#15803d" : "#64748b"};">${escHtml(name.trim().charAt(0).toUpperCase() || "P")}</div>
+                <div style="min-width:0;">
+                  <div class="row-title">${escHtml(name)}</div>
+                  <div class="row-sub">📍 ${escHtml(p.city || "Unknown")} • ${Number(p.coins || 0).toLocaleString()} coins</div>
+                </div>
+              </div>
+              <span class="tag ${online ? "live" : ""}">${online ? "Online" : "Today"}</span>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
     function renderLiveNowTable(players) {
-      const onlinePlayers = players.filter(isPlayerOnline);
-      $("liveNowCountLabel").textContent = onlinePlayers.length;
+      const online = players.filter(isPlayerOnline);
+      $("liveNowCountLabel").textContent = `${online.length} online`;
       const tbody = $("liveNowTableBody");
-      if (onlinePlayers.length === 0) {
+      if (online.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="empty-state">0 players online right now.</td></tr>`;
         return;
       }
-      tbody.innerHTML = onlinePlayers.map((p) => {
-        const lastMs = tsToMillis(p.lastActive) || tsToMillis(p.lastSeenAt);
-        return `
-          <tr>
-            <td><span class="tag live"><span class="green-dot" style="width:7px;height:7px;"></span> Online</span></td>
-            <td><strong>${escHtml(p.playerName || "Player")}</strong><br><small style="color:var(--text-muted);">${escHtml(p.uid)}</small></td>
-            <td>Lv ${clampInt(p.level ?? p.unlockedLevel, 1, 100, 1)}</td>
-            <td style="color:#fbbf24; font-weight:700;">${Number(p.coins || 0).toLocaleString()}</td>
-            <td>${escHtml(p.city || "Unknown")}</td>
-            <td>${escHtml(p.installSource || "Unknown")}</td>
-            <td>${escHtml(formatRelativeTime(lastMs))}</td>
-          </tr>
-        `;
-      }).join("");
+      tbody.innerHTML = online.map((p) => `
+        <tr>
+          <td><span class="tag live"><span class="green-dot" style="width:6px;height:6px;"></span> Online</span></td>
+          <td><strong>${escHtml(p.playerName || "Player")}</strong><br><small style="color:var(--text-light);">${escHtml(p.uid)}</small></td>
+          <td>Lv ${clampInt(p.level ?? p.unlockedLevel, 1, 100, 1)}</td>
+          <td style="color:#d97706;font-weight:700;">${Number(p.coins || 0).toLocaleString()}</td>
+          <td>${escHtml(p.city || "Unknown")}</td>
+          <td>${escHtml(p.installSource || "Unknown")}</td>
+          <td>${escHtml(formatRelativeTime(tsToMillis(p.lastActive) || tsToMillis(p.lastSeenAt)))}</td>
+        </tr>
+      `).join("");
     }
 
     function renderPlayersTable(players) {
@@ -2257,31 +2214,25 @@
 
       const tbody = $("playersTableBody");
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">${players.length === 0 ? "0 players synced yet." : "No matching players found."}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">${players.length === 0 ? "0 players synced yet." : "No matching players."}</td></tr>`;
         return;
       }
-
       tbody.innerHTML = filtered.map((p) => {
         const online = isPlayerOnline(p);
-        const lastMs = tsToMillis(p.lastActive) || tsToMillis(p.lastSeenAt);
         const banned = p.banned === true;
         return `
           <tr>
-            <td>
-              <strong>${escHtml(p.playerName || "Player")}</strong>
-              ${banned ? `<span class="tag off" style="margin-left:6px;">BANNED</span>` : ""}
-              <br><small style="color:var(--text-muted);">${escHtml(p.uid)}</small>
-            </td>
+            <td><strong>${escHtml(p.playerName || "Player")}</strong> ${banned ? `<span class="tag off">BANNED</span>` : ""}<br><small style="color:var(--text-light);">${escHtml(p.uid)}</small></td>
             <td>Lv ${clampInt(p.level ?? p.unlockedLevel, 1, 100, 1)}</td>
-            <td style="color:#fbbf24; font-weight:700;">${Number(p.coins || 0).toLocaleString()}</td>
+            <td style="color:#d97706;font-weight:700;">${Number(p.coins || 0).toLocaleString()}</td>
             <td>${escHtml(p.city || "Unknown")}</td>
             <td>${escHtml(p.installSource || "Unknown")}</td>
             <td>${online ? `<span class="tag live">Online</span>` : `<span class="tag">Offline</span>`}</td>
-            <td>${escHtml(formatRelativeTime(lastMs))}</td>
+            <td>${escHtml(formatRelativeTime(tsToMillis(p.lastActive) || tsToMillis(p.lastSeenAt)))}</td>
             <td>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 <button class="btn btn-ghost btn-sm" data-action="edit-coins" data-uid="${escHtml(p.uid)}" type="button">Coins</button>
-                <button class="btn ${banned ? "btn-blue" : "btn-danger"} btn-sm" data-action="toggle-ban" data-uid="${escHtml(p.uid)}" type="button">${banned ? "Unban" : "Ban"}</button>
+                <button class="btn ${banned ? "btn-primary" : "btn-danger"} btn-sm" data-action="toggle-ban" data-uid="${escHtml(p.uid)}" type="button">${banned ? "Unban" : "Ban"}</button>
               </div>
             </td>
           </tr>
@@ -2291,20 +2242,14 @@
 
     function populateCoinPlayerSelect(players) {
       const sel = $("coinPlayerSelect");
-      const currentVal = sel.value;
+      const cur = sel.value;
       if (players.length === 0) {
         sel.innerHTML = `<option value="">0 players synced yet</option>`;
         return;
       }
-      sel.innerHTML = players.map((p) => `
-        <option value="${escHtml(p.uid)}">${escHtml(p.playerName || "Player")} (${Number(p.coins || 0).toLocaleString()} coins)</option>
-      `).join("");
-      if (currentVal && players.some((p) => p.uid === currentVal)) {
-        sel.value = currentVal;
-      } else {
-        sel.value = players[0].uid;
-        $("coinBalanceInput").value = Number(players[0].coins || 0);
-      }
+      sel.innerHTML = players.map((p) => `<option value="${escHtml(p.uid)}">${escHtml(p.playerName || "Player")} (${Number(p.coins || 0).toLocaleString()} coins)</option>`).join("");
+      if (cur && players.some((p) => p.uid === cur)) sel.value = cur;
+      else { sel.value = players[0].uid; $("coinBalanceInput").value = Number(players[0].coins || 0); }
     }
 
     function renderReportsAndBans(reports, players) {
@@ -2315,14 +2260,14 @@
         repEl.innerHTML = reports.map((r) => {
           const st = r.status || "open";
           return `
-            <div style="padding:12px; border:1px solid var(--border); border-radius:12px; margin-bottom:10px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <div style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
                 <strong>${escHtml(r.playerName || "Player")}</strong>
                 <span class="tag ${st === "open" ? "off" : "live"}">${escHtml(st.toUpperCase())}</span>
               </div>
-              <div style="font-size:13px; margin-bottom:4px;">Reason: <strong>${escHtml(r.reason || "-")}</strong></div>
-              ${r.details ? `<div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">${escHtml(r.details)}</div>` : ""}
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <div style="font-size:13px;margin-bottom:4px;">Reason: <strong>${escHtml(r.reason || "-")}</strong></div>
+              ${r.details ? `<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${escHtml(r.details)}</div>` : ""}
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 ${st === "open" ? `<button class="btn btn-live btn-sm" data-action="resolve-report" data-id="${escHtml(r.id)}" type="button">Resolve</button>` : ""}
                 ${st === "open" ? `<button class="btn btn-ghost btn-sm" data-action="dismiss-report" data-id="${escHtml(r.id)}" type="button">Dismiss</button>` : ""}
                 <button class="btn btn-danger btn-sm" data-action="ban-uid" data-uid="${escHtml(r.reporterUid)}" type="button">Ban User</button>
@@ -2339,50 +2284,50 @@
         banEl.innerHTML = `<div class="empty-state">0 banned players.</div>`;
       } else {
         banEl.innerHTML = banned.map((p) => `
-          <div style="padding:12px; border:1px solid var(--border); border-radius:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <div class="list-row">
             <div>
-              <strong>${escHtml(p.playerName || "Player")}</strong>
-              <div style="font-size:11.5px; color:var(--text-muted);">${escHtml(p.banReason || "Restricted by Admin")}</div>
+              <div class="row-title">${escHtml(p.playerName || "Player")}</div>
+              <div class="row-sub">${escHtml(p.banReason || "Restricted by Admin")}</div>
             </div>
-            <button class="btn btn-blue btn-sm" data-action="toggle-ban" data-uid="${escHtml(p.uid)}" type="button">Unban</button>
+            <button class="btn btn-primary btn-sm" data-action="toggle-ban" data-uid="${escHtml(p.uid)}" type="button">Unban</button>
           </div>
         `).join("");
       }
     }
 
-    function renderNotificationsList(notifications) {
+    function renderNotificationsList(list) {
       const el = $("notificationsList");
-      if (notifications.length === 0) {
+      if (list.length === 0) {
         el.innerHTML = `<div class="empty-state">0 notifications sent yet.</div>`;
         return;
       }
-      el.innerHTML = notifications.map((n) => `
-        <div style="padding:12px; border:1px solid var(--border); border-radius:12px; margin-bottom:10px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+      el.innerHTML = list.map((n) => `
+        <div style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
             <strong>${escHtml(n.title)}</strong>
             <span class="tag blue">${escHtml(n.target || "all")}</span>
           </div>
-          <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:8px;">${escHtml(n.message)}</div>
+          <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;">${escHtml(n.message)}</div>
           <button class="btn btn-danger btn-sm" data-action="delete-notif" data-id="${escHtml(n.id)}" type="button">Delete</button>
         </div>
       `).join("");
     }
 
-    function renderAutoPostsList(posts) {
+    function renderAutoPostsList(list) {
       const el = $("autoPostsList");
-      if (posts.length === 0) {
-        el.innerHTML = `<div class="empty-state">0 auto posts configured yet.</div>`;
+      if (list.length === 0) {
+        el.innerHTML = `<div class="empty-state">0 auto posts saved yet.</div>`;
         return;
       }
-      el.innerHTML = posts.map((p) => `
-        <div style="padding:12px; border:1px solid var(--border); border-radius:12px; margin-bottom:10px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+      el.innerHTML = list.map((p) => `
+        <div style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
             <strong>${escHtml(p.title)}</strong>
             <span class="tag ${p.enabled ? "live" : "off"}">${p.enabled ? "ENABLED" : "PAUSED"}</span>
           </div>
-          <div style="font-size:12px; color:#a5f3fc; margin-bottom:4px;">Schedule: ${escHtml(p.scheduleLabel || "-")}</div>
-          <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:8px;">${escHtml(p.message)}</div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <div style="font-size:11.5px;color:#2563eb;margin-bottom:4px;">Schedule: ${escHtml(p.scheduleLabel || "-")}</div>
+          <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;">${escHtml(p.message)}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-live btn-sm" data-action="push-autopost" data-id="${escHtml(p.id)}" type="button">Push Live Now</button>
             <button class="btn btn-ghost btn-sm" data-action="toggle-autopost" data-id="${escHtml(p.id)}" type="button">${p.enabled ? "Pause" : "Enable"}</button>
             <button class="btn btn-danger btn-sm" data-action="delete-autopost" data-id="${escHtml(p.id)}" type="button">Delete</button>
@@ -2424,93 +2369,58 @@
       $("inAdsterraImp").value = Number(e.adsterraImpressions || 0);
     }
 
-    // Firestore Real-time Subscriptions
-    function startDashboard(user) {
+    function startDashboard() {
       stopListeners();
       markDirty(false);
-      $("ownerEmailLabel").textContent = user.email || OWNER_EMAIL;
       populateControlsForm(DEFAULT_CONTROLS);
       showGate("adminApp");
       switchTab("dashboard");
       renderAllDashboardViews();
 
-      // 1. adminControls/global
-      unsubscribers.push(
-        onSnapshot(doc(db, "adminControls", "global"), (snap) => {
-          adminControlsExists = snap.exists();
-          if (snap.exists() && !hasUnsavedChanges) {
-            populateControlsForm(snap.data());
-          }
-        }, (err) => showToast(`Controls sync error: ${err.message}`))
-      );
+      unsubscribers.push(onSnapshot(doc(db, "adminControls", "global"), (snap) => {
+        adminControlsExists = snap.exists();
+        if (snap.exists() && !hasUnsavedChanges) populateControlsForm(snap.data());
+      }, (err) => showToast(`Controls sync error: ${err.message}`)));
 
-      // 2. app_config/global (legacy fallback tracking)
-      unsubscribers.push(
-        onSnapshot(doc(db, "app_config", "global"), (snap) => {
-          appConfigExists = snap.exists();
-          if (!adminControlsExists && snap.exists() && !hasUnsavedChanges) {
-            populateControlsForm(snap.data());
-          }
-        }, () => {})
-      );
+      unsubscribers.push(onSnapshot(doc(db, "app_config", "global"), (snap) => {
+        appConfigExists = snap.exists();
+        if (!adminControlsExists && snap.exists() && !hasUnsavedChanges) populateControlsForm(snap.data());
+      }, () => {}));
 
-      // 3. players
-      unsubscribers.push(
-        onSnapshot(collection(db, "players"), (snap) => {
-          liveState.players = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
-          renderAllDashboardViews();
-        }, (err) => showToast(`Players sync error: ${err.message}`))
-      );
+      unsubscribers.push(onSnapshot(collection(db, "players"), (snap) => {
+        liveState.players = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+        renderAllDashboardViews();
+      }, (err) => showToast(`Players sync error: ${err.message}`)));
 
-      // 4. reports
-      unsubscribers.push(
-        onSnapshot(collection(db, "reports"), (snap) => {
-          liveState.reports = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          renderAllDashboardViews();
-        }, () => {})
-      );
+      unsubscribers.push(onSnapshot(collection(db, "reports"), (snap) => {
+        liveState.reports = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderAllDashboardViews();
+      }, () => {}));
 
-      // 5. chats
-      unsubscribers.push(
-        onSnapshot(collection(db, "chats"), (snap) => {
-          liveState.chats = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          renderAllDashboardViews();
-        }, () => {})
-      );
+      unsubscribers.push(onSnapshot(collection(db, "chats"), (snap) => {
+        liveState.chats = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderAllDashboardViews();
+      }, () => {}));
 
-      // 6. notifications
-      unsubscribers.push(
-        onSnapshot(collection(db, "notifications"), (snap) => {
-          liveState.notifications = snap.docs
-            .map((d) => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt));
-          renderAllDashboardViews();
-        }, () => {})
-      );
+      unsubscribers.push(onSnapshot(collection(db, "notifications"), (snap) => {
+        liveState.notifications = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt));
+        renderAllDashboardViews();
+      }, () => {}));
 
-      // 7. auto_posts
-      unsubscribers.push(
-        onSnapshot(collection(db, "auto_posts"), (snap) => {
-          liveState.autoPosts = snap.docs
-            .map((d) => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt));
-          renderAllDashboardViews();
-        }, () => {})
-      );
+      unsubscribers.push(onSnapshot(collection(db, "auto_posts"), (snap) => {
+        liveState.autoPosts = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt));
+        renderAllDashboardViews();
+      }, () => {}));
 
-      // 8. ad_earnings/summary
-      unsubscribers.push(
-        onSnapshot(doc(db, "ad_earnings", "summary"), (snap) => {
-          adEarningsExists = snap.exists();
-          if (snap.exists()) {
-            liveState.adEarnings = snap.data();
-          }
-          renderAdEarningsView();
-        }, () => {})
-      );
+      unsubscribers.push(onSnapshot(doc(db, "ad_earnings", "summary"), (snap) => {
+        adEarningsExists = snap.exists();
+        if (snap.exists()) liveState.adEarnings = snap.data();
+        renderAdEarningsView();
+      }, () => {}));
     }
 
-    // Coin Adjust & Ban Actions
     async function updatePlayerCoins(uid, nextCoins) {
       const player = liveState.players.find((p) => p.uid === uid);
       if (!player) return;
@@ -2526,18 +2436,15 @@
 
     async function setPlayerBan(uid, banState, reason = "") {
       const player = liveState.players.find((p) => p.uid === uid);
-      if (!player) {
-        showToast("Player profile not found in players collection.");
-        return;
-      }
+      if (!player) return showToast("Player profile not found.");
       await updateDoc(doc(db, "players", uid), {
         banned: Boolean(banState),
         banReason: banState ? (reason || "Suspended by Admin").slice(0, 200) : "",
       });
-      showToast(banState ? "Player banned live." : "Player unbanned live.");
+      showToast(banState ? "Player banned." : "Player unbanned.");
     }
 
-    // Event Listeners
+    // UI Events
     $("menuToggleBtn").addEventListener("click", () => {
       $("sidebar").classList.toggle("open");
       $("sidebarBackdrop").classList.toggle("open");
@@ -2550,11 +2457,10 @@
     document.querySelectorAll("#sidebarNav .nav-item[data-tab]").forEach((btn) => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
-
     $("jumpToAdsControlsBtn").addEventListener("click", () => switchTab("game-controls"));
 
-    [$("topPublishBtn"), $("stickyPublishBtn"), $("coinsPublishBtn"), $("controlsPublishBtn")].forEach((btn) => {
-      if (btn) btn.addEventListener("click", publishAllControlsLive);
+    [$("stickyPublishBtn"), $("coinsPublishBtn"), $("controlsPublishBtn")].forEach((b) => {
+      if (b) b.addEventListener("click", publishAllControlsLive);
     });
 
     $("resetAdIdsBtn").addEventListener("click", () => {
@@ -2562,11 +2468,10 @@
       $("interstitial_ad_unit_id").value = TEST_ADS.interstitial;
       $("rewarded_ad_unit_id").value = TEST_ADS.rewarded;
       markDirty(true);
-      showToast("Google Test Ad IDs filled — press Publish All Changes Live.");
+      showToast("Test Ad IDs filled — click Publish.");
     });
 
     $("playerSearchInput").addEventListener("input", () => renderPlayersTable(liveState.players));
-
     $("coinPlayerSelect").addEventListener("change", (e) => {
       const p = liveState.players.find((x) => x.uid === e.target.value);
       $("coinBalanceInput").value = p ? Number(p.coins || 0) : 0;
@@ -2576,21 +2481,16 @@
       e.preventDefault();
       const uid = $("coinPlayerSelect").value;
       if (!uid) return showToast("No player selected.");
-      try {
-        await updatePlayerCoins(uid, $("coinBalanceInput").value);
-      } catch (err) {
-        showToast(`Coin update failed: ${err.message}`);
-      }
+      try { await updatePlayerCoins(uid, $("coinBalanceInput").value); }
+      catch (err) { showToast(`Coin update failed: ${err.message}`); }
     });
 
-    // Event delegation for Players & Reports/Bans & Notifications & AutoPosts
     document.body.addEventListener("click", async (e) => {
       const btn = e.target.closest("button[data-action]");
       if (!btn) return;
       const action = btn.dataset.action;
       const uid = btn.dataset.uid;
       const id = btn.dataset.id;
-
       try {
         if (action === "edit-coins" && uid) {
           const p = liveState.players.find((x) => x.uid === uid);
@@ -2606,10 +2506,7 @@
         } else if (action === "ban-uid" && uid) {
           await setPlayerBan(uid, true, "Banned from report review");
         } else if ((action === "resolve-report" || action === "dismiss-report") && id) {
-          await updateDoc(doc(db, "reports", id), {
-            status: action === "resolve-report" ? "resolved" : "dismissed",
-            updatedAt: serverTimestamp(),
-          });
+          await updateDoc(doc(db, "reports", id), { status: action === "resolve-report" ? "resolved" : "dismissed", updatedAt: serverTimestamp() });
           showToast("Report updated.");
         } else if (action === "delete-notif" && id) {
           await deleteDoc(doc(db, "notifications", id));
@@ -2617,11 +2514,8 @@
         } else if (action === "toggle-autopost" && id) {
           const post = liveState.autoPosts.find((x) => x.id === id);
           if (!post) return;
-          await updateDoc(doc(db, "auto_posts", id), {
-            enabled: !post.enabled,
-            updatedAt: serverTimestamp(),
-          });
-          showToast("Auto post status updated.");
+          await updateDoc(doc(db, "auto_posts", id), { enabled: !post.enabled, updatedAt: serverTimestamp() });
+          showToast("Auto post updated.");
         } else if (action === "delete-autopost" && id) {
           await deleteDoc(doc(db, "auto_posts", id));
           showToast("Auto post deleted.");
@@ -2637,11 +2531,7 @@
       }
     });
 
-    $("coinModalCancel").addEventListener("click", () => {
-      modalEditUid = null;
-      $("coinModal").classList.add("hidden");
-    });
-
+    $("coinModalCancel").addEventListener("click", () => { modalEditUid = null; $("coinModal").classList.add("hidden"); });
     $("coinModalForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!modalEditUid) return;
@@ -2649,12 +2539,9 @@
         await updatePlayerCoins(modalEditUid, $("coinModalInput").value);
         modalEditUid = null;
         $("coinModal").classList.add("hidden");
-      } catch (err) {
-        showToast(`Coin update failed: ${err.message}`);
-      }
+      } catch (err) { showToast(`Coin update failed: ${err.message}`); }
     });
 
-    // Ad Earnings Form
     $("adEarningsForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = $("saveAdEarningsBtn");
@@ -2670,21 +2557,13 @@
           updatedAt: serverTimestamp(),
         };
         const ref = doc(db, "ad_earnings", "summary");
-        if (adEarningsExists) {
-          await updateDoc(ref, payload);
-        } else {
-          await setDoc(ref, payload);
-          adEarningsExists = true;
-        }
-        showToast("Ad earnings saved to Firebase!");
-      } catch (err) {
-        showToast(`Save failed: ${err.message}`);
-      } finally {
-        btn.disabled = false;
-      }
+        if (adEarningsExists) await updateDoc(ref, payload);
+        else { await setDoc(ref, payload); adEarningsExists = true; }
+        showToast("Ad earnings saved!");
+      } catch (err) { showToast(`Save failed: ${err.message}`); }
+      finally { btn.disabled = false; }
     });
 
-    // Notifications Form
     $("notificationForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const title = ($("notifTitle").value || "").trim().slice(0, 80);
@@ -2692,28 +2571,16 @@
       const target = ($("notifTarget").value || "all").slice(0, 40);
       if (!title || !message) return;
       try {
-        await addDoc(collection(db, "notifications"), {
-          title,
-          message,
-          target,
-          active: true,
-          createdAt: serverTimestamp(),
-        });
+        await addDoc(collection(db, "notifications"), { title, message, target, active: true, createdAt: serverTimestamp() });
         if ($("notifPushHome").checked) {
           $("home_notice_enabled").checked = true;
           $("home_notice_banner").value = `${title}: ${message}`.slice(0, 200);
           await publishAllControlsLive();
-        } else {
-          showToast("Notification saved!");
-        }
-        $("notifTitle").value = "";
-        $("notifMessage").value = "";
-      } catch (err) {
-        showToast(`Failed to send: ${err.message}`);
-      }
+        } else showToast("Notification saved!");
+        $("notifTitle").value = ""; $("notifMessage").value = "";
+      } catch (err) { showToast(`Failed: ${err.message}`); }
     });
 
-    // Auto Posting Form
     $("autoPostForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const title = ($("autoPostTitle").value || "").trim().slice(0, 80);
@@ -2721,39 +2588,23 @@
       const scheduleLabel = ($("autoPostSchedule").value || "Daily").trim().slice(0, 60);
       if (!title || !message) return;
       try {
-        await addDoc(collection(db, "auto_posts"), {
-          title,
-          message,
-          scheduleLabel,
-          enabled: true,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        $("autoPostTitle").value = "";
-        $("autoPostMessage").value = "";
-        showToast("Auto post template saved!");
-      } catch (err) {
-        showToast(`Save failed: ${err.message}`);
-      }
+        await addDoc(collection(db, "auto_posts"), { title, message, scheduleLabel, enabled: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        $("autoPostTitle").value = ""; $("autoPostMessage").value = "";
+        showToast("Auto post saved!");
+      } catch (err) { showToast(`Save failed: ${err.message}`); }
     });
 
-    // Auth & Secret Password Gate Logic
     async function checkIsAdmin(user) {
       if (user.email === OWNER_EMAIL && user.emailVerified) return true;
       try {
         const snap = await getDoc(doc(db, "admins", user.uid));
         return snap.exists();
-      } catch {
-        return false;
-      }
+      } catch { return false; }
     }
 
     async function loadPasswordGate(user) {
       $("pwError").classList.add("hidden");
-      $("pwInput").value = "";
-      $("pwConfirmInput").value = "";
-      $("pwHintInput").value = "";
-
+      $("pwInput").value = ""; $("pwConfirmInput").value = ""; $("pwHintInput").value = "";
       try {
         const secSnap = await getDoc(doc(db, "admin_private", "security"));
         currentSecurityDoc = secSnap.exists() ? secSnap.data() : null;
@@ -2762,45 +2613,35 @@
         $("pwError").textContent = `Security check failed: ${err.message}`;
         $("pwError").classList.remove("hidden");
       }
-
-      const configured = Boolean(
-        currentSecurityDoc &&
-        typeof currentSecurityDoc.passwordHash === "string" &&
-        currentSecurityDoc.passwordHash.length === 64
-      );
-
+      const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
       if (!configured) {
         $("pwGateTitle").textContent = "Set Secret Admin Password";
-        $("pwGateSubtitle").textContent = `Owner Verified (${user.email}): Create your private admin password.`;
+        $("pwGateSubtitle").textContent = `Owner Verified (${user.email}): Create your private password.`;
         $("pwConfirmGroup").classList.remove("hidden");
         $("pwHintGroup").classList.remove("hidden");
         $("pwHintDisplay").classList.add("hidden");
-        $("pwSubmitBtn").textContent = "Save Password & Open Admin Panel";
+        $("pwSubmitBtn").textContent = "Save Password & Open Console";
       } else {
-        $("pwGateTitle").textContent = "Unlock LumiSort 3D Admin";
+        $("pwGateTitle").textContent = "Unlock LumiSort 3D Console";
         $("pwGateSubtitle").textContent = `Owner: ${user.email}`;
         $("pwConfirmGroup").classList.add("hidden");
         $("pwHintGroup").classList.add("hidden");
         if (currentSecurityDoc.hint) {
           $("pwHintDisplay").textContent = `Hint: ${currentSecurityDoc.hint}`;
           $("pwHintDisplay").classList.remove("hidden");
-        } else {
-          $("pwHintDisplay").classList.add("hidden");
-        }
-        $("pwSubmitBtn").textContent = "Unlock Admin Panel";
+        } else $("pwHintDisplay").classList.add("hidden");
+        $("pwSubmitBtn").textContent = "Unlock Console";
       }
       showGate("passwordGate");
     }
 
     $("googleSignInBtn").addEventListener("click", async () => {
       $("loginError").classList.add("hidden");
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (err) {
-        const msg = err.code === "auth/unauthorized-domain"
-          ? `Unauthorized Domain (${location.hostname}): Add "${location.hostname}" in Firebase Console → Authentication → Settings → Authorized domains.`
+      try { await signInWithPopup(auth, provider); }
+      catch (err) {
+        $("loginError").textContent = err.code === "auth/unauthorized-domain"
+          ? `Unauthorized Domain (${location.hostname}): Add "${location.hostname}" in Firebase Authentication → Authorized domains.`
           : err.message;
-        $("loginError").textContent = msg;
         $("loginError").classList.remove("hidden");
       }
     });
@@ -2816,7 +2657,6 @@
       await signOut(auth);
       showToast("Signed out.");
     }
-
     $("sidebarSignOutBtn").addEventListener("click", handleSignOut);
     $("deniedSignOutBtn").addEventListener("click", handleSignOut);
     $("pwSignOutBtn").addEventListener("click", handleSignOut);
@@ -2830,16 +2670,9 @@
         $("pwError").classList.remove("hidden");
         return;
       }
-
-      const configured = Boolean(
-        currentSecurityDoc &&
-        typeof currentSecurityDoc.passwordHash === "string" &&
-        currentSecurityDoc.passwordHash.length === 64
-      );
-
+      const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
       if (!configured) {
-        const confirmPw = ($("pwConfirmInput").value || "").trim();
-        if (rawPw !== confirmPw) {
+        if (rawPw !== ($("pwConfirmInput").value || "").trim()) {
           $("pwError").textContent = "Passwords do not match.";
           $("pwError").classList.remove("hidden");
           return;
@@ -2851,12 +2684,12 @@
         await setDoc(doc(db, "admin_private", "security"), payload);
         isPasswordUnlocked = true;
         showToast("Secret password saved!");
-        startDashboard(auth.currentUser);
+        startDashboard();
       } else {
         const enteredHash = await hashAdminPassword(rawPw);
         if (enteredHash === currentSecurityDoc.passwordHash) {
           isPasswordUnlocked = true;
-          startDashboard(auth.currentUser);
+          startDashboard();
         } else {
           $("pwError").textContent = "Incorrect admin password.";
           $("pwError").classList.remove("hidden");
@@ -2876,12 +2709,9 @@
         const payload = { passwordHash: hash, updatedAt: serverTimestamp() };
         if (hint) payload.hint = hint;
         await setDoc(doc(db, "admin_private", "security"), payload);
-        $("newPwInput").value = "";
-        $("newPwConfirmInput").value = "";
-        showToast("Secret password updated!");
-      } catch (err) {
-        showToast(`Update failed: ${err.message}`);
-      }
+        $("newPwInput").value = ""; $("newPwConfirmInput").value = "";
+        showToast("Password updated!");
+      } catch (err) { showToast(`Update failed: ${err.message}`); }
     });
 
     onAuthStateChanged(auth, async (user) => {
@@ -2891,19 +2721,14 @@
         showGate("loginGate");
         return;
       }
-
       const allowed = await checkIsAdmin(user);
       if (!allowed) {
         $("deniedEmail").textContent = user.email || user.uid;
         showGate("deniedGate");
         return;
       }
-
-      if (isPasswordUnlocked) {
-        startDashboard(user);
-      } else {
-        await loadPasswordGate(user);
-      }
+      if (isPasswordUnlocked) startDashboard();
+      else await loadPasswordGate(user);
     });
   </script>
 </body>
