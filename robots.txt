@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/sitemap.xml
