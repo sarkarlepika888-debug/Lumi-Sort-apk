@@ -192,8 +192,8 @@ class MainActivity : ComponentActivity() {
                 }
               }
 
-              override fun onAdFailedToShowFullScreenContent(error: FullScreenContentError) {
-                Log.w(TAG, "Interstitial failed to show: $error")
+              override fun onAdFailedToShowFullScreenContent(fullScreenContentError: FullScreenContentError) {
+                Log.w(TAG, "Interstitial failed to show: $fullScreenContentError")
                 runOnUiThread {
                   interstitialAd = null
                   loadInterstitialAd(currentInterstitialId)
@@ -247,8 +247,8 @@ class MainActivity : ComponentActivity() {
                 }
               }
 
-              override fun onAdFailedToShowFullScreenContent(error: FullScreenContentError) {
-                Log.w(TAG, "Rewarded failed to show: $error")
+              override fun onAdFailedToShowFullScreenContent(fullScreenContentError: FullScreenContentError) {
+                Log.w(TAG, "Rewarded failed to show: $fullScreenContentError")
                 runOnUiThread {
                   if (!rewardedEarnedThisShow) {
                     onRewardedDismissedCallback?.invoke()
