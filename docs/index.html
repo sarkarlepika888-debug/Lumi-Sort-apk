@@ -1554,7 +1554,7 @@
               <span class="showcase-tag">02 Leaderboard</span>
               <span class="showcase-tag">03 Gameplay</span>
               <span class="showcase-tag">04 Level Complete</span>
-              <span class="showcase-tag">05 Store Glasses</span>
+              <span class="showcase-tag">05 Store</span>
             </div>
             <button type="button" class="showcase-zoom-btn" id="zoomShowcaseBtn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path><path d="M11 8v6M8 11h6"></path></svg>
@@ -1563,24 +1563,6 @@
           </div>
         </div>
         <p class="swipe-hint">← Swipe sideways to view all 5 labeled screens →</p>
-
-        <!-- Store Dual Showcase (User's new image: Background Themes + Glasses & Bottles) -->
-        <div class="store-showcase-card" id="storeShowcase">
-          <button type="button" class="store-showcase-btn" id="openStoreShowcaseBtn" aria-label="Zoom LumiSort Store Themes and Glasses preview">
-            <img
-              src="./website-assets/store-showcase.jpg"
-              alt="LumiSort Store showing Background Themes on left and Glasses and Bottles on right"
-              class="store-showcase-img"
-            />
-          </button>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 6px 2px;color:#fff;">
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <span class="showcase-tag" style="background:rgba(255,255,255,0.14);color:#fde68a;border-color:rgba(255,255,255,0.22);">Background Themes</span>
-              <span class="showcase-tag" style="background:rgba(255,255,255,0.14);color:#a7f3d0;border-color:rgba(255,255,255,0.22);">Glasses &amp; Bottles</span>
-            </div>
-            <span style="font-size:12.5px;color:rgba(255,255,255,0.78);font-weight:600;">Tap image to zoom full view</span>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -1873,7 +1855,6 @@
     const lightboxLabel = document.getElementById("lightboxLabel");
     const openBtn = document.getElementById("openShowcaseBtn");
     const zoomBtn = document.getElementById("zoomShowcaseBtn");
-    const openStoreBtn = document.getElementById("openStoreShowcaseBtn");
     const closeBtn = document.getElementById("lightboxClose");
 
     function openLightbox(src, alt, label) {
@@ -1896,13 +1877,6 @@
       "LumiSort 5-screen gameplay showcase: Home Screen, Leaderboard, Gameplay, Level Complete, and Store",
       "LumiSort — 01 Home Screen • 02 Leaderboard • 03 Gameplay • 04 Level Complete • 05 Store"
     ));
-    if (openStoreBtn) {
-      openStoreBtn.addEventListener("click", () => openLightbox(
-        "./website-assets/store-showcase.jpg",
-        "LumiSort Store: Background Themes and Glasses & Bottles",
-        "LumiSort Store — Background Themes & Glasses & Bottles"
-      ));
-    }
     closeBtn.addEventListener("click", closeLightbox);
     lightbox.addEventListener("click", (e) => {
       if (e.target === lightbox) closeLightbox();

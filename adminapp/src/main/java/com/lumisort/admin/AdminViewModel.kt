@@ -167,8 +167,8 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
 
   fun submitUnlockPassword(rawPw: String) {
     val clean = rawPw.trim()
-    if (clean.isEmpty()) {
-      setPasswordError("Wrong Password")
+    if (clean.isEmpty() || auth.currentUser == null || !_ui.value.isAuthorizedOwner) {
+      setPasswordError(ctx.getString(R.string.wrong_password))
       return
     }
     val adminCandidate = AdminFirebase.hashAdminPassword(clean)

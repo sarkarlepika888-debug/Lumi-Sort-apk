@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>LumiSort — Admin Panel</title>
+  <title>Login</title>
   <style>
     :root {
       --bg-page: #f5f7fb;
@@ -791,65 +791,71 @@
 <body>
   <div id="toast" class="toast"></div>
 
-  <!-- GATE 1: GOOGLE SIGN IN -->
-  <section id="loginGate" class="auth-shell">
-    <div class="auth-card">
-      <div class="brand-icon">LS</div>
-      <h1>LumiSort Admin Panel</h1>
-      <p>Private Admin Only. Sign in with your Owner Google Account (<strong>sarkarlepika888@gmail.com</strong>) + Secret Password.</p>
-      <div id="loginError" class="error-box hidden"></div>
-      <button id="googleSignInBtn" class="btn btn-primary" style="width: 100%; min-height: 44px;" type="button">
-        Sign in with Owner Google Account
-      </button>
-      <div class="info-box">
-        Connected live to Firebase Firestore. All dashboard counts start from <strong>0</strong> and update automatically from real players.
-      </div>
-    </div>
-  </section>
-
-  <!-- GATE 2: ACCESS DENIED -->
-  <section id="deniedGate" class="auth-shell hidden">
-    <div class="auth-card">
-      <div class="brand-icon" style="background: #ef4444;">!</div>
-      <h1 style="color: #b91c1c;">Owner Access Only</h1>
-      <p>Signed in as: <strong id="deniedEmail">-</strong><br />Only the authorized owner account can access LumiSort Admin Panel.</p>
-      <button id="switchAccountBtn" class="btn btn-primary" style="width: 100%;" type="button">Switch Google Account</button>
-      <button id="deniedSignOutBtn" class="btn btn-ghost" style="width: 100%; margin-top: 8px;" type="button">Sign Out</button>
-    </div>
-  </section>
-
-  <!-- GATE 3: 1 LOGIN PAGE, 2 PASSWORDS, 2 DOORS -->
-  <section id="passwordGate" class="auth-shell hidden">
-    <div class="auth-card">
-      <div class="brand-icon">LS</div>
-      <h1 id="pwGateTitle">Enter Password</h1>
-      <p id="pwGateSubtitle">Enter Secret Admin Password for Admin Panel, or Game Password for My Mission Game.</p>
-      <div id="pwError" class="error-box hidden"></div>
-      <div id="pwHintDisplay" class="info-box hidden" style="margin-top: 0; margin-bottom: 12px;"></div>
-      <form id="pwForm">
-        <div class="field">
-          <label for="pwInput" id="pwInputLabel">Password (min 4 characters)</label>
-          <input id="pwInput" class="input" type="password" autocomplete="current-password" minlength="4" maxlength="32" required />
+  <!-- STEALTH GATE 1 (Before owner session): Plain white, ONLY Enter Password + Submit + hidden '.' dot -->
+  <section id="loginGate" class="auth-shell" style="background:#ffffff;">
+    <div style="width:100%;max-width:340px;padding:16px;text-align:center;">
+      <form id="stealthPreForm">
+        <div class="field" style="margin-bottom:12px;">
+          <input id="stealthPreInput" class="input" type="password" autocomplete="current-password" placeholder="Enter Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
         </div>
-        <div id="pwConfirmGroup" class="field hidden">
-          <label for="pwConfirmInput">Confirm Admin Password</label>
-          <input id="pwConfirmInput" class="input" type="password" maxlength="32" />
-        </div>
-        <div id="pwGameGroup" class="field hidden">
-          <label for="pwGameInput">Game Password (MUST be different from Admin Password)</label>
-          <input id="pwGameInput" class="input" type="password" maxlength="32" placeholder="Opens My Mission Game directly" />
-        </div>
-        <div id="pwHintGroup" class="field hidden">
-          <label for="pwHintInput">Optional Hint</label>
-          <input id="pwHintInput" class="input" type="text" maxlength="60" placeholder="Private reminder" />
-        </div>
-        <button id="pwSubmitBtn" class="btn btn-primary" style="width: 100%; min-height: 44px;" type="submit">
-          Unlock
-        </button>
+        <button class="btn" style="width:100%;min-height:46px;background:#111827;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
       </form>
-      <button id="pwSignOutBtn" class="btn btn-ghost" style="width: 100%; margin-top: 8px;" type="button">Sign Out</button>
+      <div id="stealthPreError" style="color:#dc2626;font-size:13px;margin-top:12px;" class="hidden">Wrong Password</div>
     </div>
+    <button id="openRecoveryDot1" type="button" aria-label="Recovery" style="position:fixed;right:12px;bottom:10px;width:36px;height:36px;border:0;background:transparent;color:#cbd5e1;font-size:22px;font-weight:700;cursor:pointer;line-height:1;">.</button>
   </section>
+
+  <!-- STEALTH GATE 2 (Denied): Same plain hidden look + '.' recovery dot -->
+  <section id="deniedGate" class="auth-shell hidden" style="background:#ffffff;">
+    <div style="width:100%;max-width:340px;padding:16px;text-align:center;">
+      <div class="field" style="margin-bottom:12px;">
+        <input class="input" type="password" placeholder="Enter Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" disabled />
+      </div>
+      <div style="color:#dc2626;font-size:13px;margin-bottom:12px;">Wrong Password</div>
+      <button id="switchAccountBtn" class="btn" style="width:100%;min-height:44px;background:#111827;color:#ffffff;border-radius:10px;" type="button">Submit</button>
+      <button id="deniedSignOutBtn" class="btn btn-ghost" style="width:100%;margin-top:8px;" type="button">Reset</button>
+    </div>
+    <span id="deniedEmail" class="hidden">-</span>
+  </section>
+
+  <!-- STEALTH GATE 3 (Password Door): Plain white, ONLY Enter Password + Submit + optional user-set hint + hidden '.' dot -->
+  <section id="passwordGate" class="auth-shell hidden" style="background:#ffffff;">
+    <div style="width:100%;max-width:340px;padding:16px;text-align:center;">
+      <form id="pwForm">
+        <div class="field" style="margin-bottom:12px;">
+          <input id="pwInput" class="input" type="password" autocomplete="current-password" minlength="4" maxlength="32" placeholder="Enter Password" required style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
+        </div>
+        <div id="pwConfirmGroup" class="field hidden" style="margin-bottom:10px;">
+          <input id="pwConfirmInput" class="input" type="password" maxlength="32" placeholder="Confirm Password 1" style="background:#ffffff;border-color:#d1d5db;color:#111827;" />
+        </div>
+        <div id="pwGameGroup" class="field hidden" style="margin-bottom:10px;">
+          <input id="pwGameInput" class="input" type="password" maxlength="32" placeholder="Password 2" style="background:#ffffff;border-color:#d1d5db;color:#111827;" />
+        </div>
+        <div id="pwHintGroup" class="field hidden" style="margin-bottom:10px;">
+          <input id="pwHintInput" class="input" type="text" maxlength="60" placeholder="Hint (optional)" style="background:#ffffff;border-color:#d1d5db;color:#111827;" />
+        </div>
+        <button id="pwSubmitBtn" class="btn" style="width:100%;min-height:46px;background:#111827;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
+      </form>
+      <div id="pwError" style="color:#dc2626;font-size:13px;margin-top:12px;" class="hidden"></div>
+      <div id="pwHintDisplay" style="color:#94a3b8;font-size:12px;margin-top:10px;" class="hidden"></div>
+    </div>
+    <button id="openRecoveryDot2" type="button" aria-label="Recovery" style="position:fixed;right:12px;bottom:10px;width:36px;height:36px;border:0;background:transparent;color:#cbd5e1;font-size:22px;font-weight:700;cursor:pointer;line-height:1;">.</button>
+    <span id="pwGateTitle" class="hidden"></span>
+    <span id="pwGateSubtitle" class="hidden"></span>
+    <span id="pwInputLabel" class="hidden"></span>
+  </section>
+
+  <!-- HIDDEN RECOVERY / OWNER VERIFICATION MODAL (Opened ONLY by tiny '.' dot in bottom corner) -->
+  <div id="recoveryModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:360px;text-align:center;">
+      <h3 style="font-size:16px;margin-bottom:8px;">Recovery</h3>
+      <div id="loginError" class="error-box hidden"></div>
+      <p style="font-size:12.5px;color:#64748b;margin-bottom:14px;">Owner recovery email: sarkarlepika888@gmail.com</p>
+      <button id="googleSignInBtn" class="btn btn-primary" style="width:100%;min-height:44px;margin-bottom:8px;" type="button">Verify Owner Account</button>
+      <button id="pwSignOutBtn" class="btn btn-ghost" style="width:100%;margin-bottom:8px;" type="button">Sign Out</button>
+      <button id="closeRecoveryModalBtn" class="btn btn-ghost" style="width:100%;" type="button">Close</button>
+    </div>
+  </div>
 
   <!-- DOOR 2: MY MISSION GAME (Opened by Game Password — Admin Panel stays hidden) -->
   <section id="missionGameGate" class="auth-shell hidden">
@@ -3515,28 +3521,37 @@
       }
       const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
       if (!configured) {
-        $("pwGateTitle").textContent = "Set 2 Different Passwords";
-        $("pwGateSubtitle").textContent = `Owner Verified (${user.email}): Set Secret Admin Password and a DIFFERENT Game Password.`;
-        $("pwInputLabel").textContent = "Password 1 — Secret Admin Password (min 4 chars)";
         $("pwConfirmGroup").classList.remove("hidden");
         if ($("pwGameGroup")) $("pwGameGroup").classList.remove("hidden");
         $("pwHintGroup").classList.remove("hidden");
         $("pwHintDisplay").classList.add("hidden");
-        $("pwSubmitBtn").textContent = "Save Passwords & Unlock";
+        $("pwSubmitBtn").textContent = "Submit";
       } else {
-        $("pwGateTitle").textContent = "Enter Password";
-        $("pwGateSubtitle").textContent = "Admin Password opens Admin Panel • Game Password opens My Mission Game.";
-        $("pwInputLabel").textContent = "Password";
         $("pwConfirmGroup").classList.add("hidden");
         if ($("pwGameGroup")) $("pwGameGroup").classList.add("hidden");
         $("pwHintGroup").classList.add("hidden");
-        if (currentSecurityDoc.hint) {
-          $("pwHintDisplay").textContent = `Hint: ${currentSecurityDoc.hint}`;
+        if (currentSecurityDoc.hint && String(currentSecurityDoc.hint).trim()) {
+          $("pwHintDisplay").textContent = String(currentSecurityDoc.hint).trim();
           $("pwHintDisplay").classList.remove("hidden");
-        } else $("pwHintDisplay").classList.add("hidden");
-        $("pwSubmitBtn").textContent = "Unlock";
+        } else {
+          $("pwHintDisplay").classList.add("hidden");
+        }
+        $("pwSubmitBtn").textContent = "Submit";
       }
       showGate("passwordGate");
+    }
+
+    // Hidden bottom-corner '.' recovery modal handlers
+    const openRecovery = () => { if ($("recoveryModal")) $("recoveryModal").classList.remove("hidden"); };
+    const closeRecovery = () => { if ($("recoveryModal")) $("recoveryModal").classList.add("hidden"); };
+    if ($("openRecoveryDot1")) $("openRecoveryDot1").addEventListener("click", openRecovery);
+    if ($("openRecoveryDot2")) $("openRecoveryDot2").addEventListener("click", openRecovery);
+    if ($("closeRecoveryModalBtn")) $("closeRecoveryModalBtn").addEventListener("click", closeRecovery);
+    if ($("stealthPreForm")) {
+      $("stealthPreForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if ($("stealthPreError")) $("stealthPreError").classList.remove("hidden");
+      });
     }
 
     // Playable Mission Game (Door 2)
@@ -3702,6 +3717,7 @@
 
     onAuthStateChanged(auth, async (user) => {
       stopListeners();
+      closeRecovery();
       if (!user) {
         isPasswordUnlocked = false;
         showGate("loginGate");
