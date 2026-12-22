@@ -185,7 +185,13 @@ fun GameScreen(
           .fillMaxWidth()
           .widthIn(max = 600.dp)
           .padding(horizontal = 10.dp)
-          .onGloballyPositioned { coords -> boardOriginInRoot = coords.positionInRoot() },
+          .onGloballyPositioned { coords ->
+            val nextOrigin = coords.positionInRoot()
+            if (kotlin.math.abs(nextOrigin.x - boardOriginInRoot.x) > 0.5f ||
+                kotlin.math.abs(nextOrigin.y - boardOriginInRoot.y) > 0.5f) {
+              boardOriginInRoot = nextOrigin
+            }
+          },
     ) {
       val maxPerRow = if (tubes.size <= 5) tubes.size else ceil(tubes.size / 2.0).toInt()
       val availablePerTube =
@@ -246,16 +252,24 @@ fun GameScreen(
                       else if (uiState.selectedTubeIdx == globalIdx) 10f else 1f
                     )
                     .onGloballyPositioned { coords ->
-                      // Only capture stationary bounds so pour translation doesn't overwrite anchor
+                      // Only capture stationary bounds when actually changed so pour stays butter-smooth
                       if (!isPourSource) {
                         val rootRect = coords.boundsInRoot()
-                        tubeBoundsInBoard[globalIdx] =
+                        val nextRect =
                           Rect(
                             left = rootRect.left - boardOriginInRoot.x,
                             top = rootRect.top - boardOriginInRoot.y,
                             right = rootRect.right - boardOriginInRoot.x,
                             bottom = rootRect.bottom - boardOriginInRoot.y,
                           )
+                        val prev = tubeBoundsInBoard[globalIdx]
+                        if (prev == null ||
+                            kotlin.math.abs(prev.left - nextRect.left) > 0.5f ||
+                            kotlin.math.abs(prev.top - nextRect.top) > 0.5f ||
+                            kotlin.math.abs(prev.width - nextRect.width) > 0.5f ||
+                            kotlin.math.abs(prev.height - nextRect.height) > 0.5f) {
+                          tubeBoundsInBoard[globalIdx] = nextRect
+                        }
                       }
                     },
               )
@@ -293,13 +307,21 @@ fun GameScreen(
                     .onGloballyPositioned { coords ->
                       if (!isPourSource) {
                         val rootRect = coords.boundsInRoot()
-                        tubeBoundsInBoard[globalIdx] =
+                        val nextRect =
                           Rect(
                             left = rootRect.left - boardOriginInRoot.x,
                             top = rootRect.top - boardOriginInRoot.y,
                             right = rootRect.right - boardOriginInRoot.x,
                             bottom = rootRect.bottom - boardOriginInRoot.y,
                           )
+                        val prev = tubeBoundsInBoard[globalIdx]
+                        if (prev == null ||
+                            kotlin.math.abs(prev.left - nextRect.left) > 0.5f ||
+                            kotlin.math.abs(prev.top - nextRect.top) > 0.5f ||
+                            kotlin.math.abs(prev.width - nextRect.width) > 0.5f ||
+                            kotlin.math.abs(prev.height - nextRect.height) > 0.5f) {
+                          tubeBoundsInBoard[globalIdx] = nextRect
+                        }
                       }
                     },
               )
@@ -333,7 +355,6 @@ fun GameScreen(
                 .offset { IntOffset(streamX, streamY) }
                 .width(streamWidthDp)
                 .height(streamHeightDp)
-                .shadow(6.dp, RoundedCornerShape(999.dp))
                 .clip(RoundedCornerShape(999.dp))
                 .background(
                   Brush.verticalGradient(
@@ -411,7 +432,7 @@ fun GameScreen(
             val handOffsetX = (tapCenterX - with(density) { 10.dp.toPx() }).roundToInt()
             val handOffsetY = (tapCenterY - with(density) { 4.dp.toPx() }).roundToInt()
             val tapScale = 1f - 0.14f * fingerBob
-            val pressDownDp = (fingerBob * 5f).dp
+            val pressDownPx = with(density) { (fingerBob * 5f).dp.toPx() }
 
             Icon(
               imageVector = Icons.Filled.TouchApp,
@@ -419,13 +440,12 @@ fun GameScreen(
               tint = Color(0xFFFFFBEB),
               modifier =
                 Modifier.offset { IntOffset(handOffsetX, handOffsetY) }
-                  .offset(y = pressDownDp)
                   .graphicsLayer {
+                    translationY = pressDownPx
                     scaleX = tapScale
                     scaleY = tapScale
                   }
-                  .size(40.dp)
-                  .shadow(8.dp, RoundedCornerShape(999.dp)),
+                  .size(40.dp),
             )
           }
         }

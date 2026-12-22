@@ -71,6 +71,8 @@ service cloud.firestore {
              data.maintenance_message is string && data.maintenance_message.size() <= 240 &&
              data.home_notice_enabled is bool &&
              data.home_notice_banner is string && data.home_notice_banner.size() <= 200 &&
+             (!('test_ads_enabled' in data) || data.test_ads_enabled is bool) &&
+             (!('test_ads_device_id' in data) || (data.test_ads_device_id is string && data.test_ads_device_id.size() <= 120)) &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
@@ -194,7 +196,61 @@ service cloud.firestore {
              data.monetagImpressions is int && data.monetagImpressions >= 0 && data.monetagImpressions <= 1000000000 &&
              (data.adsterraRevenueUsd is number) && data.adsterraRevenueUsd >= 0 && data.adsterraRevenueUsd <= 10000000 &&
              data.adsterraImpressions is int && data.adsterraImpressions >= 0 && data.adsterraImpressions <= 1000000000 &&
+             (!('bannerRevenueUsd' in data) || ((data.bannerRevenueUsd is number) && data.bannerRevenueUsd >= 0 && data.bannerRevenueUsd <= 10000000)) &&
+             (!('interstitialRevenueUsd' in data) || ((data.interstitialRevenueUsd is number) && data.interstitialRevenueUsd >= 0 && data.interstitialRevenueUsd <= 10000000)) &&
+             (!('rewardedRevenueUsd' in data) || ((data.rewardedRevenueUsd is number) && data.rewardedRevenueUsd >= 0 && data.rewardedRevenueUsd <= 10000000)) &&
+             (!('usdToInrRate' in data) || ((data.usdToInrRate is number) && data.usdToInrRate >= 1 && data.usdToInrRate <= 1000)) &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlayerSave(data, uid) {
+      return data.userId is string && data.userId == uid &&
+             data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 40 &&
+             data.playerAvatar is string && data.playerAvatar in ['panda', 'cat', 'rabbit', 'bear', 'fox'] &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 100 &&
+             data.unlockedLevel is int && data.unlockedLevel >= 1 && data.unlockedLevel <= 100 &&
+             data.completedLevels is list && data.completedLevels.size() <= 100 &&
+             data.skippedLevels is list && data.skippedLevels.size() <= 100 &&
+             data.unlockedShapes is list && data.unlockedShapes.size() <= 20 &&
+             data.activeShape is string && data.activeShape.size() >= 1 && data.activeShape.size() <= 40 &&
+             data.unlockedThemes is list && data.unlockedThemes.size() <= 20 &&
+             data.activeTheme is string && data.activeTheme.size() >= 1 && data.activeTheme.size() <= 40 &&
+             data.undos is int && data.undos >= 0 && data.undos <= 100000 &&
+             data.hints is int && data.hints >= 0 && data.hints <= 100000 &&
+             data.extraGlasses is int && data.extraGlasses >= 0 && data.extraGlasses <= 100000 &&
+             data.soundOn is bool &&
+             data.tutorialDone is bool &&
+             data.bonusDayIndex is int && data.bonusDayIndex >= 0 && data.bonusDayIndex <= 6 &&
+             data.lastBonusClaimDayStr is string && data.lastBonusClaimDayStr.size() <= 20 &&
+             data.lastClaimedDayIndex is int && data.lastClaimedDayIndex >= -1 && data.lastClaimedDayIndex <= 6 &&
+             data.dailyTournamentDayKey is string && data.dailyTournamentDayKey.size() <= 20 &&
+             data.dailyCoinsEarned is int && data.dailyCoinsEarned >= 0 && data.dailyCoinsEarned <= 1000000 &&
+             data.lastClaimedTournamentDayKey is string && data.lastClaimedTournamentDayKey.size() <= 20 &&
+             data.lastWinnerName is string && data.lastWinnerName.size() <= 40 &&
+             data.lastWinnerCoins is int && data.lastWinnerCoins >= 0 && data.lastWinnerCoins <= 1000000 &&
+             data.lastWinnerPrize is int && data.lastWinnerPrize >= 0 && data.lastWinnerPrize <= 1000000 &&
+             data.leaderboardAdCounter is int && data.leaderboardAdCounter >= 0 && data.leaderboardAdCounter <= 10000000 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdEvent(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.adType is string && data.adType in ['banner', 'interstitial', 'rewarded'] &&
+             data.status is string && data.status in ['request', 'loaded', 'failed', 'watched'] &&
+             data.level is int && data.level >= 1 && data.level <= 100 &&
+             data.dayKey is string && data.dayKey.size() >= 8 && data.dayKey.size() <= 20 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidScreenEvent(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.screenName is string && data.screenName in [
+               'home', 'store', 'leaderboard', 'gameplay', 'levels',
+               'daily_bonus', 'special_offer', 'settings'
+             ] &&
+             data.dayKey is string && data.dayKey.size() >= 8 && data.dayKey.size() <= 20 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
     }
 
     // --- COLLECTION RULES ---
@@ -230,7 +286,8 @@ service cloud.firestore {
                          'daily_bonus_enabled', 'store_enabled', 'leaderboard_enabled',
                          'special_offer_enabled', 'hints_enabled', 'extra_glass_enabled',
                          'skip_level_enabled', 'maintenance_mode', 'maintenance_message',
-                         'home_notice_enabled', 'home_notice_banner', 'updatedAt'
+                         'home_notice_enabled', 'home_notice_banner',
+                         'test_ads_enabled', 'test_ads_device_id', 'updatedAt'
                        ]) &&
                        isValidAdminControls(incoming());
 
@@ -248,7 +305,8 @@ service cloud.firestore {
                          'daily_bonus_enabled', 'store_enabled', 'leaderboard_enabled',
                          'special_offer_enabled', 'hints_enabled', 'extra_glass_enabled',
                          'skip_level_enabled', 'maintenance_mode', 'maintenance_message',
-                         'home_notice_enabled', 'home_notice_banner', 'updatedAt'
+                         'home_notice_enabled', 'home_notice_banner',
+                         'test_ads_enabled', 'test_ads_device_id', 'updatedAt'
                        ]);
 
       allow delete: if false;
@@ -525,7 +583,9 @@ service cloud.firestore {
                        incoming().keys().hasOnly([
                          'admobRevenueUsd', 'admobImpressions',
                          'monetagRevenueUsd', 'monetagImpressions',
-                         'adsterraRevenueUsd', 'adsterraImpressions', 'updatedAt'
+                         'adsterraRevenueUsd', 'adsterraImpressions',
+                         'bannerRevenueUsd', 'interstitialRevenueUsd',
+                         'rewardedRevenueUsd', 'usdToInrRate', 'updatedAt'
                        ]) &&
                        isValidAdEarnings(incoming());
 
@@ -535,10 +595,99 @@ service cloud.firestore {
                        incoming().diff(existing()).affectedKeys().hasOnly([
                          'admobRevenueUsd', 'admobImpressions',
                          'monetagRevenueUsd', 'monetagImpressions',
-                         'adsterraRevenueUsd', 'adsterraImpressions', 'updatedAt'
+                         'adsterraRevenueUsd', 'adsterraImpressions',
+                         'bannerRevenueUsd', 'interstitialRevenueUsd',
+                         'rewardedRevenueUsd', 'usdToInrRate', 'updatedAt'
                        ]);
 
       allow delete: if false;
+    }
+
+    // 12. Permanent Full Cloud Save per Player (Owner-Only, Survives Uninstall/Reinstall)
+    match /player_saves/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(uid) &&
+                       request.auth.uid == uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'playerName', 'playerAvatar', 'coins',
+                         'currentLevel', 'unlockedLevel', 'completedLevels', 'skippedLevels',
+                         'unlockedShapes', 'activeShape', 'unlockedThemes', 'activeTheme',
+                         'undos', 'hints', 'extraGlasses', 'soundOn', 'tutorialDone',
+                         'bonusDayIndex', 'lastBonusClaimDayStr', 'lastClaimedDayIndex',
+                         'dailyTournamentDayKey', 'dailyCoinsEarned', 'lastClaimedTournamentDayKey',
+                         'lastWinnerName', 'lastWinnerCoins', 'lastWinnerPrize',
+                         'leaderboardAdCounter', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'playerName', 'playerAvatar', 'coins',
+                         'currentLevel', 'unlockedLevel', 'completedLevels', 'skippedLevels',
+                         'unlockedShapes', 'activeShape', 'unlockedThemes', 'activeTheme',
+                         'undos', 'hints', 'extraGlasses', 'soundOn', 'tutorialDone',
+                         'bonusDayIndex', 'lastBonusClaimDayStr', 'lastClaimedDayIndex',
+                         'dailyTournamentDayKey', 'dailyCoinsEarned', 'lastClaimedTournamentDayKey',
+                         'lastWinnerName', 'lastWinnerCoins', 'lastWinnerPrize',
+                         'leaderboardAdCounter', 'updatedAt'
+                       ]) &&
+                       isValidPlayerSave(incoming(), uid);
+
+      allow update: if isSignedIn() &&
+                       isValidId(uid) &&
+                       request.auth.uid == uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().keys().hasOnly([
+                         'userId', 'playerName', 'playerAvatar', 'coins',
+                         'currentLevel', 'unlockedLevel', 'completedLevels', 'skippedLevels',
+                         'unlockedShapes', 'activeShape', 'unlockedThemes', 'activeTheme',
+                         'undos', 'hints', 'extraGlasses', 'soundOn', 'tutorialDone',
+                         'bonusDayIndex', 'lastBonusClaimDayStr', 'lastClaimedDayIndex',
+                         'dailyTournamentDayKey', 'dailyCoinsEarned', 'lastClaimedTournamentDayKey',
+                         'lastWinnerName', 'lastWinnerCoins', 'lastWinnerPrize',
+                         'leaderboardAdCounter', 'updatedAt'
+                       ]) &&
+                       isValidPlayerSave(incoming(), uid);
+
+      allow delete: if false;
+    }
+
+    // 13. Real-Time Ad Telemetry Events (Rolling 7-Day Ad Report & Live Counters)
+    match /ad_events/{eventId} {
+      allow get: if isAdmin() && isValidId(eventId);
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(eventId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'adType', 'status', 'level', 'dayKey', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'adType', 'status', 'level', 'dayKey', 'createdAt'
+                       ]) &&
+                       isValidAdEvent(incoming());
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
+
+    // 14. Real-Time Screen View Events (Most Viewed Report in Admin Panel)
+    match /screen_events/{eventId} {
+      allow get: if isAdmin() && isValidId(eventId);
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(eventId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'screenName', 'dayKey', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'screenName', 'dayKey', 'createdAt'
+                       ]) &&
+                       isValidScreenEvent(incoming());
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(eventId);
     }
   }
 }

@@ -112,3 +112,44 @@ fun signOutGoogle(
     }
   }
 }
+
+/**
+ * Quietly checks for a previously authorized Google account so returning players automatically
+ * restore their permanent Cloud Save after reinstalling without intrusive popups.
+ */
+fun attemptSilentSignIn(
+  context: Context,
+  credentialManager: CredentialManager,
+  scope: CoroutineScope,
+  onAuthRestored: () -> Unit = {},
+) {
+  if (runCatching { Firebase.auth.currentUser != null }.getOrDefault(true)) return
+  val activity = context.findActivity() ?: return
+  val clientId =
+    runCatching { context.getString(R.string.default_web_client_id) }.getOrNull() ?: return
+  val googleIdOption =
+    com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+      .setServerClientId(clientId)
+      .setFilterByAuthorizedAccounts(true)
+      .setAutoSelectEnabled(true)
+      .build()
+  val request = GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build()
+  scope.launch {
+    try {
+      val cred = credentialManager.getCredential(activity, request).credential
+      if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+        val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
+        Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+        onAuthRestored()
+      }
+    } catch (_: NoCredentialException) {
+      // No previously authorized account — stay silent
+    } catch (_: GetCredentialCancellationException) {
+      // User dismissed — stay silent
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.d(AUTH_TAG, "Silent sign-in skipped: ${e.message}")
+    }
+  }
+}

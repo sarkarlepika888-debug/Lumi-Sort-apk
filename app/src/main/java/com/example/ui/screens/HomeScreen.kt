@@ -166,8 +166,7 @@ fun HomeScreen(
           buildAnnotatedString {
             withStyle(SpanStyle(color = Color.White)) { append("Lumi") }
             withStyle(SpanStyle(color = Color(0xFFFACC15))) { append("S") }
-            withStyle(SpanStyle(color = Color.White)) { append("ort ") }
-            withStyle(SpanStyle(color = SkyAccent)) { append("3D") }
+            withStyle(SpanStyle(color = Color.White)) { append("ort") }
           },
         style = MaterialTheme.typography.displayLarge,
         fontSize = 36.sp,
@@ -196,7 +195,7 @@ fun HomeScreen(
         )
       }
 
-      // Tactile 3D Green Play Button
+      // Tactile Green Play Button
       Box(
         contentAlignment = Alignment.Center,
         modifier =

@@ -855,7 +855,7 @@
       <div class="sidebar-brand">
         <div class="brand-icon">LS</div>
         <div>
-          <h2>LumiSort 3D</h2>
+          <h2>LumiSort</h2>
           <span>Console</span>
         </div>
       </div>
@@ -924,6 +924,27 @@
           </span>
         </button>
 
+        <button class="nav-item" data-tab="download-locations" type="button">
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #8b5cf6;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Download Locations
+          </span>
+        </button>
+
+        <button class="nav-item" data-tab="download-country" type="button">
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #0d9488;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            Download By Country
+          </span>
+        </button>
+
+        <button class="nav-item" data-tab="most-viewed" type="button">
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #ec4899;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            Most Viewed Report
+          </span>
+        </button>
+
         <button class="nav-item" data-tab="game-controls" type="button">
           <span class="nav-left">
             <svg class="nav-svg" style="color: #10b981;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15.5" cy="11" r="1"/><circle cx="17.5" cy="13" r="1"/></svg>
@@ -944,7 +965,7 @@
     <div class="main-area">
       <div class="mobile-bar">
         <button id="menuToggleBtn" class="menu-btn" type="button" aria-label="Menu">☰</button>
-        <strong style="font-size: 15px;">LumiSort 3D</strong>
+        <strong style="font-size: 15px;">LumiSort</strong>
         <span class="online-status-pill" style="padding: 4px 10px; font-size: 11.5px;">
           <span class="green-dot"></span>
           <span id="mobileOnlineCount">0 online</span>
@@ -1117,7 +1138,7 @@
           <div class="page-head">
             <div>
               <h1>Live Now</h1>
-              <p>Players currently playing LumiSort 3D in real time</p>
+              <p>Players currently playing LumiSort in real time</p>
             </div>
             <span class="online-status-pill"><span class="green-dot"></span> <span id="liveNowCountLabel">0 online</span></span>
           </div>
@@ -1145,13 +1166,110 @@
         <section id="tab-ad-earnings" class="tab-section hidden">
           <div class="page-head">
             <div>
-              <h1>Ad Earnings</h1>
-              <p>Separate revenue &amp; impressions for AdMob, Monetag &amp; Adsterra</p>
+              <h1>Ad Earnings &amp; Report</h1>
+              <p>Live ad status, request/load/fail counts, rolling 7-day report, USD earnings &amp; INR conversion</p>
             </div>
-            <span class="tag" id="adMasterStatusTag">Master Ads: ON</span>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="tag live" id="adLiveStatusBadge">RUN ADS</span>
+              <span class="tag" id="adMasterStatusTag">Master Ads: ON</span>
+            </div>
           </div>
 
-          <div class="grid-3">
+          <!-- LIVE AD COUNTS BY FORMAT -->
+          <div class="grid-3" style="margin-bottom: 16px;">
+            <div class="kpi-card">
+              <div class="kpi-label-row">
+                <span class="kpi-label" style="flex:1;">Banner Ad (Live)</span>
+                <span class="tag" id="bannerFmtBadge">ON</span>
+              </div>
+              <div class="kpi-value" id="bannerLoadedCount">0</div>
+              <div class="kpi-sub" id="bannerStatsLine">Req: 0 • Loaded: 0 • Failed: 0 • Watched: 0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label-row">
+                <span class="kpi-label" style="flex:1;">Interstitial Ad (Live)</span>
+                <span class="tag" id="interstitialFmtBadge">ON</span>
+              </div>
+              <div class="kpi-value" id="interstitialLoadedCount">0</div>
+              <div class="kpi-sub" id="interstitialStatsLine">Req: 0 • Loaded: 0 • Failed: 0 • Watched: 0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label-row">
+                <span class="kpi-label" style="flex:1;">Rewarded Ad (Live)</span>
+                <span class="tag" id="rewardedFmtBadge">ON</span>
+              </div>
+              <div class="kpi-value" id="rewardedLoadedCount">0</div>
+              <div class="kpi-sub" id="rewardedStatsLine">Req: 0 • Loaded: 0 • Failed: 0 • Watched: 0</div>
+            </div>
+          </div>
+
+          <!-- LAST 7 DAYS AD REPORT (ROLLING 7 DAYS) -->
+          <div class="card" style="margin-bottom: 16px;">
+            <div class="card-head">
+              <div>
+                <h3>Last 7 Days Ad Report</h3>
+                <small>Rolling 7-day window — Day 1 drops automatically when Day 8 arrives</small>
+              </div>
+              <span class="tag blue" id="weeklyReportTotalBadge">0 watched</span>
+            </div>
+
+            <div class="kpi-card" style="margin-bottom: 14px; background: #f8fafc;">
+              <div class="kpi-label-row">
+                <span class="kpi-label" style="flex:1;">Today's Top Performing Ad</span>
+                <span class="tag live" id="todayUniqueUsersBadge">0 users</span>
+              </div>
+              <div style="font-size: 20px; font-weight: 800; color: var(--text);" id="todayTopAdTitle">No ads watched today yet</div>
+              <div class="kpi-sub" id="todayTopAdSub">Rewarded Ad - 0 watched • Interstitial Ad - 0 watched • Banner Ad - 0 watched</div>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <h4 style="font-size: 13px; margin-bottom: 8px; color: var(--text);">Daily History (Last 7 Days)</h4>
+                <div id="sevenDayHistoryList"></div>
+              </div>
+              <div>
+                <h4 style="font-size: 13px; margin-bottom: 8px; color: var(--text);">Level / Label Breakdown</h4>
+                <div id="levelAdStackList"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- EARNINGS IN DOLLARS + CONVERT TO RUPEES -->
+          <div class="card" style="margin-bottom: 16px;">
+            <div class="card-head">
+              <div>
+                <h3>Earnings in Dollars</h3>
+                <small>Verified ad-format revenue in USD with live INR conversion</small>
+              </div>
+              <button class="btn btn-gold btn-sm" id="convertInrBtn" type="button">Convert to Rupees</button>
+            </div>
+            <div class="grid-3" style="margin-bottom: 12px;">
+              <div class="kpi-card">
+                <div class="kpi-label">Rewarded</div>
+                <div class="kpi-value" id="rewardedRevUsdVal">$0.00</div>
+                <div class="kpi-sub">Rewarded - USD</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Interstitial</div>
+                <div class="kpi-value" id="interstitialRevUsdVal">$0.00</div>
+                <div class="kpi-sub">Interstitial - USD</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Banner</div>
+                <div class="kpi-value" id="bannerRevUsdVal">$0.00</div>
+                <div class="kpi-sub">Banner - USD</div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid var(--border);">
+              <div>
+                <div style="font-size:15px;font-weight:800;color:var(--text);" id="totalEarningsUsdText">Total Earnings: $0.00</div>
+                <div style="font-size:12px;color:var(--text-muted);" id="convertedInrResult">Click "Convert to Rupees" to calculate live ₹ value</div>
+              </div>
+              <span class="tag blue" id="inrRateBadge">Rate: 1 USD = ₹85.00</span>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-bottom: 16px;">
             <div class="kpi-card">
               <div class="kpi-label-row">
                 <span class="kpi-label" style="flex:1;">AdMob Earnings</span>
@@ -1181,12 +1299,21 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h3>Update Ad Network Totals</h3>
-                <small>Record verified real earnings from AdMob, Monetag, and Adsterra</small>
+                <h3>Update Ad Earnings Totals</h3>
+                <small>Record verified real earnings by format (USD) and by network</small>
               </div>
               <button class="btn btn-ghost btn-sm" id="jumpToAdsControlsBtn" type="button">Configure Ad Switches</button>
             </div>
             <form id="adEarningsForm">
+              <div class="grid-3" style="margin-bottom: 12px;">
+                <div class="field"><label for="inRewardedRev">Rewarded Revenue (USD)</label><input id="inRewardedRev" class="input" type="number" step="0.01" min="0" value="0" /></div>
+                <div class="field"><label for="inInterstitialRev">Interstitial Revenue (USD)</label><input id="inInterstitialRev" class="input" type="number" step="0.01" min="0" value="0" /></div>
+                <div class="field"><label for="inBannerRev">Banner Revenue (USD)</label><input id="inBannerRev" class="input" type="number" step="0.01" min="0" value="0" /></div>
+              </div>
+              <div class="field" style="max-width: 240px; margin-bottom: 14px;">
+                <label for="inUsdInrRate">USD → INR Fallback Rate (₹)</label>
+                <input id="inUsdInrRate" class="input" type="number" step="0.01" min="1" max="1000" value="85" />
+              </div>
               <div class="grid-3" style="margin-bottom: 12px;">
                 <div>
                   <div class="field"><label for="inAdmobRev">AdMob Revenue (USD)</label><input id="inAdmobRev" class="input" type="number" step="0.01" min="0" value="0" /></div>
@@ -1376,6 +1503,83 @@
           </div>
         </section>
 
+        <!-- TAB: DOWNLOAD LOCATIONS -->
+        <section id="tab-download-locations" class="tab-section hidden">
+          <div class="page-head">
+            <div>
+              <h1>Download Locations</h1>
+              <p>Live player cities &amp; places sorted by total downloads (0 fake numbers)</p>
+            </div>
+            <span class="tag blue" id="downloadLocTotalBadge">0 locations</span>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Downloads by Place</h3>
+                <small>Synced automatically from real player records</small>
+              </div>
+              <span class="tag" id="downloadTotalPlayersBadge">0 total downloads</span>
+            </div>
+            <div id="downloadLocationsList"></div>
+          </div>
+        </section>
+
+        <!-- TAB: DOWNLOAD BY COUNTRY -->
+        <section id="tab-download-country" class="tab-section hidden">
+          <div class="page-head">
+            <div>
+              <h1>Download By Country</h1>
+              <p>Live downloads sorted by country with state &amp; city breakdown (highest on top)</p>
+            </div>
+            <span class="tag blue" id="countryReportTotalBadge">0 countries</span>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Country &amp; City Breakdown</h3>
+                <small>Updates live when a new player joins — 0 fake numbers</small>
+              </div>
+              <span class="tag live" id="countryTotalDownloadsBadge">0 total downloads</span>
+            </div>
+            <div id="downloadByCountryList"></div>
+          </div>
+        </section>
+
+        <!-- TAB: MOST VIEWED REPORT -->
+        <section id="tab-most-viewed" class="tab-section hidden">
+          <div class="page-head">
+            <div>
+              <h1>Most Viewed Report</h1>
+              <p>See which ad type players watch most and which app screen they open most</p>
+            </div>
+            <span class="tag live" id="mostViewedSummaryBadge">0 total views</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>A. Most Watched Ads</h3>
+                  <small>Sorted highest to lowest from live ad watches</small>
+                </div>
+                <span class="tag amber" id="mostWatchedAdsTotalBadge">0 watched</span>
+              </div>
+              <div id="mostWatchedAdsList"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>B. Most Viewed Screens</h3>
+                  <small>Sorted highest to lowest from live screen opens</small>
+                </div>
+                <span class="tag blue" id="mostViewedScreensTotalBadge">0 opens</span>
+              </div>
+              <div id="mostViewedScreensList"></div>
+            </div>
+          </div>
+        </section>
+
         <!-- TAB 9: GAME CONTROLS -->
         <section id="tab-game-controls" class="tab-section hidden">
           <div class="page-head">
@@ -1391,7 +1595,12 @@
                 <div><h3>Ads Control (AdMob + Monetag + Adsterra)</h3><small>If Master Ads is OFF, zero ads show in game</small></div>
                 <button id="resetAdIdsBtn" class="btn btn-ghost btn-sm" type="button">Fill Test IDs</button>
               </div>
-              <div class="toggle-row"><div><div class="toggle-title">Master Ads ON / OFF</div><div class="toggle-sub">Controls all ads across LumiSort 3D</div></div><label class="switch"><input id="ads_on" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><div class="toggle-title">Master Ads ON / OFF</div><div class="toggle-sub">Controls all ads across LumiSort</div></div><label class="switch"><input id="ads_on" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><div class="toggle-title">Test Ads ON / OFF (Admin Device Only)</div><div class="toggle-sub">When ON, ONLY Admin device shows Test Ads. Other users keep Real Ads.</div></div><label class="switch"><input id="test_ads_enabled" type="checkbox" /><span class="slider"></span></label></div>
+              <div class="field" style="margin: 8px 0 10px;">
+                <label for="test_ads_device_id">Admin Test Device ID (Android ID)</label>
+                <input id="test_ads_device_id" class="input" type="text" maxlength="120" placeholder="Optional — owner email also gets Test Ads when ON" />
+              </div>
               <div class="toggle-row"><div><div class="toggle-title">Banner Ads</div></div><label class="switch"><input id="banner_ads_on" type="checkbox" checked /><span class="slider"></span></label></div>
               <div class="toggle-row"><div><div class="toggle-title">Interstitial Ads</div></div><label class="switch"><input id="interstitial_ads_on" type="checkbox" checked /><span class="slider"></span></label></div>
               <div class="toggle-row"><div><div class="toggle-title">Rewarded Ads</div></div><label class="switch"><input id="rewarded_ads_on" type="checkbox" checked /><span class="slider"></span></label></div>
@@ -1545,6 +1754,8 @@
       maintenance_message: "LumiSort is updating with exciting new features. Back soon!",
       home_notice_enabled: false,
       home_notice_banner: "",
+      test_ads_enabled: false,
+      test_ads_device_id: "",
     };
 
     const app = initializeApp(firebaseConfig);
@@ -1564,6 +1775,7 @@
     let hasUnsavedChanges = false;
     let activeTab = "dashboard";
     let modalEditUid = null;
+    let hasPrunedExpiredAdEvents = false;
 
     const liveState = {
       controls: { ...DEFAULT_CONTROLS },
@@ -1572,6 +1784,8 @@
       chats: [],
       notifications: [],
       autoPosts: [],
+      adEvents: [],
+      screenEvents: [],
       adEarnings: {
         admobRevenueUsd: 0,
         admobImpressions: 0,
@@ -1579,6 +1793,10 @@
         monetagImpressions: 0,
         adsterraRevenueUsd: 0,
         adsterraImpressions: 0,
+        bannerRevenueUsd: 0,
+        interstitialRevenueUsd: 0,
+        rewardedRevenueUsd: 0,
+        usdToInrRate: 85,
       },
     };
 
@@ -1739,6 +1957,8 @@
         maintenance_message: r.maintenance_message || r.maintenanceMessage || DEFAULT_CONTROLS.maintenance_message,
         home_notice_enabled: r.home_notice_enabled ?? r.announcementEnabled ?? false,
         home_notice_banner: r.home_notice_banner ?? r.announcementText ?? "",
+        test_ads_enabled: r.test_ads_enabled ?? false,
+        test_ads_device_id: r.test_ads_device_id ?? "",
       };
     }
 
@@ -1754,6 +1974,7 @@
       "special_offer_enabled", "hints_enabled", "extra_glass_enabled",
       "skip_level_enabled", "maintenance_mode", "maintenance_message",
       "home_notice_enabled", "home_notice_banner",
+      "test_ads_enabled", "test_ads_device_id",
     ];
 
     function populateControlsForm(ctrl) {
@@ -1801,6 +2022,8 @@
         maintenance_message: ($("maintenance_message").value || "").trim().slice(0, 240) || DEFAULT_CONTROLS.maintenance_message,
         home_notice_enabled: $("home_notice_enabled").checked,
         home_notice_banner: ($("home_notice_banner").value || "").trim().slice(0, 200),
+        test_ads_enabled: $("test_ads_enabled").checked,
+        test_ads_device_id: ($("test_ads_device_id").value || "").trim().slice(0, 120),
         updatedAt: serverTimestamp(),
       };
     }
@@ -1959,7 +2182,7 @@
           ${dots}
           ${xLabels}
         </svg>
-        ${total === 0 ? `<div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:2px;">0 active players recorded yet — chart fills live as players open LumiSort 3D.</div>` : ""}
+        ${total === 0 ? `<div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:2px;">0 active players recorded yet — chart fills live as players open LumiSort.</div>` : ""}
       `;
     }
 
@@ -2114,6 +2337,9 @@
       renderReportsAndBans(reports, players);
       renderNotificationsList(notifications);
       renderAutoPostsList(liveState.autoPosts);
+      renderDownloadLocations(players);
+      renderDownloadByCountry(players);
+      renderMostViewedReport();
       renderAdEarningsView();
     }
 
@@ -2336,6 +2562,399 @@
       `).join("");
     }
 
+    function getLast7DayKeys() {
+      const list = [];
+      for (let i = 0; i < 7; i++) {
+        const dt = new Date();
+        dt.setHours(0, 0, 0, 0);
+        dt.setDate(dt.getDate() - i);
+        list.push({
+          key: dayKeyFromDate(dt),
+          label: i === 0 ? "Today" : i === 1 ? "Yesterday" : dt.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }),
+        });
+      }
+      return list;
+    }
+
+    function renderDownloadLocations(players) {
+      const locMap = new Map();
+      players.forEach((p) => {
+        const place = String(p.city || "Unknown").trim() || "Unknown";
+        locMap.set(place, (locMap.get(place) || 0) + 1);
+      });
+      const rows = Array.from(locMap.entries())
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+      $("downloadLocTotalBadge").textContent = `${rows.length} ${rows.length === 1 ? "location" : "locations"}`;
+      $("downloadTotalPlayersBadge").textContent = `${players.length.toLocaleString()} total downloads`;
+
+      const container = $("downloadLocationsList");
+      if (rows.length === 0) {
+        container.innerHTML = `<div class="empty-state">0 download locations yet — places appear live as players join.</div>`;
+        return;
+      }
+      container.innerHTML = rows.map(([place, count]) => `
+        <div class="list-row">
+          <div class="list-row-left">
+            <div class="avatar-circle" style="background:#f3e8ff;color:#7c3aed;">📍</div>
+            <div class="row-title">${escHtml(place)} - ${count.toLocaleString()} ${count === 1 ? "Download" : "Downloads"}</div>
+          </div>
+          <span class="tag blue">${count.toLocaleString()}</span>
+        </div>
+      `).join("");
+    }
+
+    const CITY_STATE_LOOKUP = {
+      "kolkata": "West Bengal",
+      "calcutta": "West Bengal",
+      "siliguri": "West Bengal",
+      "howrah": "West Bengal",
+      "durgapur": "West Bengal",
+      "asansol": "West Bengal",
+      "kharagpur": "West Bengal",
+      "darjeeling": "West Bengal",
+      "malda": "West Bengal",
+      "delhi": "Delhi",
+      "new delhi": "Delhi",
+      "mumbai": "Maharashtra",
+      "pune": "Maharashtra",
+      "nagpur": "Maharashtra",
+      "bengaluru": "Karnataka",
+      "bangalore": "Karnataka",
+      "hyderabad": "Telangana",
+      "chennai": "Tamil Nadu",
+      "ahmedabad": "Gujarat",
+      "surat": "Gujarat",
+      "jaipur": "Rajasthan",
+      "lucknow": "Uttar Pradesh",
+      "kanpur": "Uttar Pradesh",
+      "noida": "Uttar Pradesh",
+      "patna": "Bihar",
+      "guwahati": "Assam",
+      "bhubaneswar": "Odisha",
+      "ranchi": "Jharkhand",
+      "kochi": "Kerala",
+      "thiruvananthapuram": "Kerala",
+      "dhaka": "Dhaka Division",
+      "chattogram": "Chattogram Division",
+      "chittagong": "Chattogram Division",
+      "sylhet": "Sylhet Division",
+      "rajshahi": "Rajshahi Division",
+      "khulna": "Khulna Division",
+      "new york": "New York",
+      "los angeles": "California",
+      "chicago": "Illinois",
+      "houston": "Texas",
+      "london": "England",
+    };
+
+    function formatLocationPath(country, city) {
+      const c = country || "Unknown";
+      const ct = city || "Unknown";
+      const st = CITY_STATE_LOOKUP[ct.toLowerCase()];
+      if (st && st.toLowerCase() !== ct.toLowerCase()) {
+        return `${c} > ${st} > ${ct}`;
+      }
+      if (ct.toLowerCase() === c.toLowerCase()) return c;
+      return `${c} > ${ct}`;
+    }
+
+    function renderDownloadByCountry(players) {
+      const countryMap = new Map();
+      players.forEach((p) => {
+        const country = String(p.countryName || "Unknown").trim() || "Unknown";
+        const city = String(p.city || "Unknown").trim() || "Unknown";
+        const bucket = countryMap.get(country) || { country, count: 0, paths: new Map() };
+        bucket.count++;
+        const pathLabel = formatLocationPath(country, city);
+        bucket.paths.set(pathLabel, (bucket.paths.get(pathLabel) || 0) + 1);
+        countryMap.set(country, bucket);
+      });
+
+      const countries = Array.from(countryMap.values())
+        .sort((a, b) => b.count - a.count || a.country.localeCompare(b.country));
+
+      $("countryReportTotalBadge").textContent = `${countries.length} ${countries.length === 1 ? "country" : "countries"}`;
+      $("countryTotalDownloadsBadge").textContent = `${players.length.toLocaleString()} total ${players.length === 1 ? "download" : "downloads"}`;
+
+      const container = $("downloadByCountryList");
+      if (countries.length === 0) {
+        container.innerHTML = `<div class="empty-state">0 downloads recorded yet — countries and cities will appear here live.</div>`;
+        return;
+      }
+
+      container.innerHTML = countries.map((entry, idx) => {
+        const subRows = Array.from(entry.paths.entries())
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .map(([pathLabel, c]) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px 6px 26px;font-size:12.5px;color:var(--text-secondary);border-top:1px dashed #e2e8f0;">
+              <span>${escHtml(pathLabel)} - ${c.toLocaleString()} ${c === 1 ? "Download" : "Downloads"}</span>
+              <span class="tag">${c.toLocaleString()}</span>
+            </div>
+          `).join("");
+
+        return `
+          <div style="border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden;background:#fff;">
+            <div class="list-row" style="border-bottom:none;padding:12px 14px;background:${idx === 0 ? "#f0fdfa" : "#f8fafc"};">
+              <div class="list-row-left">
+                <div class="avatar-circle" style="background:#ccfbf1;color:#0f766e;">${idx + 1}</div>
+                <div class="row-title" style="font-size:14.5px;">${escHtml(entry.country)} - ${entry.count.toLocaleString()} ${entry.count === 1 ? "Download" : "Downloads"}</div>
+              </div>
+              <span class="tag ${idx === 0 ? "live" : "blue"}">${idx === 0 ? "TOP • " : ""}${entry.count.toLocaleString()}</span>
+            </div>
+            ${subRows}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderMostViewedReport() {
+      // A. Most Watched Ads (all-time live ad_events with status === 'watched')
+      const adCounts = { rewarded: 0, interstitial: 0, banner: 0 };
+      liveState.adEvents.forEach((ev) => {
+        if (String(ev.status || "").toLowerCase() !== "watched") return;
+        const t = String(ev.adType || "").toLowerCase();
+        if (t in adCounts) adCounts[t]++;
+      });
+
+      const adRows = [
+        { label: "Rewarded Ad", count: adCounts.rewarded },
+        { label: "Interstitial Ad", count: adCounts.interstitial },
+        { label: "Banner Ad", count: adCounts.banner },
+      ].sort((a, b) => b.count - a.count);
+
+      const totalAdsWatched = adRows.reduce((s, r) => s + r.count, 0);
+      $("mostWatchedAdsTotalBadge").textContent = `${totalAdsWatched.toLocaleString()} watched`;
+
+      const adContainer = $("mostWatchedAdsList");
+      adContainer.innerHTML = adRows.map((row, idx) => {
+        const isTop = idx === 0 && row.count > 0;
+        return `
+          <div class="list-row">
+            <div class="list-row-left">
+              <div class="avatar-circle" style="background:${isTop ? "#fef3c7" : "#f1f5f9"};color:${isTop ? "#b45309" : "#64748b"};">${idx + 1}</div>
+              <div>
+                <div class="row-title">${escHtml(row.label)} - ${row.count.toLocaleString()} ${row.count === 1 ? "time" : "times"} watched</div>
+                <div class="row-sub">${totalAdsWatched > 0 ? Math.round((row.count / totalAdsWatched) * 100) : 0}% of total ad watches</div>
+              </div>
+            </div>
+            ${isTop ? `<span class="tag amber">MOST WATCHED</span>` : `<span class="tag">${row.count.toLocaleString()}</span>`}
+          </div>
+        `;
+      }).join("");
+
+      // B. Most Viewed Screens (live screen_events)
+      const screenBuckets = {
+        store: 0,
+        leaderboard: 0,
+        gameplay: 0,
+        levels: 0,
+        home: 0,
+        daily_bonus: 0,
+        special_offer: 0,
+        settings: 0,
+      };
+      liveState.screenEvents.forEach((ev) => {
+        const k = String(ev.screenName || "").toLowerCase();
+        if (k in screenBuckets) screenBuckets[k]++;
+      });
+
+      const screenRows = [
+        { label: "Store", count: screenBuckets.store, sub: "Glasses, bottles & background themes" },
+        { label: "Leaderboard", count: screenBuckets.leaderboard, sub: "Daily tournament rankings" },
+        { label: "Gameplay / Levels", count: screenBuckets.gameplay + screenBuckets.levels, sub: `Gameplay: ${screenBuckets.gameplay} • Levels: ${screenBuckets.levels}` },
+        { label: "Home", count: screenBuckets.home, sub: "Main home screen opens" },
+        { label: "Daily Bonus", count: screenBuckets.daily_bonus, sub: "7-day daily reward popup" },
+        { label: "Special Offer", count: screenBuckets.special_offer, sub: "Special offer popup" },
+        { label: "Settings", count: screenBuckets.settings, sub: "Profile & sound settings" },
+      ].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+
+      const totalScreenOpens = screenRows.reduce((s, r) => s + r.count, 0);
+      $("mostViewedScreensTotalBadge").textContent = `${totalScreenOpens.toLocaleString()} opens`;
+      $("mostViewedSummaryBadge").textContent = `${(totalAdsWatched + totalScreenOpens).toLocaleString()} total views`;
+
+      const screenContainer = $("mostViewedScreensList");
+      screenContainer.innerHTML = screenRows.map((row, idx) => {
+        const isTop = idx === 0 && row.count > 0;
+        return `
+          <div class="list-row">
+            <div class="list-row-left">
+              <div class="avatar-circle" style="background:${isTop ? "#dcfce7" : "#f1f5f9"};color:${isTop ? "#15803d" : "#64748b"};">${idx + 1}</div>
+              <div>
+                <div class="row-title">${escHtml(row.label)} - ${row.count.toLocaleString()} ${row.count === 1 ? "time" : "times"} opened</div>
+                <div class="row-sub">${escHtml(row.sub)}</div>
+              </div>
+            </div>
+            ${isTop ? `<span class="tag live">TOP</span>` : `<span class="tag">${row.count.toLocaleString()}</span>`}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function pruneExpiredAdEvents(events) {
+      if (hasPrunedExpiredAdEvents) return;
+      hasPrunedExpiredAdEvents = true;
+      const allowedKeys = new Set(getLast7DayKeys().map((d) => normalizeDayKey(d.key)));
+      const expired = events.filter((ev) => {
+        const dk = normalizeDayKey(ev.dayKey);
+        return dk && !allowedKeys.has(dk);
+      }).slice(0, 60);
+      for (const ev of expired) {
+        try { await deleteDoc(doc(db, "ad_events", ev.id)); } catch {}
+      }
+    }
+
+    function renderAdTelemetryAndReport() {
+      const c = liveState.controls;
+      const masterOn = Boolean(c.ads_on);
+      const days = getLast7DayKeys();
+      const allowedSet = new Set(days.map((d) => normalizeDayKey(d.key)));
+      const todayKey = normalizeDayKey(days[0].key);
+
+      // Strictly filter to rolling last 7 days (Day 1 drops automatically when Day 8 arrives)
+      const rollingEvents = liveState.adEvents.filter((ev) => {
+        const dk = normalizeDayKey(ev.dayKey);
+        return allowedSet.has(dk);
+      });
+
+      const fmtStats = {
+        banner: { request: 0, loaded: 0, failed: 0, watched: 0 },
+        interstitial: { request: 0, loaded: 0, failed: 0, watched: 0 },
+        rewarded: { request: 0, loaded: 0, failed: 0, watched: 0 },
+      };
+
+      const dailyStats = new Map();
+      days.forEach((d) => {
+        dailyStats.set(normalizeDayKey(d.key), { label: d.label, banner: 0, interstitial: 0, rewarded: 0 });
+      });
+
+      const todayWatchedUsers = new Set();
+      const todayFormatWatched = { banner: 0, interstitial: 0, rewarded: 0 };
+      const levelStats = new Map();
+
+      rollingEvents.forEach((ev) => {
+        const t = String(ev.adType || "").toLowerCase();
+        const s = String(ev.status || "").toLowerCase();
+        if (!(t in fmtStats) || !(s in fmtStats[t])) return;
+        fmtStats[t][s]++;
+
+        if (s === "watched") {
+          const dk = normalizeDayKey(ev.dayKey);
+          const dayBucket = dailyStats.get(dk);
+          if (dayBucket) dayBucket[t]++;
+          if (dk === todayKey) {
+            todayFormatWatched[t]++;
+            if (ev.userId) todayWatchedUsers.add(ev.userId);
+          }
+          const lv = clampInt(ev.level, 1, 100, 1);
+          const lBucket = levelStats.get(lv) || { level: lv, rewarded: 0, interstitial: 0, banner: 0, total: 0 };
+          lBucket[t]++;
+          lBucket.total++;
+          levelStats.set(lv, lBucket);
+        }
+      });
+
+      // Top live Ad Status badge: ADS OFF / AD PROBLEM / LIMIT / RUN ADS
+      const totalReq = fmtStats.banner.request + fmtStats.interstitial.request + fmtStats.rewarded.request;
+      const totalLoaded = fmtStats.banner.loaded + fmtStats.interstitial.loaded + fmtStats.rewarded.loaded;
+      const totalFailed = fmtStats.banner.failed + fmtStats.interstitial.failed + fmtStats.rewarded.failed;
+      const failRate = totalReq > 0 ? totalFailed / totalReq : 0;
+      const allFmtOff = !c.banner_ads_on && !c.interstitial_ads_on && !c.rewarded_ads_on;
+
+      let statusText = "RUN ADS";
+      let statusCls = "tag live";
+      if (!masterOn || allFmtOff) {
+        statusText = "ADS OFF";
+        statusCls = "tag off";
+      } else if ((totalReq >= 3 && failRate >= 0.5) || (totalFailed >= 3 && totalLoaded === 0)) {
+        statusText = "AD PROBLEM";
+        statusCls = "tag off";
+      } else if (totalFailed >= 3 && failRate >= 0.2) {
+        statusText = "LIMIT";
+        statusCls = "tag amber";
+      }
+      $("adLiveStatusBadge").textContent = statusText;
+      $("adLiveStatusBadge").className = statusCls;
+
+      // Update per-format live cards
+      const fmtList = [
+        { key: "banner", on: masterOn && Boolean(c.banner_ads_on), badge: "bannerFmtBadge", val: "bannerLoadedCount", line: "bannerStatsLine" },
+        { key: "interstitial", on: masterOn && Boolean(c.interstitial_ads_on), badge: "interstitialFmtBadge", val: "interstitialLoadedCount", line: "interstitialStatsLine" },
+        { key: "rewarded", on: masterOn && Boolean(c.rewarded_ads_on), badge: "rewardedFmtBadge", val: "rewardedLoadedCount", line: "rewardedStatsLine" },
+      ];
+      fmtList.forEach((f) => {
+        const st = fmtStats[f.key];
+        $(f.badge).textContent = f.on ? "ON" : "OFF";
+        $(f.badge).className = `tag ${f.on ? "live" : "off"}`;
+        $(f.val).textContent = st.loaded.toLocaleString();
+        $(f.line).textContent = `Req: ${st.request} • Loaded: ${st.loaded} • Failed: ${st.failed} • Watched: ${st.watched}`;
+      });
+
+      // Today's Top Performing Ad
+      const totalWatched7d = fmtStats.rewarded.watched + fmtStats.interstitial.watched + fmtStats.banner.watched;
+      $("weeklyReportTotalBadge").textContent = `${totalWatched7d.toLocaleString()} watched`;
+      $("todayUniqueUsersBadge").textContent = `${todayWatchedUsers.size} ${todayWatchedUsers.size === 1 ? "user" : "users"}`;
+
+      const todayRanking = [
+        { name: "Rewarded Ad", count: todayFormatWatched.rewarded },
+        { name: "Interstitial Ad", count: todayFormatWatched.interstitial },
+        { name: "Banner Ad", count: todayFormatWatched.banner },
+      ].sort((a, b) => b.count - a.count);
+
+      if (todayRanking[0].count === 0) {
+        $("todayTopAdTitle").textContent = "No ads watched today yet";
+      } else {
+        $("todayTopAdTitle").textContent = `${todayRanking[0].name} — ${todayRanking[0].count.toLocaleString()} watched today`;
+      }
+      $("todayTopAdSub").textContent =
+        `Rewarded Ad - ${todayFormatWatched.rewarded} watched • Interstitial Ad - ${todayFormatWatched.interstitial} watched • Banner Ad - ${todayFormatWatched.banner} watched`;
+
+      // Rolling 7-Day History list
+      $("sevenDayHistoryList").innerHTML = days.map((d) => {
+        const bucket = dailyStats.get(normalizeDayKey(d.key));
+        return `
+          <div class="list-row">
+            <div>
+              <div class="row-title">${escHtml(d.label)}</div>
+              <div class="row-sub">Rewarded Ad - ${bucket.rewarded} watched • Interstitial Ad - ${bucket.interstitial} watched • Banner Ad - ${bucket.banner} watched</div>
+            </div>
+            <span class="tag blue">${bucket.rewarded + bucket.interstitial + bucket.banner}</span>
+          </div>
+        `;
+      }).join("");
+
+      // Level / Label stack
+      const levelRows = Array.from(levelStats.values()).sort((a, b) => b.total - a.total || a.level - b.level).slice(0, 10);
+      const levelContainer = $("levelAdStackList");
+      if (levelRows.length === 0) {
+        levelContainer.innerHTML = `<div class="empty-state">No level ad events recorded in the last 7 days yet.</div>`;
+      } else {
+        levelContainer.innerHTML = levelRows.map((row) => `
+          <div class="list-row">
+            <div>
+              <div class="row-title">Level ${row.level}</div>
+              <div class="row-sub">Rewarded: ${row.rewarded} • Interstitial: ${row.interstitial} • Banner: ${row.banner}</div>
+            </div>
+            <span class="tag">${row.total}</span>
+          </div>
+        `).join("");
+      }
+    }
+
+    function computeTotalEarningsUsd() {
+      const e = liveState.adEarnings;
+      const fmtTotal =
+        Number(e.rewardedRevenueUsd || 0) +
+        Number(e.interstitialRevenueUsd || 0) +
+        Number(e.bannerRevenueUsd || 0);
+      if (fmtTotal > 0) return fmtTotal;
+      return (
+        Number(e.admobRevenueUsd || 0) +
+        Number(e.monetagRevenueUsd || 0) +
+        Number(e.adsterraRevenueUsd || 0)
+      );
+    }
+
     function renderAdEarningsView() {
       const e = liveState.adEarnings;
       const c = liveState.controls;
@@ -2354,6 +2973,18 @@
       $("adsterraLiveBadge").textContent = adsterraOn ? "LIVE" : "OFF";
       $("adsterraLiveBadge").className = `tag ${adsterraOn ? "live" : "off"}`;
 
+      const rewardedUsd = Number(e.rewardedRevenueUsd || 0);
+      const interstitialUsd = Number(e.interstitialRevenueUsd || 0);
+      const bannerUsd = Number(e.bannerRevenueUsd || 0);
+      const totalUsd = computeTotalEarningsUsd();
+      const rate = clampNum(e.usdToInrRate, 1, 1000, 85);
+
+      $("rewardedRevUsdVal").textContent = `$${rewardedUsd.toFixed(2)}`;
+      $("interstitialRevUsdVal").textContent = `$${interstitialUsd.toFixed(2)}`;
+      $("bannerRevUsdVal").textContent = `$${bannerUsd.toFixed(2)}`;
+      $("totalEarningsUsdText").textContent = `Total Earnings: $${totalUsd.toFixed(2)}`;
+      $("inrRateBadge").textContent = `Rate: 1 USD = ₹${rate.toFixed(2)}`;
+
       $("admobRevVal").textContent = `$${Number(e.admobRevenueUsd || 0).toFixed(2)}`;
       $("admobImpVal").textContent = `${Number(e.admobImpressions || 0).toLocaleString()} impressions`;
       $("monetagRevVal").textContent = `$${Number(e.monetagRevenueUsd || 0).toFixed(2)}`;
@@ -2361,16 +2992,23 @@
       $("adsterraRevVal").textContent = `$${Number(e.adsterraRevenueUsd || 0).toFixed(2)}`;
       $("adsterraImpVal").textContent = `${Number(e.adsterraImpressions || 0).toLocaleString()} impressions`;
 
+      $("inRewardedRev").value = rewardedUsd;
+      $("inInterstitialRev").value = interstitialUsd;
+      $("inBannerRev").value = bannerUsd;
+      $("inUsdInrRate").value = rate;
       $("inAdmobRev").value = Number(e.admobRevenueUsd || 0);
       $("inAdmobImp").value = Number(e.admobImpressions || 0);
       $("inMonetagRev").value = Number(e.monetagRevenueUsd || 0);
       $("inMonetagImp").value = Number(e.monetagImpressions || 0);
       $("inAdsterraRev").value = Number(e.adsterraRevenueUsd || 0);
       $("inAdsterraImp").value = Number(e.adsterraImpressions || 0);
+
+      renderAdTelemetryAndReport();
     }
 
     function startDashboard() {
       stopListeners();
+      hasPrunedExpiredAdEvents = false;
       markDirty(false);
       populateControlsForm(DEFAULT_CONTROLS);
       showGate("adminApp");
@@ -2414,9 +3052,21 @@
         renderAllDashboardViews();
       }, () => {}));
 
+      unsubscribers.push(onSnapshot(collection(db, "ad_events"), (snap) => {
+        liveState.adEvents = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        pruneExpiredAdEvents(liveState.adEvents);
+        renderAdTelemetryAndReport();
+        renderMostViewedReport();
+      }, () => {}));
+
+      unsubscribers.push(onSnapshot(collection(db, "screen_events"), (snap) => {
+        liveState.screenEvents = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderMostViewedReport();
+      }, () => {}));
+
       unsubscribers.push(onSnapshot(doc(db, "ad_earnings", "summary"), (snap) => {
         adEarningsExists = snap.exists();
-        if (snap.exists()) liveState.adEarnings = snap.data();
+        if (snap.exists()) liveState.adEarnings = { ...liveState.adEarnings, ...snap.data() };
         renderAdEarningsView();
       }, () => {}));
     }
@@ -2542,6 +3192,33 @@
       } catch (err) { showToast(`Coin update failed: ${err.message}`); }
     });
 
+    $("convertInrBtn").addEventListener("click", async () => {
+      const btn = $("convertInrBtn");
+      btn.disabled = true;
+      btn.textContent = "Converting...";
+      const totalUsd = computeTotalEarningsUsd();
+      let rate = clampNum($("inUsdInrRate").value || liveState.adEarnings.usdToInrRate, 1, 1000, 85);
+      let sourceLabel = "fallback rate";
+      try {
+        const res = await fetch("https://open.er-api.com/v6/latest/USD");
+        if (res.ok) {
+          const data = await res.json();
+          const liveRate = Number(data?.rates?.INR);
+          if (Number.isFinite(liveRate) && liveRate >= 1 && liveRate <= 1000) {
+            rate = liveRate;
+            sourceLabel = "live rate";
+            $("inUsdInrRate").value = rate.toFixed(2);
+          }
+        }
+      } catch {}
+      const totalInr = totalUsd * rate;
+      $("inrRateBadge").textContent = `Rate: 1 USD = ₹${rate.toFixed(2)}`;
+      $("convertedInrResult").textContent = `Total $${totalUsd.toFixed(2)} = ₹${totalInr.toFixed(2)} (${sourceLabel})`;
+      showToast(`Total $${totalUsd.toFixed(2)} = ₹${totalInr.toFixed(2)}`);
+      btn.disabled = false;
+      btn.textContent = "Convert to Rupees";
+    });
+
     $("adEarningsForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = $("saveAdEarningsBtn");
@@ -2554,6 +3231,10 @@
           monetagImpressions: clampInt($("inMonetagImp").value, 0, 1000000000, 0),
           adsterraRevenueUsd: clampNum($("inAdsterraRev").value, 0, 10000000, 0),
           adsterraImpressions: clampInt($("inAdsterraImp").value, 0, 1000000000, 0),
+          bannerRevenueUsd: clampNum($("inBannerRev").value, 0, 10000000, 0),
+          interstitialRevenueUsd: clampNum($("inInterstitialRev").value, 0, 10000000, 0),
+          rewardedRevenueUsd: clampNum($("inRewardedRev").value, 0, 10000000, 0),
+          usdToInrRate: clampNum($("inUsdInrRate").value, 1, 1000, 85),
           updatedAt: serverTimestamp(),
         };
         const ref = doc(db, "ad_earnings", "summary");
@@ -2622,7 +3303,7 @@
         $("pwHintDisplay").classList.add("hidden");
         $("pwSubmitBtn").textContent = "Save Password & Open Console";
       } else {
-        $("pwGateTitle").textContent = "Unlock LumiSort 3D Console";
+        $("pwGateTitle").textContent = "Unlock LumiSort Console";
         $("pwGateSubtitle").textContent = `Owner: ${user.email}`;
         $("pwConfirmGroup").classList.add("hidden");
         $("pwHintGroup").classList.add("hidden");

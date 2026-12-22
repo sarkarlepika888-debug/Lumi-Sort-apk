@@ -128,15 +128,19 @@ enum class PlayerBanner(
   }
 }
 
-enum class GlassDesign(val id: String, val displayName: String, val price: Int) {
-  CLASSIC("classic", "Classic Glass", 0),
-  BOTTLE("bottle", "Bottle Glass", 220),
-  LEVEL("level", "Level Glass", 340),
-  FLASK("flask", "Round Flask", 460),
-  DIAMOND("diamond", "Diamond Vial", 620),
-  PRISM("prism", "Crystal Prism", 760),
-  BEAKER("beaker", "Neon Beaker", 880),
-  GOBLET("goblet", "Royal Goblet", 1050);
+enum class GlassDesign(
+  val id: String,
+  val displayName: String,
+  val price: Int,
+  val accentColor: Color,
+  val subtitle: String,
+) {
+  CLASSIC("classic", "Classic Tube", 0, Color(0xFFE2E8F0), "Starter Glass"),
+  SQUARE_BOTTLE("square_bottle", "Cube Bottle", 2500, Color(0xFF38BDF8), "Beveled Square"),
+  ROUND_FLASK("round_flask", "Bubble Flask", 2500, Color(0xFFF472B6), "Round Belly"),
+  MILK_BOTTLE("milk_bottle", "Milk Bottle", 5000, Color(0xFF34D399), "Tapered Tall"),
+  HONEY_JAR("honey_jar", "Honey Jar", 5000, Color(0xFFFBBF24), "Wide Mouth"),
+  CRYSTAL_VIAL("crystal_vial", "Crystal Vial", 10000, Color(0xFFC084FC), "Royal Rare");
 
   companion object {
     fun fromId(id: String): GlassDesign = entries.firstOrNull { it.id == id } ?: CLASSIC
@@ -150,14 +154,69 @@ enum class BgTheme(
   val topColor: Color,
   val midColor: Color,
   val bottomColor: Color,
+  val drawableRes: Int? = null,
+  val scrimAlpha: Float = 0.28f,
 ) {
-  MIDNIGHT("midnight", "Charcoal Slate", 0, Color(0xFF111827), Color(0xFF1F2937), Color(0xFF090D16)),
-  AURORA("aurora", "Aurora Violet", 260, Color(0xFF1E1B4B), Color(0xFF311042), Color(0xFF090514)),
-  EMERALD("emerald", "Emerald Deep", 420, Color(0xFF062E26), Color(0xFF083B32), Color(0xFF02120F)),
-  CRIMSON("crimson", "Velvet Dusk", 580, Color(0xFF2D0C1E), Color(0xFF1B0A18), Color(0xFF090308)),
-  OCEAN("ocean", "Ocean Abyss", 720, Color(0xFF082F49), Color(0xFF0C4A6E), Color(0xFF041524)),
-  SUNSET("sunset", "Sunset Amber", 860, Color(0xFF451A03), Color(0xFF7C2D12), Color(0xFF1C0A04)),
-  CYBER("cyber", "Cyber Mint", 980, Color(0xFF0F172A), Color(0xFF134E4A), Color(0xFF030712));
+  MIDNIGHT(
+    id = "midnight",
+    displayName = "Classic Night",
+    price = 0,
+    topColor = Color(0xFF111827),
+    midColor = Color(0xFF1F2937),
+    bottomColor = Color(0xFF090D16),
+    drawableRes = null,
+    scrimAlpha = 0f,
+  ),
+  NEON_GALAXY(
+    id = "neon_galaxy",
+    displayName = "Neon Galaxy",
+    price = 2500,
+    topColor = Color(0xFF1E1B4B),
+    midColor = Color(0xFF311042),
+    bottomColor = Color(0xFF090514),
+    drawableRes = com.example.R.drawable.theme_neon_galaxy,
+    scrimAlpha = 0.24f,
+  ),
+  SUNSET_OCEAN(
+    id = "sunset_ocean",
+    displayName = "Sunset Ocean",
+    price = 2500,
+    topColor = Color(0xFF7C2D12),
+    midColor = Color(0xFF9D174D),
+    bottomColor = Color(0xFF0C4A6E),
+    drawableRes = com.example.R.drawable.theme_sunset_ocean,
+    scrimAlpha = 0.34f,
+  ),
+  EMERALD_FOREST(
+    id = "emerald_forest",
+    displayName = "Emerald Forest",
+    price = 5000,
+    topColor = Color(0xFF064E3B),
+    midColor = Color(0xFF065F46),
+    bottomColor = Color(0xFF022C22),
+    drawableRes = com.example.R.drawable.theme_emerald_forest,
+    scrimAlpha = 0.34f,
+  ),
+  CANDY_PASTEL(
+    id = "candy_pastel",
+    displayName = "Candy Pastel",
+    price = 5000,
+    topColor = Color(0xFF9D174D),
+    midColor = Color(0xFF7E22CE),
+    bottomColor = Color(0xFF1D4ED8),
+    drawableRes = com.example.R.drawable.theme_candy_pastel,
+    scrimAlpha = 0.38f,
+  ),
+  ROYAL_GOLD(
+    id = "royal_gold",
+    displayName = "Royal Gold",
+    price = 10000,
+    topColor = Color(0xFF451A03),
+    midColor = Color(0xFF78350F),
+    bottomColor = Color(0xFF1C0A04),
+    drawableRes = com.example.R.drawable.theme_royal_gold,
+    scrimAlpha = 0.28f,
+  );
 
   companion object {
     fun fromId(id: String): BgTheme = entries.firstOrNull { it.id == id } ?: MIDNIGHT
@@ -219,6 +278,8 @@ data class AdminConfig(
   val rewardedAdUnitId: String = GameConstants.DEFAULT_REWARDED_ID,
   val monetagZoneId: String = "",
   val adsterraKey: String = "",
+  val testAdsEnabled: Boolean = false,
+  val testAdsDeviceId: String = "",
   val interstitialFrequency: Int = 3,
   val levelWinCoins: Int = GameConstants.LEVEL_WIN_COINS,
   val dailyBonusCoins: Int = 10,
@@ -261,6 +322,7 @@ data class SavedProgress(
   val lastWinnerName: String = "",
   val lastWinnerCoins: Int = 0,
   val lastWinnerPrize: Int = 0,
+  val leaderboardAdCounter: Int = 0,
   val currentLevel: Int = 1,
   val unlockedLevel: Int = 1,
   val completedLevels: Set<Int> = emptySet(),
@@ -283,6 +345,7 @@ data class SavedProgress(
 
 data class GameUiState(
   val screen: ScreenRoute = ScreenRoute.SPLASH,
+  val showSplashLogo: Boolean = true,
   val splashProgress: Float = 0f,
   val networkStatus: NetworkStatus = NetworkStatus.ONLINE,
   val adPromptState: AdPromptState = AdPromptState.NONE,

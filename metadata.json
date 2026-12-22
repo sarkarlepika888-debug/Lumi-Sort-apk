@@ -1,6 +1,6 @@
 {
   "name": "LumiSort",
-  "description": "A 3D color liquid sorting puzzle game with 100 solvable levels, custom glass styles, themes, and daily rewards.",
+  "description": "A color liquid sorting puzzle game with 100 solvable levels, custom glass styles, themes, and daily rewards.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

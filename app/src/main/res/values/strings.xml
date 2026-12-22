@@ -3,7 +3,6 @@
     <string name="splash_loading">Loading...</string>
     <string name="home_title_lumi">Lumi</string>
     <string name="home_title_sort">Sort</string>
-    <string name="home_title_3d">3D</string>
     <string name="level_label">LEVEL %1$d</string>
     <string name="action_sound">Sound</string>
     <string name="action_daily_bonus">Daily Bonus</string>
@@ -16,7 +15,7 @@
     <string name="tag_ad">AD</string>
     <string name="badge_done">DONE</string>
     <string name="store_title">Store</string>
-    <string name="store_glasses_title">3D Glasses &amp; Bottles</string>
+    <string name="store_glasses_title">Glasses &amp; Bottles</string>
     <string name="store_glasses_sub">Equip in Game</string>
     <string name="store_themes_title">Background Themes</string>
     <string name="store_themes_sub">Game Backdrop</string>

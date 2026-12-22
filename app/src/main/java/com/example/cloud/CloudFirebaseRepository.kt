@@ -455,4 +455,151 @@ class CloudFirebaseRepository(
       Result.failure(e)
     }
   }
+
+  suspend fun fetchFullPlayerProgress(): CloudPlayerSaveDoc? {
+    val uid = auth.currentUser?.uid ?: return null
+    val docRef = db.collection("player_saves").document(uid)
+    return try {
+      val snapshot = docRef.get().await()
+      if (snapshot.exists()) {
+        snapshot.toObject(
+          CloudPlayerSaveDoc::class.java,
+          DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+        )
+      } else null
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.GET, docRef.path)
+      null
+    }
+  }
+
+  suspend fun saveFullPlayerProgress(progress: SavedProgress): Result<Unit> {
+    val uid = auth.currentUser?.uid ?: return Result.success(Unit)
+    val docRef = db.collection("player_saves").document(uid)
+    return try {
+      val cleanName = progress.playerName.trim().ifBlank { "Player" }.take(40)
+      val payload =
+        mapOf(
+          "userId" to uid,
+          "playerName" to cleanName,
+          "playerAvatar" to progress.playerAvatar.id,
+          "coins" to progress.coins.coerceIn(0, 10_000_000),
+          "currentLevel" to progress.currentLevel.coerceIn(1, GameConstants.TOTAL_LEVELS),
+          "unlockedLevel" to progress.unlockedLevel.coerceIn(1, GameConstants.TOTAL_LEVELS),
+          "completedLevels" to progress.completedLevels.sorted().take(GameConstants.TOTAL_LEVELS),
+          "skippedLevels" to progress.skippedLevels.sorted().take(GameConstants.TOTAL_LEVELS),
+          "unlockedShapes" to progress.unlockedShapes.sorted().take(20),
+          "activeShape" to progress.activeShape.id.take(40),
+          "unlockedThemes" to progress.unlockedThemes.sorted().take(20),
+          "activeTheme" to progress.activeTheme.id.take(40),
+          "undos" to progress.undos.coerceIn(0, 100_000),
+          "hints" to progress.hints.coerceIn(0, 100_000),
+          "extraGlasses" to progress.extraGlasses.coerceIn(0, 100_000),
+          "soundOn" to progress.soundOn,
+          "tutorialDone" to progress.tutorialDone,
+          "bonusDayIndex" to progress.bonusDayIndex.coerceIn(0, 6),
+          "lastBonusClaimDayStr" to progress.lastBonusClaimDayStr.take(20),
+          "lastClaimedDayIndex" to progress.lastClaimedDayIndex.coerceIn(-1, 6),
+          "dailyTournamentDayKey" to progress.dailyTournamentDayKey.take(20),
+          "dailyCoinsEarned" to progress.dailyCoinsEarned.coerceIn(0, 1_000_000),
+          "lastClaimedTournamentDayKey" to progress.lastClaimedTournamentDayKey.take(20),
+          "lastWinnerName" to progress.lastWinnerName.take(40),
+          "lastWinnerCoins" to progress.lastWinnerCoins.coerceIn(0, 1_000_000),
+          "lastWinnerPrize" to progress.lastWinnerPrize.coerceIn(0, 1_000_000),
+          "leaderboardAdCounter" to progress.leaderboardAdCounter.coerceIn(0, 10_000_000),
+          "updatedAt" to FieldValue.serverTimestamp(),
+        )
+      docRef.set(payload).await()
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.WRITE, docRef.path)
+      Result.failure(e)
+    }
+  }
+
+  /**
+   * Logs real ad telemetry events for the Admin Panel's live counters & rolling 7-day report.
+   * Only writes when authenticated so Firestore security rules remain strictly closed.
+   */
+  suspend fun logAdEvent(
+    adType: String,
+    status: String,
+    level: Int,
+    dayKey: String,
+  ): Result<Unit> {
+    val uid = auth.currentUser?.uid ?: return Result.success(Unit)
+    val safeType = adType.lowercase(Locale.US)
+    val safeStatus = status.lowercase(Locale.US)
+    if (safeType !in setOf("banner", "interstitial", "rewarded")) return Result.success(Unit)
+    if (safeStatus !in setOf("request", "loaded", "failed", "watched")) return Result.success(Unit)
+    val safeLevel = level.coerceIn(1, GameConstants.TOTAL_LEVELS)
+    val safeDay = dayKey.trim().take(20)
+    if (safeDay.length < 8) return Result.success(Unit)
+
+    return try {
+      val eventDoc =
+        mapOf(
+          "userId" to uid,
+          "adType" to safeType,
+          "status" to safeStatus,
+          "level" to safeLevel,
+          "dayKey" to safeDay,
+          "createdAt" to FieldValue.serverTimestamp(),
+        )
+      db.collection("ad_events").add(eventDoc).await()
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.w("AdTelemetry", "Skipped ad_event ($safeType/$safeStatus): ${e.message}")
+      Result.failure(e)
+    }
+  }
+
+  /**
+   * Logs screen/modal open events for the Admin Panel's live Most Viewed Report.
+   * Only writes when authenticated so Firestore security rules remain strictly closed.
+   */
+  suspend fun logScreenView(
+    screenName: String,
+    dayKey: String,
+  ): Result<Unit> {
+    val uid = auth.currentUser?.uid ?: return Result.success(Unit)
+    val safeScreen = screenName.lowercase(Locale.US).trim()
+    val allowed =
+      setOf(
+        "home",
+        "store",
+        "leaderboard",
+        "gameplay",
+        "levels",
+        "daily_bonus",
+        "special_offer",
+        "settings",
+      )
+    if (safeScreen !in allowed) return Result.success(Unit)
+    val safeDay = dayKey.trim().take(20)
+    if (safeDay.length < 8) return Result.success(Unit)
+
+    return try {
+      val eventDoc =
+        mapOf(
+          "userId" to uid,
+          "screenName" to safeScreen,
+          "dayKey" to safeDay,
+          "createdAt" to FieldValue.serverTimestamp(),
+        )
+      db.collection("screen_events").add(eventDoc).await()
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.w("ScreenTelemetry", "Skipped screen_event ($safeScreen): ${e.message}")
+      Result.failure(e)
+    }
+  }
 }

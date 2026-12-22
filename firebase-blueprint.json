@@ -36,6 +36,8 @@
         "maintenance_message": { "type": "string" },
         "home_notice_enabled": { "type": "boolean" },
         "home_notice_banner": { "type": "string" },
+        "test_ads_enabled": { "type": "boolean" },
+        "test_ads_device_id": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
@@ -235,6 +237,10 @@
         "monetagImpressions": { "type": "integer" },
         "adsterraRevenueUsd": { "type": "number" },
         "adsterraImpressions": { "type": "integer" },
+        "bannerRevenueUsd": { "type": "number" },
+        "interstitialRevenueUsd": { "type": "number" },
+        "rewardedRevenueUsd": { "type": "number" },
+        "usdToInrRate": { "type": "number" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
@@ -242,6 +248,77 @@
         "monetagRevenueUsd", "monetagImpressions",
         "adsterraRevenueUsd", "adsterraImpressions", "updatedAt"
       ]
+    },
+    "PlayerSave": {
+      "title": "PlayerSave",
+      "description": "Owner-only full permanent game progress synced across uninstall/reinstall.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "playerName": { "type": "string" },
+        "playerAvatar": { "type": "string" },
+        "coins": { "type": "integer" },
+        "currentLevel": { "type": "integer" },
+        "unlockedLevel": { "type": "integer" },
+        "completedLevels": { "type": "array" },
+        "skippedLevels": { "type": "array" },
+        "unlockedShapes": { "type": "array" },
+        "activeShape": { "type": "string" },
+        "unlockedThemes": { "type": "array" },
+        "activeTheme": { "type": "string" },
+        "undos": { "type": "integer" },
+        "hints": { "type": "integer" },
+        "extraGlasses": { "type": "integer" },
+        "soundOn": { "type": "boolean" },
+        "tutorialDone": { "type": "boolean" },
+        "bonusDayIndex": { "type": "integer" },
+        "lastBonusClaimDayStr": { "type": "string" },
+        "lastClaimedDayIndex": { "type": "integer" },
+        "dailyTournamentDayKey": { "type": "string" },
+        "dailyCoinsEarned": { "type": "integer" },
+        "lastClaimedTournamentDayKey": { "type": "string" },
+        "lastWinnerName": { "type": "string" },
+        "lastWinnerCoins": { "type": "integer" },
+        "lastWinnerPrize": { "type": "integer" },
+        "leaderboardAdCounter": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "playerName", "playerAvatar", "coins",
+        "currentLevel", "unlockedLevel", "completedLevels", "skippedLevels",
+        "unlockedShapes", "activeShape", "unlockedThemes", "activeTheme",
+        "undos", "hints", "extraGlasses", "soundOn", "tutorialDone",
+        "bonusDayIndex", "lastBonusClaimDayStr", "lastClaimedDayIndex",
+        "dailyTournamentDayKey", "dailyCoinsEarned", "lastClaimedTournamentDayKey",
+        "lastWinnerName", "lastWinnerCoins", "lastWinnerPrize",
+        "leaderboardAdCounter", "updatedAt"
+      ]
+    },
+    "AdEvent": {
+      "title": "AdEvent",
+      "description": "Real-time Banner, Interstitial, and Rewarded ad telemetry event.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "adType": { "type": "string" },
+        "status": { "type": "string" },
+        "level": { "type": "integer" },
+        "dayKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "adType", "status", "level", "dayKey", "createdAt"]
+    },
+    "ScreenEvent": {
+      "title": "ScreenEvent",
+      "description": "Real-time screen/modal open events powering the Admin Panel Most Viewed Report.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "screenName": { "type": "string" },
+        "dayKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "screenName", "dayKey", "createdAt"]
     }
   },
   "firestore": {
@@ -287,7 +364,19 @@
     },
     "/ad_earnings/{docId}": {
       "schema": { "$ref": "#/entities/AdEarningsSummary" },
-      "description": "AdMob, Monetag, and Adsterra revenue summary ('summary')."
+      "description": "AdMob, Monetag, Adsterra, and per-format revenue summary ('summary')."
+    },
+    "/player_saves/{uid}": {
+      "schema": { "$ref": "#/entities/PlayerSave" },
+      "description": "Owner-only full permanent game progress cloud save."
+    },
+    "/ad_events/{eventId}": {
+      "schema": { "$ref": "#/entities/AdEvent" },
+      "description": "Real-time ad telemetry events powering live counts and rolling 7-day report."
+    },
+    "/screen_events/{eventId}": {
+      "schema": { "$ref": "#/entities/ScreenEvent" },
+      "description": "Real-time screen open events powering Most Viewed Report."
     }
   }
 }

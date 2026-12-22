@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.PersonOutline
@@ -80,7 +79,7 @@ sealed class LeaderboardSlot(val rank: Int) {
 }
 
 private data class TournamentClockParts(
-  val isOpen: Boolean,
+  val dayKey: String,
   val totalSeconds: Long,
   val headerLabel: String,
   val hrs: String,
@@ -90,27 +89,22 @@ private data class TournamentClockParts(
 
 private fun computeTournamentClockParts(): TournamentClockParts {
   val now = Calendar.getInstance()
-  val hour = now.get(Calendar.HOUR_OF_DAY)
+  val dayKey = "${now.get(Calendar.YEAR)}-${now.get(Calendar.MONTH) + 1}-${now.get(Calendar.DAY_OF_MONTH)}"
   val target = Calendar.getInstance().apply {
+    add(Calendar.DAY_OF_MONTH, 1)
+    set(Calendar.HOUR_OF_DAY, 0)
+    set(Calendar.MINUTE, 0)
     set(Calendar.SECOND, 0)
     set(Calendar.MILLISECOND, 0)
-    if (hour in 6..23) {
-      add(Calendar.DAY_OF_MONTH, 1)
-      set(Calendar.HOUR_OF_DAY, 0)
-      set(Calendar.MINUTE, 0)
-    } else {
-      set(Calendar.HOUR_OF_DAY, 6)
-      set(Calendar.MINUTE, 0)
-    }
   }
   val diffSec = ((target.timeInMillis - now.timeInMillis) / 1000L).coerceAtLeast(0L)
   val h = diffSec / 3600
   val m = (diffSec % 3600) / 60
   val s = diffSec % 60
   return TournamentClockParts(
-    isOpen = hour in 6..23,
+    dayKey = dayKey,
     totalSeconds = diffSec,
-    headerLabel = if (hour in 6..23) "Ends In 👇" else "Starts In 👇",
+    headerLabel = "Ends In 👇",
     hrs = String.format(Locale.US, "%02d", h),
     min = String.format(Locale.US, "%02d", m),
     sec = String.format(Locale.US, "%02d", s),
@@ -128,8 +122,6 @@ fun LeaderboardModal(
   totalCoins: Int,
   tournamentPrizePool: Int = GameConstants.TOURNAMENT_PRIZE_POOL,
   cloudPlayers: List<CloudLeaderboardPlayer> = emptyList(),
-  isSignedIn: Boolean = false,
-  onGoogleSignIn: () -> Unit = {},
   lastWinnerName: String,
   lastWinnerCoins: Int,
   lastWinnerPrize: Int,
@@ -142,14 +134,14 @@ fun LeaderboardModal(
 
   LaunchedEffect(Unit) {
     onTournamentEnded()
-    var prevOpen = clockParts.isOpen
+    var prevDayKey = clockParts.dayKey
     while (true) {
       delay(1000)
       val next = computeTournamentClockParts()
-      if ((prevOpen && !next.isOpen) || next.totalSeconds == 0L) {
+      if (next.dayKey != prevDayKey || next.totalSeconds == 0L) {
         onTournamentEnded()
       }
-      prevOpen = next.isOpen
+      prevDayKey = next.dayKey
       clockParts = next
     }
   }
@@ -398,47 +390,6 @@ fun LeaderboardModal(
           }
         }
 
-        if (!isSignedIn) {
-          Spacer(modifier = Modifier.height(8.dp))
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier =
-              Modifier.testTag("leaderboard_google_signin_button")
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFF4F46E5))
-                .clickable(onClick = onGoogleSignIn)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-          ) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-              modifier = Modifier.weight(1f),
-            ) {
-              Icon(
-                imageVector = Icons.Filled.CloudDone,
-                contentDescription = "Google Sign-In",
-                tint = Color.White,
-                modifier = Modifier.size(18.dp),
-              )
-              Text(
-                text = "Sign in with Google to join Live Leaderboard",
-                color = Color.White,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-              )
-            }
-            Text(
-              text = "Sign In",
-              color = Color(0xFFFEF08A),
-              fontSize = 12.sp,
-              fontWeight = FontWeight.Black,
-            )
-          }
-        }
-
         Spacer(modifier = Modifier.height(10.dp))
 
         // Smooth Scrollable List of 50 Slots (NO bots, NO empty gaps)
@@ -447,9 +398,9 @@ fun LeaderboardModal(
           contentPadding = PaddingValues(bottom = 6.dp),
           modifier = Modifier.fillMaxWidth().weight(1f),
         ) {
-          items(allFiftySlots, key = { "slot_${it.rank}" }) { slot ->
+          items(allFiftySlots, key = { "slot_${it.rank}" }, contentType = { if (it is LeaderboardSlot.ActivePlayer) "active" else "open" }) { slot ->
             when (slot) {
-              is LeaderboardSlot.ActivePlayer -> ActiveLeaderboardRow(slot)
+              is LeaderboardSlot.ActivePlayer -> ActiveLeaderboardRow(entry = slot)
               is LeaderboardSlot.OpenSlot -> OpenLeaderboardRow(slot)
             }
           }
@@ -457,7 +408,7 @@ fun LeaderboardModal(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Pinned User Row (matches Screenshot 1: Rank + Avatar + You + Coins)
+        // Pinned User Row (Rank + Avatar + You + Coins)
         PinnedPlayerSummaryRow(
           playerRank = playerRank,
           playerName = playerName,
@@ -537,7 +488,9 @@ private fun TimeUnitBox(value: String, unit: String) {
 }
 
 @Composable
-private fun ActiveLeaderboardRow(entry: LeaderboardSlot.ActivePlayer) {
+private fun ActiveLeaderboardRow(
+  entry: LeaderboardSlot.ActivePlayer,
+) {
   val prize = GameConstants.prizeForRank(entry.playerRank)
   val isTopThree = entry.playerRank in 1..3
   Row(
@@ -545,7 +498,6 @@ private fun ActiveLeaderboardRow(entry: LeaderboardSlot.ActivePlayer) {
     horizontalArrangement = Arrangement.SpaceBetween,
     modifier =
       Modifier.fillMaxWidth()
-        .shadow(3.dp, RoundedCornerShape(14.dp), ambientColor = Color(0x1A6366F1))
         .clip(RoundedCornerShape(14.dp))
         .background(if (entry.isCurrentUser) Color(0xFFFFFFFF) else Color(0xFFFDFCFF))
         .border(
@@ -726,7 +678,6 @@ private fun PinnedPlayerSummaryRow(
     horizontalArrangement = Arrangement.SpaceBetween,
     modifier =
       Modifier.fillMaxWidth()
-        .shadow(3.dp, RoundedCornerShape(14.dp))
         .clip(RoundedCornerShape(14.dp))
         .background(Color(0xFFF8F7FF))
         .border(1.5.dp, Color(0xFFC4B5FD), RoundedCornerShape(14.dp))
@@ -892,7 +843,7 @@ private fun LastWinnersPopup(
         )
       } else {
         Text(
-          text = "No completed tournament winner yet. Collect coins between 6:00 AM and 12:00 AM to win today's 5,000-coin prize pool!",
+          text = "No completed tournament winner yet. Collect coins before 12:00 AM midnight to win today's 5,000-coin prize pool!",
           color = Color(0xFF475569),
           fontSize = 13.sp,
           textAlign = TextAlign.Center,

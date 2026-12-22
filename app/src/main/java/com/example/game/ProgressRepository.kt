@@ -27,6 +27,7 @@ class ProgressRepository(private val context: Context) {
     val LAST_WINNER_NAME = stringPreferencesKey("last_winner_name")
     val LAST_WINNER_COINS = intPreferencesKey("last_winner_coins")
     val LAST_WINNER_PRIZE = intPreferencesKey("last_winner_prize")
+    val LEADERBOARD_AD_COUNTER = intPreferencesKey("leaderboard_ad_counter")
     val CURRENT_LEVEL = intPreferencesKey("current_level")
     val UNLOCKED_LEVEL = intPreferencesKey("unlocked_level")
     val COMPLETED_LEVELS = stringSetPreferencesKey("completed_levels")
@@ -77,11 +78,22 @@ class ProgressRepository(private val context: Context) {
     val ADSTERRA_ENABLED = booleanPreferencesKey("admin_adsterra_enabled")
     val MONETAG_ZONE_ID = stringPreferencesKey("admin_monetag_zone_id")
     val ADSTERRA_KEY = stringPreferencesKey("admin_adsterra_key")
+    val TEST_ADS_ENABLED = booleanPreferencesKey("admin_test_ads_enabled")
+    val TEST_ADS_DEVICE_ID = stringPreferencesKey("admin_test_ads_device_id")
     val ADMIN_COIN_SYNC_ID = intPreferencesKey("admin_coin_sync_id")
   }
 
   val progressFlow: Flow<SavedProgress> =
     context.dataStore.data.map { prefs ->
+      val completedSet =
+        prefs[Keys.COMPLETED_LEVELS]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()
+      val skippedSet =
+        prefs[Keys.SKIPPED_LEVELS]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()
+      val maxCompletedNext =
+        ((completedSet + skippedSet).maxOrNull()?.plus(1) ?: 1).coerceAtMost(GameConstants.TOTAL_LEVELS)
+      val savedUnlocked = (prefs[Keys.UNLOCKED_LEVEL] ?: 1).coerceIn(1, GameConstants.TOTAL_LEVELS)
+      val highestUnlocked = maxOf(savedUnlocked, maxCompletedNext)
+      val savedCurrent = (prefs[Keys.CURRENT_LEVEL] ?: highestUnlocked).coerceIn(1, GameConstants.TOTAL_LEVELS)
       SavedProgress(
         coins = prefs[Keys.COINS] ?: 120,
         playerName = prefs[Keys.PLAYER_NAME] ?: "",
@@ -93,10 +105,11 @@ class ProgressRepository(private val context: Context) {
         lastWinnerName = prefs[Keys.LAST_WINNER_NAME] ?: "",
         lastWinnerCoins = prefs[Keys.LAST_WINNER_COINS] ?: 0,
         lastWinnerPrize = prefs[Keys.LAST_WINNER_PRIZE] ?: 0,
-        currentLevel = prefs[Keys.CURRENT_LEVEL] ?: 1,
-        unlockedLevel = prefs[Keys.UNLOCKED_LEVEL] ?: 1,
-        completedLevels = prefs[Keys.COMPLETED_LEVELS]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet(),
-        skippedLevels = prefs[Keys.SKIPPED_LEVELS]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet(),
+        leaderboardAdCounter = (prefs[Keys.LEADERBOARD_AD_COUNTER] ?: 0).coerceAtLeast(0),
+        currentLevel = maxOf(savedCurrent, highestUnlocked),
+        unlockedLevel = highestUnlocked,
+        completedLevels = completedSet,
+        skippedLevels = skippedSet,
         soundOn = prefs[Keys.SOUND_ON] ?: true,
         undos = prefs[Keys.UNDOS] ?: 3,
         hints = prefs[Keys.HINTS] ?: 3,
@@ -124,6 +137,8 @@ class ProgressRepository(private val context: Context) {
             rewardedAdUnitId = prefs[Keys.REWARDED_ID] ?: GameConstants.DEFAULT_REWARDED_ID,
             monetagZoneId = prefs[Keys.MONETAG_ZONE_ID] ?: "",
             adsterraKey = prefs[Keys.ADSTERRA_KEY] ?: "",
+            testAdsEnabled = prefs[Keys.TEST_ADS_ENABLED] ?: false,
+            testAdsDeviceId = prefs[Keys.TEST_ADS_DEVICE_ID] ?: "",
             interstitialFrequency = prefs[Keys.INTERSTITIAL_FREQ] ?: 3,
             levelWinCoins = prefs[Keys.LEVEL_WIN_COINS] ?: GameConstants.LEVEL_WIN_COINS,
             dailyBonusCoins = prefs[Keys.DAILY_BONUS_COINS] ?: 10,
@@ -200,8 +215,15 @@ class ProgressRepository(private val context: Context) {
       prefs[Keys.LAST_WINNER_NAME] = progress.lastWinnerName
       prefs[Keys.LAST_WINNER_COINS] = progress.lastWinnerCoins
       prefs[Keys.LAST_WINNER_PRIZE] = progress.lastWinnerPrize
-      prefs[Keys.CURRENT_LEVEL] = progress.currentLevel
-      prefs[Keys.UNLOCKED_LEVEL] = progress.unlockedLevel
+      prefs[Keys.LEADERBOARD_AD_COUNTER] = progress.leaderboardAdCounter.coerceAtLeast(0)
+      val existingUnlocked = (prefs[Keys.UNLOCKED_LEVEL] ?: 1).coerceIn(1, GameConstants.TOTAL_LEVELS)
+      val completedNext =
+        ((progress.completedLevels + progress.skippedLevels).maxOrNull()?.plus(1) ?: 1)
+          .coerceAtMost(GameConstants.TOTAL_LEVELS)
+      val monotonicUnlocked =
+        maxOf(existingUnlocked, progress.unlockedLevel.coerceIn(1, GameConstants.TOTAL_LEVELS), completedNext)
+      prefs[Keys.UNLOCKED_LEVEL] = monotonicUnlocked
+      prefs[Keys.CURRENT_LEVEL] = maxOf(progress.currentLevel.coerceIn(1, GameConstants.TOTAL_LEVELS), monotonicUnlocked)
       prefs[Keys.COMPLETED_LEVELS] = progress.completedLevels.map { it.toString() }.toSet()
       prefs[Keys.SKIPPED_LEVELS] = progress.skippedLevels.map { it.toString() }.toSet()
       prefs[Keys.SOUND_ON] = progress.soundOn
@@ -231,6 +253,8 @@ class ProgressRepository(private val context: Context) {
       prefs[Keys.REWARDED_ID] = admin.rewardedAdUnitId
       prefs[Keys.MONETAG_ZONE_ID] = admin.monetagZoneId
       prefs[Keys.ADSTERRA_KEY] = admin.adsterraKey
+      prefs[Keys.TEST_ADS_ENABLED] = admin.testAdsEnabled
+      prefs[Keys.TEST_ADS_DEVICE_ID] = admin.testAdsDeviceId
       prefs[Keys.INTERSTITIAL_FREQ] = admin.interstitialFrequency
       prefs[Keys.LEVEL_WIN_COINS] = admin.levelWinCoins
       prefs[Keys.DAILY_BONUS_COINS] = admin.dailyBonusCoins

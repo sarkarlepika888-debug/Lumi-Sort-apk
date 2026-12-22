@@ -92,7 +92,11 @@ fun LevelSelectScreen(
       verticalArrangement = Arrangement.spacedBy(12.dp),
       modifier = Modifier.fillMaxSize().widthIn(max = 640.dp),
     ) {
-      items(GameConstants.TOTAL_LEVELS) { index ->
+      items(
+        count = GameConstants.TOTAL_LEVELS,
+        key = { index -> index + 1 },
+        contentType = { "level_tile" },
+      ) { index ->
         val lvl = index + 1
         val unlocked = lvl <= progress.unlockedLevel
         val completed = lvl in progress.completedLevels
@@ -111,10 +115,10 @@ fun LevelSelectScreen(
                 )
               )
               .border(
-                width = if (lvl == progress.currentLevel) 2.dp else 1.dp,
+                width = if (lvl == progress.unlockedLevel) 2.dp else 1.dp,
                 color =
                   when {
-                    lvl == progress.currentLevel -> GoldAccent
+                    lvl == progress.unlockedLevel -> GoldAccent
                     unlocked -> EmeraldAccent.copy(alpha = 0.55f)
                     else -> Color.White.copy(alpha = 0.2f)
                   },

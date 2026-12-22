@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
 import com.example.cloud.CloudFirebaseRepository
+import com.example.cloud.CloudPlayerSaveDoc
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestoreException
 import java.util.Calendar
@@ -42,6 +43,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private var cloudSyncPlayerJob: Job? = null
   private var tournamentWatcherJob: Job? = null
   @Volatile private var isProgressLoaded = false
+  @Volatile private var currentUserEmailVerified = false
 
   init {
     viewModelScope.launch {
@@ -229,11 +231,36 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val repo = cloudRepo ?: return
     val uid = user.uid
     val email = user.email
+    currentUserEmailVerified = user.isEmailVerified
     _uiState.update {
       it.copy(
         signedInUid = uid,
         signedInEmail = email,
       )
+    }
+
+    // 0. Permanently restore & monotonically merge full cloud save (never resets progress on reinstall!)
+    viewModelScope.launch {
+      val cloudSave = runCatching { repo.fetchFullPlayerProgress() }.getOrNull()
+      if (cloudSave != null) {
+        var mergedToSave: SavedProgress? = null
+        _uiState.update { state ->
+          val merged = mergeCloudProgress(state.progress, cloudSave)
+          mergedToSave = merged
+          state.copy(progress = merged)
+        }
+        mergedToSave?.let { merged ->
+          if (isProgressLoaded) {
+            runCatching { repository.saveProgress(merged) }
+          }
+          runCatching { repo.saveFullPlayerProgress(merged) }
+        }
+      } else if (isProgressLoaded) {
+        runCatching { repo.saveFullPlayerProgress(_uiState.value.progress) }
+      }
+      if (_uiState.value.screen == ScreenRoute.HOME || _uiState.value.screen == ScreenRoute.SPLASH) {
+        runCatching { repo.logScreenView("home", todayKey()) }
+      }
     }
 
     // 1. Observe today's real-player tournament leaderboard
@@ -318,6 +345,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   private fun startSplashSequence() {
     viewModelScope.launch {
+      // Phase 1: Always display real app logo first for 2.4 seconds
+      _uiState.update { it.copy(showSplashLogo = true, splashProgress = 0f) }
+      delay(2400L)
+      // Phase 2: Transition to loading progress bar before entering Home
+      _uiState.update { it.copy(showSplashLogo = false, splashProgress = 0f) }
       val durationMs = 1500L
       val tickMs = 30L
       val steps = (durationMs / tickMs).toInt()
@@ -326,6 +358,122 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(splashProgress = i.toFloat() / steps.toFloat()) }
       }
       _uiState.update { it.copy(screen = ScreenRoute.HOME, splashProgress = 1f) }
+    }
+  }
+
+  private fun mergeCloudProgress(local: SavedProgress, cloud: CloudPlayerSaveDoc): SavedProgress {
+    val mergedCompleted =
+      local.completedLevels + cloud.completedLevels.map { it.toInt() }.filter { it in 1..GameConstants.TOTAL_LEVELS }
+    val mergedSkipped =
+      (local.skippedLevels + cloud.skippedLevels.map { it.toInt() }.filter { it in 1..GameConstants.TOTAL_LEVELS }) -
+        mergedCompleted
+    val nextFromCompleted = ((mergedCompleted + mergedSkipped).maxOrNull()?.plus(1) ?: 1)
+      .coerceAtMost(GameConstants.TOTAL_LEVELS)
+    val mergedUnlocked =
+      maxOf(
+        local.unlockedLevel,
+        cloud.unlockedLevel.toInt().coerceIn(1, GameConstants.TOTAL_LEVELS),
+        nextFromCompleted,
+      )
+    val mergedShapes =
+      (local.unlockedShapes + cloud.unlockedShapes.filter { it.isNotBlank() }) + GlassDesign.CLASSIC.id
+    val mergedThemes =
+      (local.unlockedThemes + cloud.unlockedThemes.filter { it.isNotBlank() }) + BgTheme.MIDNIGHT.id
+    val today = todayKey()
+    val localDaily = if (local.dailyTournamentDayKey == today) local.dailyCoinsEarned else 0
+    val cloudDaily = if (cloud.dailyTournamentDayKey == today) cloud.dailyCoinsEarned.toInt().coerceAtLeast(0) else 0
+    val mergedName =
+      if (cloud.playerName.isNotBlank() && local.playerName.isBlank()) cloud.playerName.take(32)
+      else local.playerName.ifBlank { cloud.playerName.take(32) }
+    val mergedAvatar =
+      if (local.completedLevels.isEmpty() && cloud.completedLevels.isNotEmpty() && cloud.playerAvatar.isNotBlank()) {
+        PlayerAvatar.fromId(cloud.playerAvatar)
+      } else local.playerAvatar
+    val mergedActiveShape =
+      if (cloud.activeShape in mergedShapes && local.activeShape == GlassDesign.CLASSIC && cloud.activeShape != GlassDesign.CLASSIC.id) {
+        GlassDesign.fromId(cloud.activeShape)
+      } else local.activeShape
+    val mergedActiveTheme =
+      if (cloud.activeTheme in mergedThemes && local.activeTheme == BgTheme.MIDNIGHT && cloud.activeTheme != BgTheme.MIDNIGHT.id) {
+        BgTheme.fromId(cloud.activeTheme)
+      } else local.activeTheme
+
+    return local.copy(
+      playerName = mergedName,
+      playerAvatar = mergedAvatar,
+      coins = maxOf(local.coins, cloud.coins.toInt().coerceIn(0, 10_000_000)),
+      unlockedLevel = mergedUnlocked,
+      currentLevel = maxOf(local.currentLevel, mergedUnlocked),
+      completedLevels = mergedCompleted,
+      skippedLevels = mergedSkipped,
+      unlockedShapes = mergedShapes,
+      activeShape = mergedActiveShape,
+      unlockedThemes = mergedThemes,
+      activeTheme = mergedActiveTheme,
+      undos = maxOf(local.undos, cloud.undos.toInt().coerceIn(0, 100_000)),
+      hints = maxOf(local.hints, cloud.hints.toInt().coerceIn(0, 100_000)),
+      extraGlasses = maxOf(local.extraGlasses, cloud.extraGlasses.toInt().coerceIn(0, 100_000)),
+      tutorialDone = local.tutorialDone || cloud.tutorialDone,
+      bonusDayIndex = maxOf(local.bonusDayIndex, cloud.bonusDayIndex.toInt().coerceIn(0, 6)),
+      lastBonusClaimDayStr =
+        if (local.lastBonusClaimDayStr == today || cloud.lastBonusClaimDayStr == today) today
+        else local.lastBonusClaimDayStr.ifBlank { cloud.lastBonusClaimDayStr },
+      lastClaimedDayIndex = maxOf(local.lastClaimedDayIndex, cloud.lastClaimedDayIndex.toInt().coerceIn(-1, 6)),
+      dailyTournamentDayKey = today,
+      dailyCoinsEarned = maxOf(localDaily, cloudDaily),
+      lastClaimedTournamentDayKey = local.lastClaimedTournamentDayKey.ifBlank { cloud.lastClaimedTournamentDayKey },
+      lastWinnerName = local.lastWinnerName.ifBlank { cloud.lastWinnerName },
+      lastWinnerCoins = maxOf(local.lastWinnerCoins, cloud.lastWinnerCoins.toInt().coerceAtLeast(0)),
+      lastWinnerPrize = maxOf(local.lastWinnerPrize, cloud.lastWinnerPrize.toInt().coerceAtLeast(0)),
+      leaderboardAdCounter = maxOf(local.leaderboardAdCounter, cloud.leaderboardAdCounter.toInt().coerceAtLeast(0)),
+    )
+  }
+
+  /**
+   * Device-specific Test Ads check:
+   * ONLY returns true for the configured Admin Device ID or verified Owner Admin account
+   * when "Test Ads ON" is switched ON in Admin Panel. All other users ALWAYS see Real Ads!
+   */
+  fun isTestAdsForThisDevice(deviceId: String): Boolean {
+    val state = _uiState.value
+    val cfg = state.progress.adminConfig
+    if (!cfg.testAdsEnabled) return false
+    val matchesDevice =
+      cfg.testAdsDeviceId.isNotBlank() && deviceId.isNotBlank() && deviceId == cfg.testAdsDeviceId.trim()
+    val matchesVerifiedAdmin =
+      currentUserEmailVerified &&
+        state.signedInEmail?.equals(GameConstants.OWNER_ADMIN_EMAIL, ignoreCase = true) == true
+    return matchesDevice || matchesVerifiedAdmin
+  }
+
+  fun resolveBannerAdId(deviceId: String): String =
+    if (isTestAdsForThisDevice(deviceId)) GameConstants.DEFAULT_BANNER_ID
+    else _uiState.value.progress.adminConfig.bannerAdUnitId.ifBlank { GameConstants.DEFAULT_BANNER_ID }
+
+  fun resolveInterstitialAdId(deviceId: String): String =
+    if (isTestAdsForThisDevice(deviceId)) GameConstants.DEFAULT_INTERSTITIAL_ID
+    else _uiState.value.progress.adminConfig.interstitialAdUnitId.ifBlank { GameConstants.DEFAULT_INTERSTITIAL_ID }
+
+  fun resolveRewardedAdId(deviceId: String): String =
+    if (isTestAdsForThisDevice(deviceId)) GameConstants.DEFAULT_REWARDED_ID
+    else _uiState.value.progress.adminConfig.rewardedAdUnitId.ifBlank { GameConstants.DEFAULT_REWARDED_ID }
+
+  fun logAdEvent(adType: String, status: String) {
+    val repo = cloudRepo ?: return
+    if (_uiState.value.signedInUid == null) return
+    val lvl = _uiState.value.progress.currentLevel
+    val day = todayKey()
+    viewModelScope.launch {
+      runCatching { repo.logAdEvent(adType, status, lvl, day) }
+    }
+  }
+
+  fun logScreenView(screenName: String) {
+    val repo = cloudRepo ?: return
+    if (_uiState.value.signedInUid == null) return
+    val day = todayKey()
+    viewModelScope.launch {
+      runCatching { repo.logScreenView(screenName, day) }
     }
   }
 
@@ -343,6 +491,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           delay(450L)
           val day = todayKey()
           runCatching {
+            repo.saveFullPlayerProgress(updated)
             repo.upsertPlayerAnalytics(updated, day, BuildConfig.VERSION_NAME)
             repo.upsertLeaderboardEntry(updated, day)
           }
@@ -387,6 +536,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         tutorialTargetIdx = null,
       )
     }
+    when (screen) {
+      ScreenRoute.HOME -> logScreenView("home")
+      ScreenRoute.STORE -> logScreenView("store")
+      ScreenRoute.LEVELS -> logScreenView("levels")
+      ScreenRoute.GAME -> logScreenView("gameplay")
+      ScreenRoute.SPLASH -> Unit
+    }
   }
 
   fun toggleSound() {
@@ -401,9 +557,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val clamped = level.coerceIn(1, GameConstants.TOTAL_LEVELS)
     historyStack.clear()
     val generatedTubes = LevelGenerator.generateLevelTubes(clamped)
-    saveProgress { it.copy(currentLevel = clamped) }
+    val highestUnlocked = maxOf(_uiState.value.progress.unlockedLevel, clamped)
+    // Keep persisted unlockedLevel monotonic; only update in-memory currentLevel when replaying an earlier level
     _uiState.update {
       it.copy(
+        progress = it.progress.copy(currentLevel = clamped, unlockedLevel = highestUnlocked),
         screen = ScreenRoute.GAME,
         tubes = generatedTubes,
         selectedTubeIdx = null,
@@ -414,6 +572,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         doubleCoinsClaimedThisWin = false,
       )
     }
+    if (clamped >= highestUnlocked) {
+      saveProgress { it.copy(currentLevel = clamped, unlockedLevel = highestUnlocked) }
+    }
+    logScreenView("gameplay")
     refreshTutorialGuide()
   }
 
@@ -548,8 +710,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val lvl = current.currentLevel
     val rewardCoins = current.adminConfig.levelWinCoins
     val nextUnlocked =
-      if (lvl >= current.unlockedLevel && lvl < GameConstants.TOTAL_LEVELS) lvl + 1
-      else current.unlockedLevel
+      maxOf(current.unlockedLevel, (lvl + 1).coerceAtMost(GameConstants.TOTAL_LEVELS))
 
     saveProgress {
       val withCoins = awardEarnedCoins(it, rewardCoins)
@@ -684,6 +845,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   fun openDailyBonusModal() {
     _uiState.update { it.copy(showBonusModal = true) }
+    logScreenView("daily_bonus")
   }
 
   fun closeDailyBonusModal() {
@@ -696,6 +858,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   fun openSpecialOfferModal() {
     _uiState.update { it.copy(showSpecialOfferModal = true) }
+    logScreenView("special_offer")
   }
 
   fun closeSpecialOfferModal() {
@@ -715,7 +878,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       return false
     }
     val settled = settleExpiredTournamentIfNeeded(_uiState.value.progress)
-    if (settled.second != null) {
+    if (settled.second != null || settled.first != _uiState.value.progress) {
       saveProgress { settled.first }
       settled.second?.let { showToast(it) }
     }
@@ -725,7 +888,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         showLeaderboardModal = true,
       )
     }
+    logScreenView("leaderboard")
     return true
+  }
+
+  /**
+   * Persistent repeating pattern for Special Offer -> Leaderboard:
+   * Click 0 -> AD, Click 1 -> No Ad, Click 2 -> No Ad, Click 3 -> AD, Click 4 -> No Ad, ...
+   */
+  fun consumeLeaderboardOfferAdSlot(): Boolean {
+    val currentCounter = _uiState.value.progress.leaderboardAdCounter.coerceAtLeast(0)
+    val shouldShowAd = (currentCounter % 3) == 0
+    saveProgress { it.copy(leaderboardAdCounter = currentCounter + 1) }
+    return shouldShowAd
   }
 
   fun closeLeaderboardModal() {
@@ -734,6 +909,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   fun openSettingsModal() {
     _uiState.update { it.copy(showSettingsModal = true) }
+    logScreenView("settings")
   }
 
   fun closeSettingsModal() {
@@ -746,7 +922,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     banner: PlayerBanner = _uiState.value.progress.playerBanner,
   ) {
     val cleaned = name.trim().ifBlank { _uiState.value.progress.playerName }
-    saveProgress { it.copy(playerName = cleaned, playerAvatar = avatar, playerBanner = banner) }
+    saveProgress {
+      it.copy(
+        playerName = cleaned,
+        playerAvatar = avatar,
+        playerBanner = banner,
+      )
+    }
     soundEffects.playTap(_uiState.value.progress.soundOn)
     _uiState.update { it.copy(showSettingsModal = false) }
     showToast("Profile updated!")
@@ -1035,9 +1217,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       RewardType.SKIP_LEVEL -> {
         val skippedLvl = state.progress.currentLevel
         val nextUnlocked =
-          if (skippedLvl >= state.progress.unlockedLevel && skippedLvl < GameConstants.TOTAL_LEVELS)
-            skippedLvl + 1
-          else state.progress.unlockedLevel
+          maxOf(state.progress.unlockedLevel, (skippedLvl + 1).coerceAtMost(GameConstants.TOTAL_LEVELS))
         val nextLvl = (skippedLvl + 1).coerceAtMost(GameConstants.TOTAL_LEVELS)
 
         saveProgress {
@@ -1046,6 +1226,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
               if (skippedLvl !in it.completedLevels) it.skippedLevels + skippedLvl
               else it.skippedLevels,
             unlockedLevel = nextUnlocked,
+            currentLevel = maxOf(it.currentLevel, nextUnlocked),
           )
         }
         showToast("Skipped to Level $nextLvl")
@@ -1096,10 +1277,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     return "${cal.get(Calendar.YEAR)}-${cal.get(Calendar.MONTH) + 1}-${cal.get(Calendar.DAY_OF_MONTH)}"
   }
 
-  private fun isTournamentLiveNow(): Boolean {
-    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-    return hour in 6..23
-  }
+  private fun isTournamentLiveNow(): Boolean = true
 
   private fun currentTournamentRank(progress: SavedProgress): Int {
     val cloud = _uiState.value.cloudLeaderboardPlayers
@@ -1111,7 +1289,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           userId = "local_self",
           playerName = progress.playerName.ifBlank { "Player" },
           avatar = progress.playerAvatar,
-          currentLevel = progress.currentLevel,
+          currentLevel = progress.unlockedLevel,
           dailyCoinsEarned = progress.dailyCoinsEarned,
           isCurrentUser = true,
         )
@@ -1134,31 +1312,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private fun awardEarnedCoins(progress: SavedProgress, amount: Int): SavedProgress {
     val activeDay = todayKey()
     val settled = settleExpiredTournamentIfNeeded(progress).first
-    val updatedDaily =
-      if (isTournamentLiveNow()) {
-        val base = if (settled.dailyTournamentDayKey == activeDay) settled.dailyCoinsEarned else 0
-        base + amount
-      } else {
-        settled.dailyCoinsEarned
-      }
-    val dayKey = if (isTournamentLiveNow()) activeDay else settled.dailyTournamentDayKey
+    val base = if (settled.dailyTournamentDayKey == activeDay) settled.dailyCoinsEarned else 0
     return settled.copy(
       coins = settled.coins + amount,
-      dailyTournamentDayKey = dayKey,
-      dailyCoinsEarned = updatedDaily,
+      dailyTournamentDayKey = activeDay,
+      dailyCoinsEarned = base + amount,
     )
   }
 
   private fun settleExpiredTournamentIfNeeded(progress: SavedProgress): Pair<SavedProgress, String?> {
     val today = todayKey()
-    val liveNow = isTournamentLiveNow()
     val prevDay = progress.dailyTournamentDayKey
 
-    // If player has daily coins and tournament is currently live today, don't settle yet
-    if (prevDay.isBlank() || (prevDay == today && liveNow)) {
+    // First-time init: start today's 12:00 AM -> 12:00 AM cycle immediately
+    if (prevDay.isBlank()) {
+      return progress.copy(dailyTournamentDayKey = today) to null
+    }
+    // Still inside the same midnight-to-midnight day
+    if (prevDay == today) {
       return progress to null
     }
-    // Tournament countdown finished (crossed midnight into 00:00-05:59 or next day!)
+    // Crossed 12:00 AM midnight! Automatically award winners and restart leaderboard for today.
     if (progress.dailyCoinsEarned > 0 && progress.lastClaimedTournamentDayKey != prevDay) {
       val rank = currentTournamentRank(progress)
       val prize = calculatePrizeForRank(rank, progress.adminConfig.tournamentPrizePool)
@@ -1167,19 +1341,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val updated =
           progress.copy(
             coins = progress.coins + prize,
-            dailyTournamentDayKey = if (liveNow) today else "",
+            dailyTournamentDayKey = today,
             dailyCoinsEarned = 0,
             lastClaimedTournamentDayKey = prevDay,
             lastWinnerName = winnerName,
             lastWinnerCoins = progress.dailyCoinsEarned,
             lastWinnerPrize = prize,
           )
-        return updated to "Tournament #$rank Prize Added: +$prize Coins!"
+        return updated to "Midnight Winner #$rank! +$prize Coins added!"
       }
     }
     val reset =
       progress.copy(
-        dailyTournamentDayKey = if (liveNow) today else "",
+        dailyTournamentDayKey = today,
         dailyCoinsEarned = 0,
       )
     return reset to null

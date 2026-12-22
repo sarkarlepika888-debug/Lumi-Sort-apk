@@ -3,6 +3,7 @@ package com.example
 import android.app.Activity
 import android.media.AudioManager
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,6 +12,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +45,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -55,6 +59,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cloud.attemptSilentSignIn
 import com.example.cloud.authStateFlow
 import com.example.cloud.onGoogleSignInClicked
 import com.example.cloud.signOutGoogle
@@ -117,6 +122,7 @@ class MainActivity : ComponentActivity() {
   private var currentRewardedId = GameConstants.DEFAULT_REWARDED_ID
   private var rewardedEarnedThisShow = false
   private var onRewardedDismissedCallback: (() -> Unit)? = null
+  private var adTelemetryCallback: ((adType: String, status: String) -> Unit)? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -146,6 +152,7 @@ class MainActivity : ComponentActivity() {
           activity = this,
           isSdkReady = isSdkReady,
           isRewardedReady = { rewardedAd != null },
+          onSetAdTelemetry = { cb -> adTelemetryCallback = cb },
           onReloadAllAds = { interId, rewId ->
             if (currentInterstitialId != interId) {
               currentInterstitialId = interId
@@ -176,6 +183,7 @@ class MainActivity : ComponentActivity() {
       return
     }
     isLoadingInterstitial = true
+    adTelemetryCallback?.invoke("interstitial", "request")
     val adRequest = AdRequest.Builder(adUnitId).build()
     InterstitialAd.load(
       adRequest,
@@ -183,6 +191,7 @@ class MainActivity : ComponentActivity() {
         override fun onAdLoaded(ad: InterstitialAd) {
           isLoadingInterstitial = false
           interstitialAd = ad
+          adTelemetryCallback?.invoke("interstitial", "loaded")
           ad.adEventCallback =
             object : InterstitialAdEventCallback {
               override fun onAdDismissedFullScreenContent() {
@@ -205,6 +214,7 @@ class MainActivity : ComponentActivity() {
         override fun onAdFailedToLoad(adError: LoadAdError) {
           isLoadingInterstitial = false
           Log.w(TAG, "Interstitial failed to load: $adError")
+          adTelemetryCallback?.invoke("interstitial", "failed")
           interstitialAd = null
         }
       },
@@ -215,6 +225,7 @@ class MainActivity : ComponentActivity() {
     val ad = interstitialAd
     if (ad != null) {
       interstitialAd = null
+      adTelemetryCallback?.invoke("interstitial", "watched")
       ad.show(this)
     } else {
       loadInterstitialAd(adUnitId)
@@ -226,6 +237,7 @@ class MainActivity : ComponentActivity() {
       return
     }
     isLoadingRewarded = true
+    adTelemetryCallback?.invoke("rewarded", "request")
     val adRequest = AdRequest.Builder(adUnitId).build()
     RewardedAd.load(
       adRequest,
@@ -233,6 +245,7 @@ class MainActivity : ComponentActivity() {
         override fun onAdLoaded(ad: RewardedAd) {
           isLoadingRewarded = false
           rewardedAd = ad
+          adTelemetryCallback?.invoke("rewarded", "loaded")
           ad.adEventCallback =
             object : RewardedAdEventCallback {
               override fun onAdDismissedFullScreenContent() {
@@ -265,6 +278,7 @@ class MainActivity : ComponentActivity() {
         override fun onAdFailedToLoad(adError: LoadAdError) {
           isLoadingRewarded = false
           Log.w(TAG, "Rewarded failed to load: $adError")
+          adTelemetryCallback?.invoke("rewarded", "failed")
           rewardedAd = null
         }
       },
@@ -284,6 +298,7 @@ class MainActivity : ComponentActivity() {
       ad.show(this) {
         runOnUiThread {
           rewardedEarnedThisShow = true
+          adTelemetryCallback?.invoke("rewarded", "watched")
           onEarned()
         }
       }
@@ -300,6 +315,7 @@ fun LumiSortApp(
   activity: Activity,
   isSdkReady: Boolean,
   isRewardedReady: () -> Boolean,
+  onSetAdTelemetry: ((adType: String, status: String) -> Unit) -> Unit,
   onReloadAllAds: (interstitialId: String, rewardedId: String) -> Unit,
   onShowInterstitial: (interstitialId: String) -> Unit,
   onShowRewarded: (rewardedId: String, onEarned: () -> Unit, onDismissed: () -> Unit) -> Boolean,
@@ -320,7 +336,6 @@ fun LumiSortApp(
   val activeTheme = uiState.progress.activeTheme
   val admin = uiState.progress.adminConfig
   var completedCount by remember { mutableIntStateOf(0) }
-  var leaderboardOpenCount by remember { mutableIntStateOf(0) }
   var isLoadingAuth by remember { mutableStateOf(false) }
   var authError by remember { mutableStateOf<String?>(null) }
 
@@ -339,8 +354,34 @@ fun LumiSortApp(
     }
   }
 
+  val deviceId =
+    remember(context) {
+      runCatching {
+        Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
+      }.getOrDefault("")
+    }
+  val effectiveBannerId = viewModel.resolveBannerAdId(deviceId)
+  val effectiveInterstitialId = viewModel.resolveInterstitialAdId(deviceId)
+  val effectiveRewardedId = viewModel.resolveRewardedAdId(deviceId)
+
+  LaunchedEffect(viewModel) {
+    onSetAdTelemetry { adType, status -> viewModel.logAdEvent(adType, status) }
+  }
+
   LaunchedEffect(currentUser?.uid, currentUser?.email) {
     viewModel.onAuthUserChanged(currentUser)
+  }
+
+  // Silently restore previously authorized Google account after reinstall so cloud progress never resets
+  LaunchedEffect(Unit) {
+    if (firebaseAuth?.currentUser == null) {
+      attemptSilentSignIn(
+        context = context,
+        credentialManager = credentialManager,
+        scope = scope,
+        onAuthRestored = { viewModel.onAuthUserChanged(firebaseAuth?.currentUser) },
+      )
+    }
   }
 
   fun triggerGoogleSignIn() {
@@ -380,9 +421,9 @@ fun LumiSortApp(
     }
   }
 
-  LaunchedEffect(isSdkReady, uiState.networkStatus, admin.adsEnabled) {
+  LaunchedEffect(isSdkReady, uiState.networkStatus, admin.adsEnabled, effectiveInterstitialId, effectiveRewardedId) {
     if (isSdkReady && uiState.networkStatus != NetworkStatus.OFFLINE && admin.adsEnabled) {
-      onReloadAllAds(admin.interstitialAdUnitId, admin.rewardedAdUnitId)
+      onReloadAllAds(effectiveInterstitialId, effectiveRewardedId)
     }
   }
 
@@ -396,7 +437,7 @@ fun LumiSortApp(
       }
 
       if (onShowRewarded(
-            admin.rewardedAdUnitId,
+            effectiveRewardedId,
             { viewModel.completePendingReward() },
             { viewModel.cancelPendingReward() },
           )) {
@@ -416,7 +457,7 @@ fun LumiSortApp(
           viewModel.hideAdLoading()
           delay(48)
           if (onShowRewarded(
-                admin.rewardedAdUnitId,
+                effectiveRewardedId,
                 { viewModel.completePendingReward() },
                 { viewModel.cancelPendingReward() },
               )) {
@@ -431,44 +472,64 @@ fun LumiSortApp(
     }
   }
 
-  Column(
-    modifier =
-      Modifier.fillMaxSize()
-        .background(
-          Brush.verticalGradient(
-            colors = listOf(activeTheme.midColor, activeTheme.topColor, activeTheme.bottomColor)
-          )
-        )
-  ) {
-    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-      Crossfade(
-        targetState = uiState.screen,
-        animationSpec = tween(durationMillis = 140),
-        label = "screenCrossfade",
-      ) { screen ->
-        when (screen) {
-          ScreenRoute.SPLASH -> {
-            SplashScreen(progress = uiState.splashProgress)
-          }
-          ScreenRoute.HOME -> {
-            HomeScreen(
-              coins = uiState.progress.coins,
-              currentLevel = uiState.progress.currentLevel,
-              soundOn = uiState.progress.soundOn,
-              adminConfig = admin,
-              signedInEmail = uiState.signedInEmail,
-              isLoadingAuth = isLoadingAuth,
-              onGoogleSignIn = { triggerGoogleSignIn() },
-              onPlayClick = { viewModel.openGame(uiState.progress.currentLevel) },
-              onOpenCoins = { viewModel.openCoinModal() },
-              onOpenSpecialOffer = { viewModel.openSpecialOfferModal() },
-              onOpenSettings = { viewModel.openSettingsModal() },
-              onToggleSound = { viewModel.toggleSound() },
-              onOpenDailyBonus = { viewModel.openDailyBonusModal() },
-              onOpenStore = { viewModel.navigateTo(ScreenRoute.STORE) },
-              onOpenLevels = { viewModel.navigateTo(ScreenRoute.LEVELS) },
+  Box(modifier = Modifier.fillMaxSize()) {
+    if (activeTheme.drawableRes != null) {
+      Image(
+        painter = painterResource(id = activeTheme.drawableRes),
+        contentDescription = activeTheme.displayName,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize(),
+      )
+      Box(
+        modifier =
+          Modifier.fillMaxSize()
+            .background(Color(0xFF070B18).copy(alpha = activeTheme.scrimAlpha))
+      )
+    } else {
+      Box(
+        modifier =
+          Modifier.fillMaxSize()
+            .background(
+              Brush.verticalGradient(
+                colors = listOf(activeTheme.midColor, activeTheme.topColor, activeTheme.bottomColor)
+              )
             )
-          }
+      )
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+      Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        Crossfade(
+          targetState = uiState.screen,
+          animationSpec = tween(durationMillis = 140),
+          label = "screenCrossfade",
+        ) { screen ->
+          when (screen) {
+            ScreenRoute.SPLASH -> {
+              SplashScreen(
+                showLogoPhase = uiState.showSplashLogo,
+                progress = uiState.splashProgress,
+              )
+            }
+            ScreenRoute.HOME -> {
+              HomeScreen(
+                coins = uiState.progress.coins,
+                currentLevel = uiState.progress.unlockedLevel,
+                soundOn = uiState.progress.soundOn,
+                adminConfig = admin,
+                signedInEmail = uiState.signedInEmail,
+                isLoadingAuth = isLoadingAuth,
+                onGoogleSignIn = { triggerGoogleSignIn() },
+                onPlayClick = { viewModel.openGame(uiState.progress.unlockedLevel) },
+                onOpenCoins = { viewModel.openCoinModal() },
+                onOpenSpecialOffer = { viewModel.openSpecialOfferModal() },
+                onOpenSettings = { viewModel.openSettingsModal() },
+                onToggleSound = { viewModel.toggleSound() },
+                onOpenDailyBonus = { viewModel.openDailyBonusModal() },
+                onOpenStore = { viewModel.navigateTo(ScreenRoute.STORE) },
+                onOpenLevels = { viewModel.navigateTo(ScreenRoute.LEVELS) },
+              )
+            }
           ScreenRoute.STORE -> {
             StoreScreen(
               progress = uiState.progress,
@@ -511,7 +572,7 @@ fun LumiSortApp(
         MaintenanceOverlay(
           title = "Account Suspended",
           message = uiState.banReason.ifBlank {
-            "Your account has been suspended by the LumiSort 3D Administrator."
+            "Your account has been suspended by the LumiSort Administrator."
           },
         )
       } else if (admin.maintenanceMode && uiState.screen != ScreenRoute.SPLASH) {
@@ -541,7 +602,7 @@ fun LumiSortApp(
                 admin.interstitialEnabled &&
                 uiState.networkStatus != NetworkStatus.OFFLINE &&
                 completedCount % freq == 0) {
-              onShowInterstitial(admin.interstitialAdUnitId)
+              onShowInterstitial(effectiveInterstitialId)
             }
             viewModel.nextLevel()
           },
@@ -557,12 +618,13 @@ fun LumiSortApp(
           onDismiss = { viewModel.closeSpecialOfferModal() },
           onOpenLeaderboard = {
             if (viewModel.openLeaderboardFromOffer()) {
-              leaderboardOpenCount++
-              // Show a brief ad occasionally (every 3rd Leaderboard visit) when online
-              if (admin.adsEnabled &&
+              val shouldShowAd = viewModel.consumeLeaderboardOfferAdSlot()
+              // Exact repeating pattern persisted across restarts: 1 Ad, 2 No Ad, 1 Ad, 2 No Ad...
+              if (shouldShowAd &&
+                  admin.adsEnabled &&
                   admin.interstitialEnabled &&
-                  leaderboardOpenCount % 3 == 1) {
-                onShowInterstitial(admin.interstitialAdUnitId)
+                  uiState.networkStatus != NetworkStatus.OFFLINE) {
+                onShowInterstitial(effectiveInterstitialId)
               }
             }
           },
@@ -577,13 +639,11 @@ fun LumiSortApp(
         LeaderboardModal(
           playerName = uiState.progress.playerName.ifBlank { "Player" },
           playerAvatar = uiState.progress.playerAvatar,
-          playerLevel = uiState.progress.currentLevel,
+          playerLevel = uiState.progress.unlockedLevel,
           dailyCoinsEarned = uiState.progress.dailyCoinsEarned,
           totalCoins = uiState.progress.coins,
           tournamentPrizePool = admin.tournamentPrizePool,
           cloudPlayers = uiState.cloudLeaderboardPlayers,
-          isSignedIn = uiState.signedInUid != null,
-          onGoogleSignIn = { triggerGoogleSignIn() },
           lastWinnerName = uiState.progress.lastWinnerName,
           lastWinnerCoins = uiState.progress.lastWinnerCoins,
           lastWinnerPrize = uiState.progress.lastWinnerPrize,
@@ -598,11 +658,9 @@ fun LumiSortApp(
           currentName = uiState.progress.playerName.ifBlank { "Player" },
           currentAvatar = uiState.progress.playerAvatar,
           soundOn = uiState.progress.soundOn,
-          signedInEmail = uiState.signedInEmail,
-          isLoadingAuth = isLoadingAuth,
-          onGoogleSignIn = { triggerGoogleSignIn() },
-          onGoogleSignOut = { triggerSignOut() },
-          onSaveProfile = { name, avatar -> viewModel.updatePlayerProfile(name, avatar) },
+          onSaveProfile = { name, avatar ->
+            viewModel.updatePlayerProfile(name, avatar)
+          },
           onToggleSound = { viewModel.toggleSound() },
           onDismiss = { viewModel.closeSettingsModal() },
         )
@@ -723,23 +781,27 @@ fun LumiSortApp(
             .background(Color(0xFF050811))
             .navigationBarsPadding(),
       ) {
-        androidx.compose.runtime.key(admin.bannerAdUnitId) {
+        androidx.compose.runtime.key(effectiveBannerId) {
           AndroidView(
             factory = { ctx ->
               AdView(ctx).apply {
                 runCatching {
                   val adSize =
                     AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, 360)
-                  val request = BannerAdRequest.Builder(admin.bannerAdUnitId, adSize).build()
+                  val request = BannerAdRequest.Builder(effectiveBannerId, adSize).build()
+                  viewModel.logAdEvent("banner", "request")
                   loadAd(
                     request,
                     object : AdLoadCallback<BannerAd> {
                       override fun onAdLoaded(ad: BannerAd) {
                         Log.d(TAG, "Banner ad loaded.")
+                        viewModel.logAdEvent("banner", "loaded")
+                        viewModel.logAdEvent("banner", "watched")
                       }
 
                       override fun onAdFailedToLoad(adError: LoadAdError) {
                         Log.w(TAG, "Banner ad failed to load: $adError")
+                        viewModel.logAdEvent("banner", "failed")
                       }
                     },
                   )
@@ -752,6 +814,7 @@ fun LumiSortApp(
           )
         }
       }
+    }
     }
   }
 }

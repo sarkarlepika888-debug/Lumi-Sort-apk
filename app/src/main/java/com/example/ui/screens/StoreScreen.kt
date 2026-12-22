@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,24 +17,30 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.game.BgTheme
 import com.example.game.GlassDesign
@@ -47,6 +54,11 @@ import com.example.ui.theme.EmeraldAccent
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.PanelBorder
 import com.example.ui.theme.SkyAccent
+import java.text.NumberFormat
+import java.util.Locale
+
+private fun formatStorePrice(price: Int): String =
+  NumberFormat.getNumberInstance(Locale.US).format(price)
 
 @Composable
 fun StoreScreen(
@@ -106,111 +118,53 @@ fun StoreScreen(
 
     LazyColumn(
       contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-      verticalArrangement = Arrangement.spacedBy(22.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
       modifier = Modifier.fillMaxSize().widthIn(max = 640.dp),
     ) {
-      item {
+      item(key = "hdr_glasses", contentType = "header") {
         SectionHeader(
           title = stringResource(R.string.store_glasses_title),
           subtitle = stringResource(R.string.store_glasses_sub),
           subtitleColor = GoldAccent,
         )
-        Spacer(modifier = Modifier.height(10.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-          GlassDesign.entries.chunked(2).forEach { rowItems ->
-            Row(
-              horizontalArrangement = Arrangement.spacedBy(12.dp),
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              rowItems.forEach { design ->
-                val owned = design.id in progress.unlockedShapes
-                val active = progress.activeShape == design
-                StoreItemCard(
-                  title = design.displayName,
-                  active = active,
-                  owned = owned,
-                  price = discountedPrice(design.price),
-                  testTag = "store_glass_${design.id}",
-                  onClick = { onSelectOrBuyGlass(design) },
-                  modifier = Modifier.weight(1f),
-                ) {
-                  Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.height(78.dp),
-                  ) {
-                    GlassTubeView(
-                      tube = TubeState(listOf(1, 0)),
-                      design = design,
-                      isSelected = false,
-                      isPouringSource = false,
-                      pourTiltDirection = 0f,
-                      interactive = false,
-                      modifier = Modifier.scale(0.56f),
-                    )
-                  }
-                }
-              }
-              if (rowItems.size == 1) Spacer(modifier = Modifier.weight(1f))
-            }
-          }
-        }
       }
 
-      item {
+      // Single-column vertical list of glasses (one after another)
+      items(GlassDesign.entries, key = { "glass_${it.id}" }, contentType = { "glass" }) { design ->
+        val owned = design.id in progress.unlockedShapes
+        val active = progress.activeShape == design
+        GlassStoreRowCard(
+          design = design,
+          active = active,
+          owned = owned,
+          price = discountedPrice(design.price),
+          onClick = { onSelectOrBuyGlass(design) },
+        )
+      }
+
+      item(key = "hdr_themes", contentType = "header") {
+        Spacer(modifier = Modifier.height(10.dp))
         SectionHeader(
           title = stringResource(R.string.store_themes_title),
           subtitle = stringResource(R.string.store_themes_sub),
           subtitleColor = SkyAccent,
         )
-        Spacer(modifier = Modifier.height(10.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-          BgTheme.entries.chunked(2).forEach { rowItems ->
-            Row(
-              horizontalArrangement = Arrangement.spacedBy(12.dp),
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              rowItems.forEach { theme ->
-                val owned = theme.id in progress.unlockedThemes
-                val active = progress.activeTheme == theme
-                StoreItemCard(
-                  title = theme.displayName,
-                  active = active,
-                  owned = owned,
-                  price = discountedPrice(theme.price),
-                  testTag = "store_theme_${theme.id}",
-                  onClick = { onSelectOrBuyTheme(theme) },
-                  modifier = Modifier.weight(1f),
-                ) {
-                  Box(
-                    contentAlignment = Alignment.Center,
-                    modifier =
-                      Modifier.fillMaxWidth()
-                        .height(58.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                          Brush.linearGradient(listOf(theme.midColor, theme.topColor))
-                        )
-                        .border(
-                          1.dp,
-                          Color.White.copy(alpha = 0.24f),
-                          RoundedCornerShape(12.dp),
-                        ),
-                  ) {
-                    Text(
-                      text = theme.displayName,
-                      color = Color.White,
-                      style = MaterialTheme.typography.labelMedium,
-                      fontWeight = FontWeight.ExtraBold,
-                    )
-                  }
-                }
-              }
-              if (rowItems.size == 1) Spacer(modifier = Modifier.weight(1f))
-            }
-          }
-        }
-        Spacer(modifier = Modifier.height(20.dp))
       }
+
+      // Themes section directly below glasses with crisp cropped background artwork
+      items(BgTheme.entries, key = { "theme_${it.id}" }, contentType = { "theme" }) { theme ->
+        val owned = theme.id in progress.unlockedThemes
+        val active = progress.activeTheme == theme
+        ThemeStoreRowCard(
+          theme = theme,
+          active = active,
+          owned = owned,
+          price = discountedPrice(theme.price),
+          onClick = { onSelectOrBuyTheme(theme) },
+        )
+      }
+
+      item(key = "footer_spacer", contentType = "spacer") { Spacer(modifier = Modifier.height(18.dp)) }
     }
   }
 }
@@ -220,13 +174,13 @@ private fun SectionHeader(title: String, subtitle: String, subtitleColor: Color)
   Row(
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically,
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
   ) {
     Text(
       text = title.uppercase(),
       style = MaterialTheme.typography.labelMedium,
       fontWeight = FontWeight.ExtraBold,
-      color = Color(0xFFE2E8F0),
+      color = Color(0xFFF1F5F9),
     )
     Text(
       text = subtitle,
@@ -238,93 +192,278 @@ private fun SectionHeader(title: String, subtitle: String, subtitleColor: Color)
 }
 
 @Composable
-private fun StoreItemCard(
-  title: String,
+private fun GlassStoreRowCard(
+  design: GlassDesign,
+  active: Boolean,
+  owned: Boolean,
+  price: Int,
+  onClick: () -> Unit,
+) {
+  val cardShape = RoundedCornerShape(22.dp)
+  val borderColor =
+    when {
+      active -> EmeraldAccent
+      design == GlassDesign.CRYSTAL_VIAL -> GoldAccent.copy(alpha = 0.72f)
+      else -> PanelBorder
+    }
+  val bgBrush =
+    if (active) {
+      Brush.horizontalGradient(
+        listOf(EmeraldAccent.copy(alpha = 0.24f), Color(0x990F172A))
+      )
+    } else {
+      Brush.horizontalGradient(
+        listOf(Color(0xC01E293B), Color(0xB30F172A))
+      )
+    }
+
+  val previewColors =
+    when (design) {
+      GlassDesign.CLASSIC -> listOf(1, 0, 2)
+      GlassDesign.SQUARE_BOTTLE -> listOf(1, 7, 3)
+      GlassDesign.ROUND_FLASK -> listOf(7, 4, 1)
+      GlassDesign.MILK_BOTTLE -> listOf(2, 6, 3)
+      GlassDesign.HONEY_JAR -> listOf(3, 5, 3)
+      GlassDesign.CRYSTAL_VIAL -> listOf(4, 7, 1)
+    }
+
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(14.dp),
+    modifier =
+      Modifier.fillMaxWidth()
+        .clip(cardShape)
+        .background(bgBrush)
+        .border(if (active) 2.dp else 1.dp, borderColor, cardShape)
+        .padding(horizontal = 12.dp, vertical = 10.dp),
+  ) {
+    // Consistent cartoon glass preview frame
+    Box(
+      contentAlignment = Alignment.Center,
+      modifier =
+        Modifier.size(width = 76.dp, height = 86.dp)
+          .clip(RoundedCornerShape(16.dp))
+          .background(
+            Brush.radialGradient(
+              listOf(design.accentColor.copy(alpha = 0.26f), Color(0x660B1120))
+            )
+          )
+          .border(1.dp, design.accentColor.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
+    ) {
+      GlassTubeView(
+        tube = TubeState(previewColors),
+        design = design,
+        isSelected = false,
+        isPouringSource = false,
+        pourTiltDirection = 0f,
+        tubeWidth = 42.dp,
+        tubeHeight = 68.dp,
+        interactive = false,
+      )
+    }
+
+    Column(
+      verticalArrangement = Arrangement.spacedBy(4.dp),
+      modifier = Modifier.weight(1f),
+    ) {
+      Text(
+        text = design.displayName,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.ExtraBold,
+        color = Color.White,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Text(
+        text = design.subtitle,
+        style = MaterialTheme.typography.bodySmall,
+        fontWeight = FontWeight.SemiBold,
+        color = design.accentColor,
+        maxLines = 1,
+      )
+      if (!owned && price > 0) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+          StylishCoinIcon(size = 15.dp)
+          Text(
+            text = "${formatStorePrice(price)} Coins",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = Color(0xFFFEF08A),
+          )
+        }
+      } else {
+        Text(
+          text = if (active) "Active in Game" else "Unlocked",
+          fontSize = 11.sp,
+          fontWeight = FontWeight.Bold,
+          color = if (active) EmeraldAccent else Color(0xFFCBD5E1),
+        )
+      }
+    }
+
+    StoreActionPill(
+      active = active,
+      owned = owned,
+      price = price,
+      testTag = "store_glass_${design.id}",
+      onClick = onClick,
+    )
+  }
+}
+
+@Composable
+private fun ThemeStoreRowCard(
+  theme: BgTheme,
+  active: Boolean,
+  owned: Boolean,
+  price: Int,
+  onClick: () -> Unit,
+) {
+  val cardShape = RoundedCornerShape(22.dp)
+  val borderColor =
+    when {
+      active -> EmeraldAccent
+      theme == BgTheme.ROYAL_GOLD -> GoldAccent.copy(alpha = 0.78f)
+      else -> PanelBorder
+    }
+
+  Box(
+    modifier =
+      Modifier.fillMaxWidth()
+        .height(104.dp)
+        .clip(cardShape)
+        .border(if (active) 2.dp else 1.dp, borderColor, cardShape),
+  ) {
+    if (theme.drawableRes != null) {
+      Image(
+        painter = painterResource(id = theme.drawableRes),
+        contentDescription = theme.displayName,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize(),
+      )
+    } else {
+      Box(
+        modifier =
+          Modifier.fillMaxSize()
+            .background(
+              Brush.linearGradient(listOf(theme.midColor, theme.topColor, theme.bottomColor))
+            )
+      )
+    }
+
+    // Contrast scrim so title, price, and button stay crisp on bright artwork
+    Box(
+      modifier =
+        Modifier.fillMaxSize()
+          .background(
+            Brush.horizontalGradient(
+              listOf(
+                Color(0xB8070B18),
+                Color(0x70070B18),
+                Color(0x99070B18),
+              )
+            )
+          )
+    )
+
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+      modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+      Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.weight(1f),
+      ) {
+        Text(
+          text = theme.displayName,
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.Black,
+          color = Color.White,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        if (!owned && price > 0) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+          ) {
+            StylishCoinIcon(size = 15.dp)
+            Text(
+              text = "${formatStorePrice(price)} Coins",
+              fontSize = 12.sp,
+              fontWeight = FontWeight.ExtraBold,
+              color = Color(0xFFFEF08A),
+            )
+          }
+        } else {
+          Text(
+            text = if (active) "Applied on Home & Game" else "Unlocked Theme",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (active) EmeraldAccent else Color(0xFFE2E8F0),
+          )
+        }
+      }
+
+      Spacer(modifier = Modifier.width(12.dp))
+
+      StoreActionPill(
+        active = active,
+        owned = owned,
+        price = price,
+        testTag = "store_theme_${theme.id}",
+        onClick = onClick,
+      )
+    }
+  }
+}
+
+@Composable
+private fun StoreActionPill(
   active: Boolean,
   owned: Boolean,
   price: Int,
   testTag: String,
   onClick: () -> Unit,
-  modifier: Modifier = Modifier,
-  preview: @Composable () -> Unit,
 ) {
-  val cardShape = RoundedCornerShape(20.dp)
-  val borderColor = if (active) EmeraldAccent else PanelBorder
-  val bgBrush =
-    if (active) {
-      Brush.verticalGradient(
-        listOf(EmeraldAccent.copy(alpha = 0.2f), EmeraldAccent.copy(alpha = 0.08f))
-      )
-    } else {
-      Brush.verticalGradient(
-        listOf(Color.White.copy(alpha = 0.1f), Color.White.copy(alpha = 0.03f))
-      )
-    }
-
-  Column(
-    horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(8.dp),
+  Box(
+    contentAlignment = Alignment.Center,
     modifier =
-      modifier
-        .clip(cardShape)
-        .background(bgBrush)
-        .border(1.dp, borderColor, cardShape)
-        .padding(12.dp),
+      Modifier.testTag(testTag)
+        .widthIn(min = 98.dp)
+        .heightIn(min = 48.dp)
+        .clip(RoundedCornerShape(14.dp))
+        .background(
+          if (active) Brush.horizontalGradient(listOf(EmeraldAccent, EmeraldAccent))
+          else Brush.horizontalGradient(listOf(Color(0xFF0284C7), Color(0xFF4F46E5)))
+        )
+        .clickable(enabled = !active, onClick = onClick)
+        .padding(horizontal = 14.dp, vertical = 10.dp),
   ) {
-    preview()
-    Text(
-      text = title,
-      style = MaterialTheme.typography.bodyMedium,
-      fontWeight = FontWeight.ExtraBold,
-      color = Color.White,
-    )
-    val btnLabel =
-      when {
-        active -> "Equipped"
-        owned -> "Select"
-        else -> "Buy ($price)"
-      }
-    Box(
-      contentAlignment = Alignment.Center,
-      modifier =
-        Modifier.testTag(testTag)
-          .fillMaxWidth()
-          .heightIn(min = 48.dp)
-          .clip(RoundedCornerShape(12.dp))
-          .background(
-            if (active) Brush.horizontalGradient(listOf(EmeraldAccent, EmeraldAccent))
-            else Brush.horizontalGradient(listOf(Color(0xFF0284C7), Color(0xFF4F46E5)))
-          )
-          .clickable(enabled = !active, onClick = onClick)
-          .padding(horizontal = 10.dp, vertical = 10.dp),
-    ) {
     if (!active && !owned) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
       ) {
+        StylishCoinIcon(size = 15.dp)
         Text(
-          text = "Buy",
+          text = formatStorePrice(price),
           style = MaterialTheme.typography.labelMedium,
-          fontWeight = FontWeight.ExtraBold,
-          color = Color.White,
-        )
-        StylishCoinIcon(size = 16.dp)
-        Text(
-          text = "$price",
-          style = MaterialTheme.typography.labelMedium,
-          fontWeight = FontWeight.ExtraBold,
+          fontWeight = FontWeight.Black,
           color = Color(0xFFFEF08A),
         )
       }
     } else {
       Text(
-        text = btnLabel,
+        text = if (active) "Equipped" else "Equip",
         style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Black,
         color = if (active) Color(0xFF052E16) else Color.White,
       )
-    }
     }
   }
 }
