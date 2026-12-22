@@ -1,0 +1,780 @@
+package com.lumisort.admin
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.ListenerRegistration
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+class AdminViewModel(application: Application) : AndroidViewModel(application) {
+  private val ctx = application.applicationContext
+  private val auth = AdminFirebase.auth(ctx)
+  private val db = AdminFirebase.firestore(ctx)
+
+  private val _ui = MutableStateFlow(AdminUiState())
+  val ui: StateFlow<AdminUiState> = _ui.asStateFlow()
+
+  private var listeners = mutableListOf<ListenerRegistration>()
+  private var storedAdminHash: String? = null
+  private var storedGameHash: String? = null
+  private var rawPlayers: List<Map<String, Any?>> = emptyList()
+  private var rawAdEvents: List<Pair<String, Map<String, Any?>>> = emptyList()
+  private var rawScreenEvents: List<Map<String, Any?>> = emptyList()
+  private var rawWebsiteEvents: List<Map<String, Any?>> = emptyList()
+  private var hasPrunedOldAdEvents = false
+
+  init {
+    refreshAuthState()
+  }
+
+  fun refreshAuthState() {
+    val user = auth.currentUser
+    if (user == null) {
+      stopListeners()
+      storedAdminHash = null
+      storedGameHash = null
+      _ui.value = AdminUiState(door = AdminDoor.AUTH_GATE)
+      return
+    }
+    _ui.update {
+      it.copy(
+        signedInEmail = user.email,
+        signedInUid = user.uid,
+        isLoading = true,
+        authError = null,
+      )
+    }
+    viewModelScope.launch {
+      val authorized =
+        try {
+          if (user.email == AdminFirebase.OWNER_EMAIL && user.isEmailVerified) {
+            true
+          } else {
+            db.collection("admins").document(user.uid).get().await().exists()
+          }
+        } catch (_: Exception) {
+          false
+        }
+      if (!authorized) {
+        _ui.update {
+          it.copy(
+            isLoading = false,
+            isAuthorizedOwner = false,
+            door = AdminDoor.AUTH_GATE,
+            authError = "Access denied for ${user.email ?: user.uid}. Use the authorized owner account.",
+          )
+        }
+        return@launch
+      }
+      loadSecurityConfig()
+    }
+  }
+
+  private suspend fun loadSecurityConfig() {
+    try {
+      val snap = db.collection("admin_private").document("security").get().await()
+      storedAdminHash = snap.getString("passwordHash")
+      storedGameHash = snap.getString("gamePasswordHash")
+      val hint = snap.getString("hint").orEmpty()
+      val configured = storedAdminHash?.length == 64
+      _ui.update {
+        it.copy(
+          isLoading = false,
+          isAuthorizedOwner = true,
+          isSecurityConfigured = configured,
+          securityHint = hint,
+          passwordError = null,
+          door = AdminDoor.PASSWORD_GATE,
+        )
+      }
+    } catch (e: Exception) {
+      _ui.update {
+        it.copy(
+          isLoading = false,
+          isAuthorizedOwner = true,
+          isSecurityConfigured = false,
+          passwordError = e.localizedMessage ?: "Failed to load password settings.",
+          door = AdminDoor.PASSWORD_GATE,
+        )
+      }
+    }
+  }
+
+  fun setupBothPasswords(adminPw: String, confirmAdminPw: String, gamePw: String, hint: String) {
+    val cleanAdmin = adminPw.trim()
+    val cleanConfirm = confirmAdminPw.trim()
+    val cleanGame = gamePw.trim()
+    when {
+      cleanAdmin.length < 4 -> setPasswordError("Admin Password must be at least 4 characters.")
+      cleanAdmin != cleanConfirm -> setPasswordError("Admin passwords do not match.")
+      cleanGame.length < 4 -> setPasswordError("Game Password must be at least 4 characters.")
+      cleanGame == cleanAdmin ->
+        setPasswordError("Admin Password and Game Password must be different.")
+      else -> {
+        _ui.update { it.copy(isLoading = true, passwordError = null) }
+        viewModelScope.launch {
+          try {
+            val adminHash = AdminFirebase.hashAdminPassword(cleanAdmin)
+            val gameHash = AdminFirebase.hashGamePassword(cleanGame)
+            val payload =
+              mutableMapOf<String, Any>(
+                "passwordHash" to adminHash,
+                "gamePasswordHash" to gameHash,
+                "updatedAt" to FieldValue.serverTimestamp(),
+              )
+            if (hint.trim().isNotEmpty()) payload["hint"] = hint.trim().take(60)
+            db.collection("admin_private").document("security").set(payload).await()
+            storedAdminHash = adminHash
+            storedGameHash = gameHash
+            _ui.update {
+              it.copy(
+                isLoading = false,
+                isSecurityConfigured = true,
+                securityHint = hint.trim().take(60),
+                door = AdminDoor.ADMIN_PANEL,
+                statusMessage = "Both passwords saved!",
+              )
+            }
+            startLiveListeners()
+          } catch (e: Exception) {
+            _ui.update {
+              it.copy(
+                isLoading = false,
+                passwordError = e.localizedMessage ?: "Could not save passwords.",
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+
+  fun submitUnlockPassword(rawPw: String) {
+    val clean = rawPw.trim()
+    if (clean.isEmpty()) {
+      setPasswordError("Wrong Password")
+      return
+    }
+    val adminCandidate = AdminFirebase.hashAdminPassword(clean)
+    val gameCandidate = AdminFirebase.hashGamePassword(clean)
+    when {
+      storedAdminHash != null && adminCandidate == storedAdminHash -> {
+        _ui.update { it.copy(passwordError = null, door = AdminDoor.ADMIN_PANEL) }
+        startLiveListeners()
+      }
+      storedGameHash != null && gameCandidate == storedGameHash -> {
+        stopListeners()
+        _ui.update { it.copy(passwordError = null, door = AdminDoor.MISSION_GAME) }
+      }
+      else -> setPasswordError(ctx.getString(R.string.wrong_password))
+    }
+  }
+
+  fun lockBackToPasswordGate() {
+    stopListeners()
+    _ui.update {
+      it.copy(
+        passwordError = null,
+        statusMessage = null,
+        door = if (auth.currentUser != null && it.isAuthorizedOwner) AdminDoor.PASSWORD_GATE else AdminDoor.AUTH_GATE,
+      )
+    }
+  }
+
+  fun clearMessages() {
+    _ui.update { it.copy(statusMessage = null, passwordError = null, authError = null) }
+  }
+
+  fun setAuthError(msg: String) {
+    _ui.update { it.copy(isLoading = false, authError = msg) }
+  }
+
+  private fun setPasswordError(msg: String) {
+    _ui.update { it.copy(passwordError = msg, isLoading = false) }
+  }
+
+  private fun startLiveListeners() {
+    stopListeners()
+    hasPrunedOldAdEvents = false
+
+    listeners +=
+      db.collection("website_controls").document("global").addSnapshotListener { snap, _ ->
+        if (snap != null && snap.exists()) {
+          _ui.update { s ->
+            s.copy(
+              website =
+                s.website.copy(
+                  websiteOn = snap.getBoolean("website_on") ?: true,
+                  downloadButtonOn = snap.getBoolean("download_button_on") ?: true,
+                  websiteAdsOn = snap.getBoolean("website_ads_on") ?: true,
+                  maintenanceMessage =
+                    snap.getString("maintenance_message") ?: "Website is under maintenance",
+                  existsInDb = true,
+                )
+            )
+          }
+        }
+      }
+
+    listeners +=
+      db.collection("website_events").addSnapshotListener { snap, _ ->
+        rawWebsiteEvents = snap?.documents?.map { it.data.orEmpty() }.orEmpty()
+        recomputeWebsiteStats()
+      }
+
+    listeners +=
+      db.collection("adminControls").document("global").addSnapshotListener { snap, _ ->
+        if (snap != null && snap.exists()) {
+          val d = snap.data.orEmpty()
+          _ui.update { s ->
+            s.copy(
+              adControls =
+                GameAdControlsState(
+                  adsOn = d["ads_on"] as? Boolean ?: true,
+                  bannerAdsOn = d["banner_ads_on"] as? Boolean ?: true,
+                  interstitialAdsOn = d["interstitial_ads_on"] as? Boolean ?: true,
+                  rewardedAdsOn = d["rewarded_ads_on"] as? Boolean ?: true,
+                  admobEnabled = d["admob_enabled"] as? Boolean ?: true,
+                  monetagEnabled = d["monetag_enabled"] as? Boolean ?: false,
+                  adsterraEnabled = d["adsterra_enabled"] as? Boolean ?: false,
+                  bannerAdUnitId = d["banner_ad_unit_id"] as? String ?: s.adControls.bannerAdUnitId,
+                  interstitialAdUnitId =
+                    d["interstitial_ad_unit_id"] as? String ?: s.adControls.interstitialAdUnitId,
+                  rewardedAdUnitId =
+                    d["rewarded_ad_unit_id"] as? String ?: s.adControls.rewardedAdUnitId,
+                  monetagZoneId = d["monetag_zone_id"] as? String ?: "",
+                  adsterraKey = d["adsterra_key"] as? String ?: "",
+                  interstitialAfterLevel = (d["interstitial_after_level"] as? Number)?.toInt() ?: 3,
+                  levelWinCoins = (d["level_win_coins"] as? Number)?.toInt() ?: 25,
+                  dailyBonusCoins = (d["daily_bonus_coins"] as? Number)?.toInt() ?: 10,
+                  doubleCoinMultiplier = (d["double_coin_multiplier"] as? Number)?.toInt() ?: 2,
+                  specialOfferCoins = (d["special_offer_coins"] as? Number)?.toInt() ?: 100,
+                  freeCoinsBonus = (d["free_coins_bonus"] as? Number)?.toInt() ?: 25,
+                  tournamentPrizePool = (d["tournament_prize_pool"] as? Number)?.toInt() ?: 5000,
+                  storeDiscountPercent = (d["store_discount_percent"] as? Number)?.toInt() ?: 0,
+                  dailyBonusEnabled = d["daily_bonus_enabled"] as? Boolean ?: true,
+                  storeEnabled = d["store_enabled"] as? Boolean ?: true,
+                  leaderboardEnabled = d["leaderboard_enabled"] as? Boolean ?: true,
+                  specialOfferEnabled = d["special_offer_enabled"] as? Boolean ?: true,
+                  hintsEnabled = d["hints_enabled"] as? Boolean ?: true,
+                  extraGlassEnabled = d["extra_glass_enabled"] as? Boolean ?: true,
+                  skipLevelEnabled = d["skip_level_enabled"] as? Boolean ?: true,
+                  maintenanceMode = d["maintenance_mode"] as? Boolean ?: false,
+                  maintenanceMessage =
+                    d["maintenance_message"] as? String ?: s.adControls.maintenanceMessage,
+                  homeNoticeEnabled = d["home_notice_enabled"] as? Boolean ?: false,
+                  homeNoticeBanner = d["home_notice_banner"] as? String ?: "",
+                  testAdsEnabled = d["test_ads_enabled"] as? Boolean ?: false,
+                  testAdsDeviceId = d["test_ads_device_id"] as? String ?: "",
+                  existsInDb = true,
+                )
+            )
+          }
+          recomputeAdReports()
+        }
+      }
+
+    listeners +=
+      db.collection("players").addSnapshotListener { snap, _ ->
+        rawPlayers = snap?.documents?.map { it.data.orEmpty() + ("_docId" to it.id) }.orEmpty()
+        recomputePlayers()
+      }
+
+    listeners +=
+      db.collection("ad_events").addSnapshotListener { snap, _ ->
+        rawAdEvents = snap?.documents?.map { it.id to it.data.orEmpty() }.orEmpty()
+        pruneExpiredAdEvents()
+        recomputeAdReports()
+      }
+
+    listeners +=
+      db.collection("screen_events").addSnapshotListener { snap, _ ->
+        rawScreenEvents = snap?.documents?.map { it.data.orEmpty() }.orEmpty()
+        recomputeMostViewed()
+      }
+
+    listeners +=
+      db.collection("ad_earnings").document("summary").addSnapshotListener { snap, _ ->
+        if (snap != null && snap.exists()) {
+          val d = snap.data.orEmpty()
+          _ui.update { s ->
+            s.copy(
+              adEarnings =
+                s.adEarnings.copy(
+                  rewardedRevenueUsd = (d["rewardedRevenueUsd"] as? Number)?.toDouble() ?: 0.0,
+                  interstitialRevenueUsd = (d["interstitialRevenueUsd"] as? Number)?.toDouble() ?: 0.0,
+                  bannerRevenueUsd = (d["bannerRevenueUsd"] as? Number)?.toDouble() ?: 0.0,
+                  admobRevenueUsd = (d["admobRevenueUsd"] as? Number)?.toDouble() ?: 0.0,
+                  admobImpressions = (d["admobImpressions"] as? Number)?.toLong() ?: 0L,
+                  monetagRevenueUsd = (d["monetagRevenueUsd"] as? Number)?.toDouble() ?: 0.0,
+                  monetagImpressions = (d["monetagImpressions"] as? Number)?.toLong() ?: 0L,
+                  adsterraRevenueUsd = (d["adsterraRevenueUsd"] as? Number)?.toDouble() ?: 0.0,
+                  adsterraImpressions = (d["adsterraImpressions"] as? Number)?.toLong() ?: 0L,
+                  usdToInrRate = (d["usdToInrRate"] as? Number)?.toDouble() ?: 85.0,
+                  existsInDb = true,
+                )
+            )
+          }
+        }
+      }
+  }
+
+  private fun stopListeners() {
+    listeners.forEach { runCatching { it.remove() } }
+    listeners.clear()
+  }
+
+  private fun recomputeWebsiteStats() {
+    val tKey = normalizeDayKey(dayKeyFromCalendar(Calendar.getInstance()))
+    var today = 0
+    var total = 0
+    var clicks = 0
+    for (ev in rawWebsiteEvents) {
+      when (ev["eventType"] as? String) {
+        "visit" -> {
+          total++
+          if (normalizeDayKey(ev["dayKey"] as? String) == tKey) today++
+        }
+        "download_click" -> clicks++
+      }
+    }
+    _ui.update { s ->
+      s.copy(
+        website = s.website.copy(visitorsToday = today, totalVisitors = total, downloadClicks = clicks)
+      )
+    }
+  }
+
+  private fun recomputePlayers() {
+    val now = System.currentTimeMillis()
+    val tKey = normalizeDayKey(dayKeyFromCalendar(Calendar.getInstance()))
+    val rows =
+      rawPlayers.map { d ->
+        val onlineFlag = d["online"] as? Boolean ?: false
+        val seenMs =
+          ((d["lastActive"] as? Timestamp)?.toDate()?.time)
+            ?: ((d["lastSeenAt"] as? Timestamp)?.toDate()?.time)
+            ?: 0L
+        val isOnline =
+          if (!onlineFlag) false else seenMs == 0L || seenMs >= now - 10 * 60 * 1000L
+        PlayerRow(
+          uid = (d["_docId"] as? String).orEmpty(),
+          playerName = (d["playerName"] as? String) ?: "Player",
+          level = (d["level"] as? Number)?.toInt() ?: 1,
+          coins = (d["coins"] as? Number)?.toLong() ?: 0L,
+          online = isOnline,
+          countryName = (d["countryName"] as? String)?.ifBlank { "Unknown" } ?: "Unknown",
+          city = (d["city"] as? String)?.ifBlank { "Unknown" } ?: "Unknown",
+          region = (d["timeZoneRegion"] as? String)?.ifBlank { "" } ?: "",
+          banned = d["banned"] as? Boolean ?: false,
+          adminCoinSyncId = (d["adminCoinSyncId"] as? Number)?.toLong() ?: 0L,
+        )
+      }.sortedByDescending { it.coins }
+
+    val activeToday =
+      rawPlayers.count { d -> normalizeDayKey(d["activeDayKey"] as? String) == tKey }
+    val totalCoins = rows.sumOf { it.coins }
+
+    // Country > State/Region > City breakdown sorted by highest downloads first
+    val byCountry =
+      rows.groupBy { it.countryName }
+        .map { (country, list) ->
+          val cityMap =
+            list.groupBy { p ->
+              listOf(p.region, p.city).filter { it.isNotBlank() && it != "Unknown" }
+                .joinToString(" > ")
+                .ifBlank { p.city }
+            }.map { it.key to it.value.size }.sortedByDescending { it.second }
+          CountryBreakdown(country, list.size, cityMap)
+        }.sortedByDescending { it.count }
+
+    val locations =
+      rows.groupBy { p ->
+        listOf(p.city, p.countryName).filter { it.isNotBlank() && it != "Unknown" }
+          .joinToString(", ")
+          .ifBlank { "Unknown" }
+      }.map { it.key to it.value.size }.sortedByDescending { it.second }
+
+    _ui.update {
+      it.copy(
+        players = rows,
+        totalUsers = rows.size,
+        usersOnlineNow = rows.count { p -> p.online },
+        todayActiveUsers = activeToday,
+        totalCoinsAllUsers = totalCoins,
+        countries = byCountry,
+        downloadLocations = locations,
+      )
+    }
+  }
+
+  private fun last7DayKeys(): List<Pair<String, String>> {
+    val sdf = SimpleDateFormat("MMM d", Locale.US)
+    val result = mutableListOf<Pair<String, String>>()
+    for (offset in 6 downTo 0) {
+      val cal = Calendar.getInstance()
+      cal.add(Calendar.DAY_OF_YEAR, -offset)
+      val key = normalizeDayKey(dayKeyFromCalendar(cal))
+      val label = if (offset == 0) "Today" else sdf.format(cal.time)
+      result += key to label
+    }
+    return result
+  }
+
+  private fun pruneExpiredAdEvents() {
+    if (hasPrunedOldAdEvents || rawAdEvents.isEmpty()) return
+    hasPrunedOldAdEvents = true
+    val validKeys = last7DayKeys().map { it.first }.toSet()
+    val expired =
+      rawAdEvents.filter { (_, data) ->
+        val k = normalizeDayKey(data["dayKey"] as? String)
+        k.isNotEmpty() && k !in validKeys
+      }
+    if (expired.isEmpty()) return
+    viewModelScope.launch {
+      expired.take(40).forEach { (id, _) ->
+        runCatching { db.collection("ad_events").document(id).delete().await() }
+      }
+    }
+  }
+
+  private fun recomputeAdReports() {
+    val days = last7DayKeys()
+    val validKeys = days.map { it.first }.toSet()
+    val byDay = mutableMapOf<String, IntArray>() // req, load, fail, watched
+    days.forEach { byDay[it.first] = IntArray(4) }
+
+    var bReq = 0; var bLoad = 0; var bFail = 0; var bWatch = 0
+    var iReq = 0; var iLoad = 0; var iFail = 0; var iWatch = 0
+    var rReq = 0; var rLoad = 0; var rFail = 0; var rWatch = 0
+
+    for ((_, data) in rawAdEvents) {
+      val k = normalizeDayKey(data["dayKey"] as? String)
+      val type = data["adType"] as? String ?: continue
+      val status = data["status"] as? String ?: continue
+      if (k in validKeys) {
+        val arr = byDay[k] ?: continue
+        when (status) {
+          "request" -> arr[0]++
+          "loaded" -> arr[1]++
+          "failed" -> arr[2]++
+          "watched" -> arr[3]++
+        }
+      }
+      when (type) {
+        "banner" -> when (status) {
+          "request" -> bReq++; "loaded" -> bLoad++; "failed" -> bFail++; "watched" -> bWatch++
+        }
+        "interstitial" -> when (status) {
+          "request" -> iReq++; "loaded" -> iLoad++; "failed" -> iFail++; "watched" -> iWatch++
+        }
+        "rewarded" -> when (status) {
+          "request" -> rReq++; "loaded" -> rLoad++; "failed" -> rFail++; "watched" -> rWatch++
+        }
+      }
+    }
+
+    val totalReq = bReq + iReq + rReq
+    val totalFail = bFail + iFail + rFail
+    val ctrl = _ui.value.adControls
+    val badge =
+      when {
+        !ctrl.adsOn -> "ADS OFF"
+        totalReq >= 5 && totalFail.toDouble() / totalReq >= 0.7 -> "LIMIT"
+        totalReq >= 5 && totalFail.toDouble() / totalReq >= 0.35 -> "AD PROBLEM"
+        else -> "RUN ADS"
+      }
+
+    val weekly =
+      days.map { (k, label) ->
+        val a = byDay[k] ?: IntArray(4)
+        DailyAdReportRow(k, label, a[0], a[1], a[2], a[3])
+      }
+
+    _ui.update {
+      it.copy(
+        adStatusBadge = badge,
+        bannerStats = AdFormatStats(bReq, bLoad, bFail, bWatch),
+        interstitialStats = AdFormatStats(iReq, iLoad, iFail, iWatch),
+        rewardedStats = AdFormatStats(rReq, rLoad, rFail, rWatch),
+        weeklyAdReport = weekly,
+      )
+    }
+    recomputeMostViewed()
+  }
+
+  private fun recomputeMostViewed() {
+    val adCounts =
+      mapOf(
+        "Rewarded Ad" to rawAdEvents.count { it.second["adType"] == "rewarded" && it.second["status"] == "watched" },
+        "Interstitial Ad" to rawAdEvents.count { it.second["adType"] == "interstitial" && it.second["status"] == "watched" },
+        "Banner Ad" to rawAdEvents.count { it.second["adType"] == "banner" && it.second["status"] == "watched" },
+      ).entries.sortedByDescending { it.value }
+        .mapIndexed { idx, e ->
+          MostViewedItem(e.key, e.value, if (idx == 0 && e.value > 0) "MOST WATCHED" else null)
+        }
+
+    val screenCounts =
+      rawScreenEvents.groupBy { (it["screenName"] as? String).orEmpty().ifBlank { "home" } }
+        .map { (k, list) -> prettyScreenName(k) to list.size }
+        .sortedByDescending { it.second }
+        .mapIndexed { idx, p ->
+          MostViewedItem(p.first, p.second, if (idx == 0 && p.second > 0) "TOP" else null)
+        }
+
+    _ui.update { it.copy(mostWatchedAds = adCounts, mostViewedScreens = screenCounts) }
+  }
+
+  fun saveWebsiteControls(next: WebsiteControlsState) {
+    viewModelScope.launch {
+      try {
+        val payload =
+          mapOf(
+            "website_on" to next.websiteOn,
+            "download_button_on" to next.downloadButtonOn,
+            "website_ads_on" to next.websiteAdsOn,
+            "maintenance_message" to next.maintenanceMessage.trim().ifBlank { "Website is under maintenance" }.take(240),
+            "updatedAt" to FieldValue.serverTimestamp(),
+          )
+        val ref = db.collection("website_controls").document("global")
+        if (_ui.value.website.existsInDb) ref.update(payload).await()
+        else ref.set(payload).await()
+        _ui.update { it.copy(statusMessage = "Website settings saved live!") }
+      } catch (e: Exception) {
+        _ui.update { it.copy(statusMessage = "Website save failed: ${e.localizedMessage}") }
+      }
+    }
+  }
+
+  fun saveAdControls(next: GameAdControlsState) {
+    viewModelScope.launch {
+      try {
+        val payload =
+          mapOf(
+            "ads_on" to next.adsOn,
+            "banner_ads_on" to next.bannerAdsOn,
+            "interstitial_ads_on" to next.interstitialAdsOn,
+            "rewarded_ads_on" to next.rewardedAdsOn,
+            "admob_enabled" to next.admobEnabled,
+            "monetag_enabled" to next.monetagEnabled,
+            "adsterra_enabled" to next.adsterraEnabled,
+            "banner_ad_unit_id" to next.bannerAdUnitId.take(120),
+            "interstitial_ad_unit_id" to next.interstitialAdUnitId.take(120),
+            "rewarded_ad_unit_id" to next.rewardedAdUnitId.take(120),
+            "monetag_zone_id" to next.monetagZoneId.take(120),
+            "adsterra_key" to next.adsterraKey.take(120),
+            "interstitial_after_level" to next.interstitialAfterLevel.coerceIn(1, 20),
+            "level_win_coins" to next.levelWinCoins.coerceIn(1, 5000),
+            "daily_bonus_coins" to next.dailyBonusCoins.coerceIn(1, 5000),
+            "double_coin_multiplier" to next.doubleCoinMultiplier.coerceIn(1, 10),
+            "special_offer_coins" to next.specialOfferCoins.coerceIn(1, 5000),
+            "free_coins_bonus" to next.freeCoinsBonus.coerceIn(1, 2000),
+            "tournament_prize_pool" to next.tournamentPrizePool.coerceIn(100, 1000000),
+            "store_discount_percent" to next.storeDiscountPercent.coerceIn(0, 90),
+            "daily_bonus_enabled" to next.dailyBonusEnabled,
+            "store_enabled" to next.storeEnabled,
+            "leaderboard_enabled" to next.leaderboardEnabled,
+            "special_offer_enabled" to next.specialOfferEnabled,
+            "hints_enabled" to next.hintsEnabled,
+            "extra_glass_enabled" to next.extraGlassEnabled,
+            "skip_level_enabled" to next.skipLevelEnabled,
+            "maintenance_mode" to next.maintenanceMode,
+            "maintenance_message" to next.maintenanceMessage.take(240),
+            "home_notice_enabled" to next.homeNoticeEnabled,
+            "home_notice_banner" to next.homeNoticeBanner.take(200),
+            "test_ads_enabled" to next.testAdsEnabled,
+            "test_ads_device_id" to next.testAdsDeviceId.trim().take(120),
+            "updatedAt" to FieldValue.serverTimestamp(),
+          )
+        val ref = db.collection("adminControls").document("global")
+        if (_ui.value.adControls.existsInDb) ref.update(payload).await()
+        else ref.set(payload).await()
+        _ui.update { it.copy(statusMessage = "Ad controls saved live!") }
+      } catch (e: Exception) {
+        _ui.update { it.copy(statusMessage = "Ad save failed: ${e.localizedMessage}") }
+      }
+    }
+  }
+
+  fun updatePlayerCoins(player: PlayerRow, nextCoins: Long) {
+    val clean = nextCoins.coerceIn(0L, 10_000_000L)
+    val nextSyncId = (player.adminCoinSyncId + 1L).coerceIn(1L, 10_000_000L)
+    viewModelScope.launch {
+      try {
+        db.collection("players").document(player.uid)
+          .update(mapOf("coins" to clean, "adminCoinBalance" to clean, "adminCoinSyncId" to nextSyncId))
+          .await()
+        _ui.update { it.copy(statusMessage = "${player.playerName} coins set to $clean") }
+      } catch (e: Exception) {
+        _ui.update { it.copy(statusMessage = "Coin update failed: ${e.localizedMessage}") }
+      }
+    }
+  }
+
+  fun togglePlayerBan(player: PlayerRow) {
+    val banNext = !player.banned
+    viewModelScope.launch {
+      try {
+        db.collection("players").document(player.uid)
+          .update(
+            mapOf(
+              "banned" to banNext,
+              "banReason" to if (banNext) "Suspended by Admin" else "",
+            )
+          )
+          .await()
+        _ui.update {
+          it.copy(statusMessage = if (banNext) "${player.playerName} banned" else "${player.playerName} unbanned")
+        }
+      } catch (e: Exception) {
+        _ui.update { it.copy(statusMessage = "Action failed: ${e.localizedMessage}") }
+      }
+    }
+  }
+
+  fun convertEarningsToInr() {
+    val totalUsd = _ui.value.adEarnings.totalUsd
+    var rate = _ui.value.adEarnings.usdToInrRate.coerceIn(1.0, 1000.0)
+    viewModelScope.launch {
+      var label = "fallback rate"
+      withContext(Dispatchers.IO) {
+        runCatching {
+          val conn = URL("https://open.er-api.com/v6/latest/USD").openConnection() as HttpURLConnection
+          conn.connectTimeout = 5000
+          conn.readTimeout = 5000
+          if (conn.responseCode == 200) {
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val live = JSONObject(body).optJSONObject("rates")?.optDouble("INR") ?: Double.NaN
+            if (live.isFinite() && live in 1.0..1000.0) {
+              rate = live
+              label = "live rate"
+            }
+          }
+          conn.disconnect()
+        }
+      }
+      val inr = totalUsd * rate
+      _ui.update { s ->
+        s.copy(
+          adEarnings =
+            s.adEarnings.copy(
+              usdToInrRate = rate,
+              convertedInrText =
+                "Total \$${String.format(Locale.US, "%.2f", totalUsd)} = ₹${String.format(Locale.US, "%.2f", inr)} ($label)",
+            )
+        )
+      }
+    }
+  }
+
+  fun saveEarnings(rewarded: Double, interstitial: Double, banner: Double, rate: Double) {
+    viewModelScope.launch {
+      try {
+        val e = _ui.value.adEarnings
+        val payload =
+          mapOf(
+            "rewardedRevenueUsd" to rewarded.coerceIn(0.0, 10_000_000.0),
+            "interstitialRevenueUsd" to interstitial.coerceIn(0.0, 10_000_000.0),
+            "bannerRevenueUsd" to banner.coerceIn(0.0, 10_000_000.0),
+            "admobRevenueUsd" to e.admobRevenueUsd,
+            "admobImpressions" to e.admobImpressions,
+            "monetagRevenueUsd" to e.monetagRevenueUsd,
+            "monetagImpressions" to e.monetagImpressions,
+            "adsterraRevenueUsd" to e.adsterraRevenueUsd,
+            "adsterraImpressions" to e.adsterraImpressions,
+            "usdToInrRate" to rate.coerceIn(1.0, 1000.0),
+            "updatedAt" to FieldValue.serverTimestamp(),
+          )
+        val ref = db.collection("ad_earnings").document("summary")
+        if (e.existsInDb) ref.update(payload).await() else ref.set(payload).await()
+        _ui.update { it.copy(statusMessage = "Earnings saved!") }
+      } catch (e: Exception) {
+        _ui.update { it.copy(statusMessage = "Save failed: ${e.localizedMessage}") }
+      }
+    }
+  }
+
+  fun updatePasswords(newAdminPw: String, newGamePw: String, hint: String) {
+    val cleanAdmin = newAdminPw.trim()
+    val cleanGame = newGamePw.trim()
+    if (cleanAdmin.length < 4) {
+      _ui.update { it.copy(statusMessage = "Admin Password must be at least 4 characters.") }
+      return
+    }
+    if (cleanGame.isNotEmpty() && cleanGame.length < 4) {
+      _ui.update { it.copy(statusMessage = "Game Password must be at least 4 characters.") }
+      return
+    }
+    if (cleanGame.isNotEmpty() && cleanGame == cleanAdmin) {
+      _ui.update { it.copy(statusMessage = "Admin Password and Game Password must be different.") }
+      return
+    }
+    viewModelScope.launch {
+      try {
+        val nextAdminHash = AdminFirebase.hashAdminPassword(cleanAdmin)
+        val nextGameHash =
+          if (cleanGame.isNotEmpty()) AdminFirebase.hashGamePassword(cleanGame) else storedGameHash
+        val payload =
+          mutableMapOf<String, Any>(
+            "passwordHash" to nextAdminHash,
+            "updatedAt" to FieldValue.serverTimestamp(),
+          )
+        if (!nextGameHash.isNullOrEmpty()) payload["gamePasswordHash"] = nextGameHash
+        if (hint.trim().isNotEmpty()) payload["hint"] = hint.trim().take(60)
+        db.collection("admin_private").document("security").set(payload).await()
+        storedAdminHash = nextAdminHash
+        storedGameHash = nextGameHash
+        _ui.update { it.copy(securityHint = hint.trim().take(60), statusMessage = "Passwords updated!") }
+      } catch (e: Exception) {
+        _ui.update { it.copy(statusMessage = "Password update failed: ${e.localizedMessage}") }
+      }
+    }
+  }
+
+  private fun dayKeyFromCalendar(c: Calendar): String =
+    "${c.get(Calendar.YEAR)}-${c.get(Calendar.MONTH) + 1}-${c.get(Calendar.DAY_OF_MONTH)}"
+
+  private fun normalizeDayKey(raw: String?): String {
+    if (raw.isNullOrBlank()) return ""
+    val parts = raw.trim().split("-")
+    if (parts.size != 3) return raw.trim()
+    val y = parts[0].toIntOrNull() ?: return raw.trim()
+    val m = parts[1].toIntOrNull() ?: return raw.trim()
+    val d = parts[2].toIntOrNull() ?: return raw.trim()
+    return "$y-$m-$d"
+  }
+
+  private fun prettyScreenName(raw: String): String =
+    when (raw) {
+      "home" -> "Home Screen"
+      "store" -> "Store"
+      "leaderboard" -> "Leaderboard"
+      "gameplay" -> "Gameplay"
+      "levels" -> "Levels"
+      "daily_bonus" -> "Daily Bonus"
+      "special_offer" -> "Special Offer"
+      "settings" -> "Settings"
+      else -> raw.replaceFirstChar { it.uppercase() }
+    }
+
+  override fun onCleared() {
+    stopListeners()
+    super.onCleared()
+  }
+}

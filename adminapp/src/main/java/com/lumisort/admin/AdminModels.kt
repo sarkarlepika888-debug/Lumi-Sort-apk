@@ -1,0 +1,148 @@
+package com.lumisort.admin
+
+enum class AdminDoor {
+  AUTH_GATE,
+  PASSWORD_GATE,
+  ADMIN_PANEL,
+  MISSION_GAME,
+}
+
+data class WebsiteControlsState(
+  val websiteOn: Boolean = true,
+  val downloadButtonOn: Boolean = true,
+  val websiteAdsOn: Boolean = true,
+  val maintenanceMessage: String = "Website is under maintenance",
+  val visitorsToday: Int = 0,
+  val totalVisitors: Int = 0,
+  val downloadClicks: Int = 0,
+  val existsInDb: Boolean = false,
+)
+
+data class AdFormatStats(
+  val requested: Int = 0,
+  val loaded: Int = 0,
+  val failed: Int = 0,
+  val watched: Int = 0,
+)
+
+data class DailyAdReportRow(
+  val dayKey: String,
+  val label: String,
+  val requested: Int,
+  val loaded: Int,
+  val failed: Int,
+  val watched: Int,
+)
+
+data class CountryBreakdown(
+  val countryName: String,
+  val count: Int,
+  val cities: List<Pair<String, Int>>,
+)
+
+data class MostViewedItem(
+  val label: String,
+  val count: Int,
+  val badge: String? = null,
+)
+
+data class PlayerRow(
+  val uid: String,
+  val playerName: String,
+  val level: Int,
+  val coins: Long,
+  val online: Boolean,
+  val countryName: String,
+  val city: String,
+  val region: String,
+  val banned: Boolean,
+  val adminCoinSyncId: Long,
+)
+
+data class GameAdControlsState(
+  val adsOn: Boolean = true,
+  val bannerAdsOn: Boolean = true,
+  val interstitialAdsOn: Boolean = true,
+  val rewardedAdsOn: Boolean = true,
+  val admobEnabled: Boolean = true,
+  val monetagEnabled: Boolean = false,
+  val adsterraEnabled: Boolean = false,
+  val bannerAdUnitId: String = "ca-app-pub-3940256099942544/6300978111",
+  val interstitialAdUnitId: String = "ca-app-pub-3940256099942544/1033173712",
+  val rewardedAdUnitId: String = "ca-app-pub-3940256099942544/5224354917",
+  val monetagZoneId: String = "",
+  val adsterraKey: String = "",
+  val interstitialAfterLevel: Int = 3,
+  val levelWinCoins: Int = 25,
+  val dailyBonusCoins: Int = 10,
+  val doubleCoinMultiplier: Int = 2,
+  val specialOfferCoins: Int = 100,
+  val freeCoinsBonus: Int = 25,
+  val tournamentPrizePool: Int = 5000,
+  val storeDiscountPercent: Int = 0,
+  val dailyBonusEnabled: Boolean = true,
+  val storeEnabled: Boolean = true,
+  val leaderboardEnabled: Boolean = true,
+  val specialOfferEnabled: Boolean = true,
+  val hintsEnabled: Boolean = true,
+  val extraGlassEnabled: Boolean = true,
+  val skipLevelEnabled: Boolean = true,
+  val maintenanceMode: Boolean = false,
+  val maintenanceMessage: String = "LumiSort is updating with exciting new features. Back soon!",
+  val homeNoticeEnabled: Boolean = false,
+  val homeNoticeBanner: String = "",
+  val testAdsEnabled: Boolean = false,
+  val testAdsDeviceId: String = "",
+  val existsInDb: Boolean = false,
+)
+
+data class AdEarningsState(
+  val rewardedRevenueUsd: Double = 0.0,
+  val interstitialRevenueUsd: Double = 0.0,
+  val bannerRevenueUsd: Double = 0.0,
+  val admobRevenueUsd: Double = 0.0,
+  val admobImpressions: Long = 0,
+  val monetagRevenueUsd: Double = 0.0,
+  val monetagImpressions: Long = 0,
+  val adsterraRevenueUsd: Double = 0.0,
+  val adsterraImpressions: Long = 0,
+  val usdToInrRate: Double = 85.0,
+  val convertedInrText: String = "",
+  val existsInDb: Boolean = false,
+) {
+  val totalUsd: Double
+    get() {
+      val byFormat = rewardedRevenueUsd + interstitialRevenueUsd + bannerRevenueUsd
+      return if (byFormat > 0.0) byFormat else admobRevenueUsd + monetagRevenueUsd + adsterraRevenueUsd
+    }
+}
+
+data class AdminUiState(
+  val door: AdminDoor = AdminDoor.AUTH_GATE,
+  val signedInEmail: String? = null,
+  val signedInUid: String? = null,
+  val isAuthorizedOwner: Boolean = false,
+  val authError: String? = null,
+  val isLoading: Boolean = false,
+  val isSecurityConfigured: Boolean = false,
+  val securityHint: String = "",
+  val passwordError: String? = null,
+  val statusMessage: String? = null,
+  val website: WebsiteControlsState = WebsiteControlsState(),
+  val adControls: GameAdControlsState = GameAdControlsState(),
+  val adEarnings: AdEarningsState = AdEarningsState(),
+  val players: List<PlayerRow> = emptyList(),
+  val totalUsers: Int = 0,
+  val usersOnlineNow: Int = 0,
+  val todayActiveUsers: Int = 0,
+  val totalCoinsAllUsers: Long = 0,
+  val adStatusBadge: String = "RUN ADS",
+  val bannerStats: AdFormatStats = AdFormatStats(),
+  val interstitialStats: AdFormatStats = AdFormatStats(),
+  val rewardedStats: AdFormatStats = AdFormatStats(),
+  val weeklyAdReport: List<DailyAdReportRow> = emptyList(),
+  val countries: List<CountryBreakdown> = emptyList(),
+  val downloadLocations: List<Pair<String, Int>> = emptyList(),
+  val mostWatchedAds: List<MostViewedItem> = emptyList(),
+  val mostViewedScreens: List<MostViewedItem> = emptyList(),
+)

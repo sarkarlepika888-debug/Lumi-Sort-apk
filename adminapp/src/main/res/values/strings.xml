@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">LumiSort Admin</string>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-lumisort-4101078d-7e60-4a86-8ca4-8057160ea376</string>
+    <string name="default_web_client_id" translatable="false">186386684966-l6sv5jms4e5cqefq445gc1235b9hgapg.apps.googleusercontent.com</string>
+    <string name="firebase_project_id" translatable="false">gen-lang-client-0743512933</string>
+    <string name="firebase_api_key" translatable="false">AIzaSyAvxRy-Yun56TFnqDXXjdVjbYxhCojFAYU</string>
+    <string name="firebase_app_id" translatable="false">1:186386684966:android:2355a2af7d82b562fc1ae7</string>
+    <string name="firebase_storage_bucket" translatable="false">gen-lang-client-0743512933.firebasestorage.app</string>
+    <string name="wrong_password">Wrong Password</string>
+</resources>

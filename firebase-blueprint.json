@@ -99,10 +99,11 @@
     },
     "AdminSecurity": {
       "title": "AdminSecurity",
-      "description": "Owner-only secret Admin Password hash and hint.",
+      "description": "Owner-only secret Admin Password hash, separate Game Password hash, and hint.",
       "type": "object",
       "properties": {
         "passwordHash": { "type": "string" },
+        "gamePasswordHash": { "type": "string" },
         "hint": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -319,6 +320,30 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "screenName", "dayKey", "createdAt"]
+    },
+    "WebsiteControls": {
+      "title": "WebsiteControls",
+      "description": "Global public website toggles managed from the merged Admin Panel.",
+      "type": "object",
+      "properties": {
+        "website_on": { "type": "boolean" },
+        "download_button_on": { "type": "boolean" },
+        "website_ads_on": { "type": "boolean" },
+        "maintenance_message": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["website_on", "download_button_on", "website_ads_on", "updatedAt"]
+    },
+    "WebsiteEvent": {
+      "title": "WebsiteEvent",
+      "description": "Anonymous non-PII website visit and APK download button click events.",
+      "type": "object",
+      "properties": {
+        "eventType": { "type": "string" },
+        "dayKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventType", "dayKey", "createdAt"]
     }
   },
   "firestore": {
@@ -377,6 +402,14 @@
     "/screen_events/{eventId}": {
       "schema": { "$ref": "#/entities/ScreenEvent" },
       "description": "Real-time screen open events powering Most Viewed Report."
+    },
+    "/website_controls/{controlId}": {
+      "schema": { "$ref": "#/entities/WebsiteControls" },
+      "description": "Global website ON/OFF, Download Button ON/OFF, and Website Ads ON/OFF ('global')."
+    },
+    "/website_events/{eventId}": {
+      "schema": { "$ref": "#/entities/WebsiteEvent" },
+      "description": "Anonymous website visit and download click events."
     }
   }
 }

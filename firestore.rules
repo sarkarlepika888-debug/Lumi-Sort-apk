@@ -108,6 +108,12 @@ service cloud.firestore {
     function isValidAdminSecurity(data) {
       return data.passwordHash is string && data.passwordHash.size() == 64 &&
              data.passwordHash.matches('^[a-fA-F0-9]{64}$') &&
+             (!('gamePasswordHash' in data) || (
+               data.gamePasswordHash is string &&
+               data.gamePasswordHash.size() == 64 &&
+               data.gamePasswordHash.matches('^[a-fA-F0-9]{64}$') &&
+               data.gamePasswordHash != data.passwordHash
+             )) &&
              (!('hint' in data) || (data.hint is string && data.hint.size() <= 60)) &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
@@ -253,6 +259,20 @@ service cloud.firestore {
              data.createdAt is timestamp && data.createdAt <= request.time;
     }
 
+    function isValidWebsiteControls(data) {
+      return data.website_on is bool &&
+             data.download_button_on is bool &&
+             data.website_ads_on is bool &&
+             (!('maintenance_message' in data) || (data.maintenance_message is string && data.maintenance_message.size() <= 240)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWebsiteEvent(data) {
+      return data.eventType is string && data.eventType in ['visit', 'download_click'] &&
+             data.dayKey is string && data.dayKey.size() >= 8 && data.dayKey.size() <= 20 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
     // --- COLLECTION RULES ---
 
     // 1. Primary Live Admin Controls ('global' — non-PII, public single-doc get for game clients without login)
@@ -358,7 +378,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 3. Owner-Only Secret Admin Password Hash ('security')
+    // 3. Owner-Only Secret Admin Password Hash & Separate Game Password Hash ('security')
     match /admin_private/{docId} {
       allow get: if isAdmin() && docId == 'security';
       allow list: if isAdmin();
@@ -366,13 +386,13 @@ service cloud.firestore {
       allow create: if isAdmin() &&
                        docId == 'security' &&
                        incoming().keys().hasAll(['passwordHash', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['passwordHash', 'hint', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['passwordHash', 'gamePasswordHash', 'hint', 'updatedAt']) &&
                        isValidAdminSecurity(incoming());
 
       allow update: if isAdmin() &&
                        docId == 'security' &&
                        isValidAdminSecurity(incoming()) &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['passwordHash', 'hint', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['passwordHash', 'gamePasswordHash', 'hint', 'updatedAt']);
 
       allow delete: if false;
     }
@@ -685,6 +705,41 @@ service cloud.firestore {
                          'userId', 'screenName', 'dayKey', 'createdAt'
                        ]) &&
                        isValidScreenEvent(incoming());
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
+
+    // 15. Public Website Controls ('global' — Website ON/OFF, Download Button ON/OFF, Website Ads ON/OFF)
+    match /website_controls/{controlId} {
+      allow get: if controlId == 'global' && isValidId(controlId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       controlId == 'global' &&
+                       incoming().keys().hasAll(['website_on', 'download_button_on', 'website_ads_on', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['website_on', 'download_button_on', 'website_ads_on', 'maintenance_message', 'updatedAt']) &&
+                       isValidWebsiteControls(incoming());
+
+      allow update: if isAdmin() &&
+                       controlId == 'global' &&
+                       isValidWebsiteControls(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'website_on', 'download_button_on', 'website_ads_on', 'maintenance_message', 'updatedAt'
+                       ]);
+
+      allow delete: if false;
+    }
+
+    // 16. Public Non-PII Website Analytics Events (Visits & APK Download Clicks)
+    match /website_events/{eventId} {
+      allow get: if isAdmin() && isValidId(eventId);
+      allow list: if isAdmin();
+
+      allow create: if isValidId(eventId) &&
+                       incoming().keys().hasAll(['eventType', 'dayKey', 'createdAt']) &&
+                       incoming().keys().hasOnly(['eventType', 'dayKey', 'createdAt']) &&
+                       isValidWebsiteEvent(incoming());
 
       allow update: if false;
       allow delete: if isAdmin() && isValidId(eventId);

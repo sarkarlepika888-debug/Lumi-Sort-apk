@@ -1209,6 +1209,168 @@
       .btn-dl-icon { width: 46px; height: 46px; }
       .showcase-card { padding: 10px; border-radius: 24px; }
     }
+    /* Maintenance Overlay (controlled live by Website ON/OFF in Admin Panel) */
+    .maintenance-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: linear-gradient(160deg, #1b0f3f 0%, #3b1978 52%, #190d35 100%);
+      color: #fff;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .maintenance-screen.active { display: flex; }
+    .maintenance-card {
+      max-width: 460px;
+      width: 100%;
+      background: rgba(255,255,255,0.10);
+      border: 1.5px solid rgba(255,255,255,0.22);
+      border-radius: 26px;
+      padding: 36px 26px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+    .maintenance-card img {
+      width: 82px;
+      height: 82px;
+      border-radius: 20px;
+      object-fit: cover;
+      border: 3px solid rgba(255,255,255,0.45);
+      margin-bottom: 16px;
+    }
+    .maintenance-card h1 {
+      font-size: 26px;
+      font-weight: 900;
+      margin-bottom: 10px;
+    }
+    .maintenance-card p {
+      font-size: 15px;
+      color: rgba(255,255,255,0.84);
+      line-height: 1.55;
+    }
+
+    /* Store dual-phone showcase (user's attached image) */
+    .store-showcase-card {
+      margin-top: 22px;
+      background: linear-gradient(145deg, #1b1044 0%, #2f1a6e 55%, #16184a 100%);
+      border-radius: 26px;
+      padding: 18px;
+      border: 2px solid rgba(168, 85, 247, 0.38);
+      box-shadow: 0 20px 48px rgba(32, 18, 92, 0.28);
+      max-width: 900px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .store-showcase-btn {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      display: block;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    .store-showcase-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 18px;
+    }
+
+    /* Website Ads: ONLY 1 In-Content Ad + 1 Bottom Sticky Banner Ad (NO popups) */
+    .ad-slot-hidden { display: none !important; }
+    .in-content-ad-wrap {
+      padding: 10px 0 6px;
+    }
+    .ad-in-content {
+      background: linear-gradient(135deg, #ffffff 0%, #f5f0ff 100%);
+      border: 1.5px dashed rgba(139, 61, 255, 0.36);
+      border-radius: 18px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      box-shadow: 0 8px 24px rgba(45, 20, 110, 0.08);
+    }
+    .ad-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #6d28d9;
+      background: #ede9fe;
+      border: 1px solid #ddd6fe;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-right: 8px;
+    }
+    .ad-copy {
+      font-size: 13.5px;
+      color: var(--ink-dark);
+      font-weight: 600;
+    }
+    .ad-sub-copy {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+    .ad-sticky-bottom {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 90;
+      background: rgba(24, 13, 56, 0.94);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid rgba(196, 181, 253, 0.30);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 54px;
+      box-shadow: 0 -8px 24px rgba(15, 10, 40, 0.25);
+    }
+    .ad-sticky-inner {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
+    .ad-sticky-text {
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ad-sticky-pill {
+      background: linear-gradient(135deg, #ffd426, #f59e0b);
+      color: #1f1338;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 999px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    body.has-sticky-ad {
+      padding-bottom: 66px;
+    }
+    .dl-hidden-by-admin {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
@@ -1236,7 +1398,7 @@
         <li><a href="#why-play">Why Play</a></li>
       </ul>
 
-      <a href="https://github.com/sarkarlepika888-debug/Lumi-Sort-apk/raw/main/release-apk/app-debug.apk" download="LumiSort.apk" class="nav-cta">
+      <a href="./release-apk/app-debug.apk" download="LumiSort.apk" class="nav-cta js-apk-download" data-dl-control="true">
         GET APK
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M8 5v14l11-7z"></path>
@@ -1313,8 +1475,8 @@
         </p>
 
         <!-- GIANT GLOSSY GREEN-TO-YELLOW DIRECT APK BUTTON -->
-        <div class="download-wrap">
-          <a href="https://github.com/sarkarlepika888-debug/Lumi-Sort-apk/raw/main/release-apk/app-debug.apk" download="LumiSort.apk" class="btn-download-big" id="heroDownloadBtn">
+        <div class="download-wrap" data-dl-control="true">
+          <a href="./release-apk/app-debug.apk" download="LumiSort.apk" class="btn-download-big js-apk-download" id="heroDownloadBtn">
             <span class="btn-dl-icon" aria-hidden="true">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 4v12"></path>
@@ -1402,28 +1564,21 @@
         </div>
         <p class="swipe-hint">← Swipe sideways to view all 5 labeled screens →</p>
 
-        <!-- Compact Store Themes Preview -->
-        <div class="showcase-card" style="margin-top: 22px; max-width: 780px; margin-left: auto; margin-right: auto;">
-          <div style="display:flex;align-items:center;gap:22px;padding:20px;flex-wrap:wrap;justify-content:center;">
+        <!-- Store Dual Showcase (User's new image: Background Themes + Glasses & Bottles) -->
+        <div class="store-showcase-card" id="storeShowcase">
+          <button type="button" class="store-showcase-btn" id="openStoreShowcaseBtn" aria-label="Zoom LumiSort Store Themes and Glasses preview">
             <img
-              src="./website-assets/store-themes.jpg"
-              alt="LumiSort Store Themes: Classic Night, Neon Galaxy, Sunset Ocean, Emerald Forest, Candy Pastel, and Royal Gold"
-              style="width:190px;max-width:100%;border-radius:20px;box-shadow:0 14px 30px rgba(32,42,110,0.28);border:3px solid rgba(139,61,255,0.28);"
+              src="./website-assets/store-showcase.jpg"
+              alt="LumiSort Store showing Background Themes on left and Glasses and Bottles on right"
+              class="store-showcase-img"
             />
-            <div style="flex:1;min-width:220px;">
-              <span class="showcase-tag" style="margin-bottom:8px;display:inline-block;">Store Themes</span>
-              <h3 style="font-size:24px;color:var(--ink-dark);margin-bottom:8px;">Unlock Beautiful Worlds</h3>
-              <p style="font-size:15px;color:var(--ink-muted);margin-bottom:12px;">
-                Spend earned coins inside the Store to switch between Classic Night, Neon Galaxy, Sunset Ocean, Emerald Forest, Candy Pastel, and Royal Gold themes — plus custom Glasses &amp; Bottles.
-              </p>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <span class="perk-chip" style="font-size:12.5px;padding:6px 12px;">Fun Sorting Game</span>
-                <span class="perk-chip" style="font-size:12.5px;padding:6px 12px;">Coins</span>
-                <span class="perk-chip" style="font-size:12.5px;padding:6px 12px;">Leaderboard</span>
-                <span class="perk-chip" style="font-size:12.5px;padding:6px 12px;">Themes</span>
-                <span class="perk-chip" style="font-size:12.5px;padding:6px 12px;">Glasses</span>
-              </div>
+          </button>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 6px 2px;color:#fff;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <span class="showcase-tag" style="background:rgba(255,255,255,0.14);color:#fde68a;border-color:rgba(255,255,255,0.22);">Background Themes</span>
+              <span class="showcase-tag" style="background:rgba(255,255,255,0.14);color:#a7f3d0;border-color:rgba(255,255,255,0.22);">Glasses &amp; Bottles</span>
             </div>
+            <span style="font-size:12.5px;color:rgba(255,255,255,0.78);font-weight:600;">Tap image to zoom full view</span>
           </div>
         </div>
       </div>
@@ -1483,6 +1638,19 @@
         </div>
       </div>
     </section>
+
+    <!-- IN-CONTENT AD (Slot 1 of 2 — NO popups, toggled live by Website Ads ON/OFF) -->
+    <div class="in-content-ad-wrap" id="inContentAd" data-ad-slot="in-content">
+      <div class="container">
+        <div class="ad-in-content">
+          <div>
+            <div class="ad-copy"><span class="ad-badge">Ad</span>Discover LumiSort Daily Coin Rewards &amp; New Crystal Glasses</div>
+            <div class="ad-sub-copy">Sponsored placement • Controlled live from Admin Panel</div>
+          </div>
+          <a href="#top" class="ad-sticky-pill js-apk-download" data-dl-control="true" style="background:linear-gradient(135deg,#8b5cf6,#6366f1);color:#fff;">Play Free</a>
+        </div>
+      </div>
+    </div>
 
     <!-- 4. LEADERBOARD WINNERS -->
     <section class="block" id="winners">
@@ -1601,7 +1769,7 @@
           </div>
           <h2>Ready to Sort &amp; Win?</h2>
           <p>Grab the official LumiSort APK directly from this page and start playing in seconds.</p>
-          <a href="https://github.com/sarkarlepika888-debug/Lumi-Sort-apk/raw/main/release-apk/app-debug.apk" download="LumiSort.apk" class="btn-download-big">
+          <a href="./release-apk/app-debug.apk" download="LumiSort.apk" class="btn-download-big js-apk-download" id="footerDownloadBtn" data-dl-control="true">
             <span class="btn-dl-icon" aria-hidden="true">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 4v12"></path>
@@ -1649,19 +1817,37 @@
     </div>
   </footer>
 
-  <!-- Fullscreen Gameplay Showcase Lightbox -->
-  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="LumiSort Gameplay Showcase Preview">
+  <!-- Fullscreen Gameplay / Store Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="LumiSort Preview">
     <div class="lightbox-inner">
       <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close preview">×</button>
       <div class="lightbox-scroll">
-        <img src="./website-assets/gameplay-showcase.jpg" alt="LumiSort 5-screen gameplay showcase: Home Screen, Leaderboard, Gameplay, Level Complete, and Store" />
+        <img id="lightboxImg" src="./website-assets/gameplay-showcase.jpg" alt="LumiSort 5-screen gameplay showcase: Home Screen, Leaderboard, Gameplay, Level Complete, and Store" />
       </div>
-      <div class="lightbox-label">LumiSort — 01 Home Screen • 02 Leaderboard • 03 Gameplay • 04 Level Complete • 05 Store</div>
+      <div class="lightbox-label" id="lightboxLabel">LumiSort — 01 Home Screen • 02 Leaderboard • 03 Gameplay • 04 Level Complete • 05 Store</div>
+    </div>
+  </div>
+
+  <!-- BOTTOM STICKY BANNER AD (Slot 2 of 2 — NO popups, toggled live by Website Ads ON/OFF) -->
+  <aside class="ad-sticky-bottom" id="stickyBottomAd" data-ad-slot="bottom-sticky" aria-label="Sponsored banner">
+    <div class="ad-sticky-inner">
+      <span class="ad-sticky-text"><span class="ad-badge" style="background:rgba(255,212,38,0.22);color:#fde68a;border-color:rgba(255,212,38,0.38);">Ad</span>LumiSort Official Android Game — 100 Levels • Daily Coins • No Login</span>
+      <a href="./release-apk/app-debug.apk" download="LumiSort.apk" class="ad-sticky-pill js-apk-download" data-dl-control="true">Get APK</a>
+    </div>
+  </aside>
+
+  <!-- MAINTENANCE MODE OVERLAY (Shown only when Admin sets Website OFF) -->
+  <div class="maintenance-screen" id="maintenanceOverlay" role="alert" aria-live="polite">
+    <div class="maintenance-card">
+      <img src="./website-assets/lumisort-logo.jpg" alt="LumiSort logo" />
+      <h1>Website is under maintenance</h1>
+      <p id="maintenanceMessageText">We are updating LumiSort with exciting improvements. Please check back soon!</p>
     </div>
   </div>
 
   <script>
     document.getElementById("year").textContent = String(new Date().getFullYear());
+    document.body.classList.add("has-sticky-ad");
 
     // Gentle floating pastel bubbles across the page
     (function createBubbles() {
@@ -1681,21 +1867,42 @@
       }
     })();
 
-    // Lightbox zoom for the 5-screen gameplay showcase image
+    // Lightbox zoom for gameplay showcase & store showcase images
     const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
+    const lightboxLabel = document.getElementById("lightboxLabel");
     const openBtn = document.getElementById("openShowcaseBtn");
     const zoomBtn = document.getElementById("zoomShowcaseBtn");
+    const openStoreBtn = document.getElementById("openStoreShowcaseBtn");
     const closeBtn = document.getElementById("lightboxClose");
 
-    function openLightbox() {
+    function openLightbox(src, alt, label) {
+      lightboxImg.src = src;
+      lightboxImg.alt = alt;
+      lightboxLabel.textContent = label;
       lightbox.classList.add("open");
     }
     function closeLightbox() {
       lightbox.classList.remove("open");
     }
 
-    openBtn.addEventListener("click", openLightbox);
-    zoomBtn.addEventListener("click", openLightbox);
+    openBtn.addEventListener("click", () => openLightbox(
+      "./website-assets/gameplay-showcase.jpg",
+      "LumiSort 5-screen gameplay showcase: Home Screen, Leaderboard, Gameplay, Level Complete, and Store",
+      "LumiSort — 01 Home Screen • 02 Leaderboard • 03 Gameplay • 04 Level Complete • 05 Store"
+    ));
+    zoomBtn.addEventListener("click", () => openLightbox(
+      "./website-assets/gameplay-showcase.jpg",
+      "LumiSort 5-screen gameplay showcase: Home Screen, Leaderboard, Gameplay, Level Complete, and Store",
+      "LumiSort — 01 Home Screen • 02 Leaderboard • 03 Gameplay • 04 Level Complete • 05 Store"
+    ));
+    if (openStoreBtn) {
+      openStoreBtn.addEventListener("click", () => openLightbox(
+        "./website-assets/store-showcase.jpg",
+        "LumiSort Store: Background Themes and Glasses & Bottles",
+        "LumiSort Store — Background Themes & Glasses & Bottles"
+      ));
+    }
     closeBtn.addEventListener("click", closeLightbox);
     lightbox.addEventListener("click", (e) => {
       if (e.target === lightbox) closeLightbox();
@@ -1703,6 +1910,91 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") closeLightbox();
     });
+  </script>
+
+  <!-- Live Website Controls & Anonymous Visitor/Click Tracking (NO login required) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import {
+      initializeFirestore,
+      doc,
+      collection,
+      addDoc,
+      onSnapshot,
+      serverTimestamp,
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAvxRy-Yun56TFnqDXXjdVjbYxhCojFAYU",
+      authDomain: "gen-lang-client-0743512933.firebaseapp.com",
+      projectId: "gen-lang-client-0743512933",
+      storageBucket: "gen-lang-client-0743512933.firebasestorage.app",
+      messagingSenderId: "186386684966",
+      appId: "1:186386684966:android:2355a2af7d82b562fc1ae7",
+    };
+    const DATABASE_ID = "ai-studio-android-lumisort-4101078d-7e60-4a86-8ca4-8057160ea376";
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    }
+
+    function applyWebsiteControls(cfg) {
+      const websiteOn = cfg.website_on !== false;
+      const downloadOn = cfg.download_button_on !== false;
+      const adsOn = cfg.website_ads_on !== false;
+
+      const maintenance = document.getElementById("maintenanceOverlay");
+      const msgEl = document.getElementById("maintenanceMessageText");
+      if (maintenance) maintenance.classList.toggle("active", !websiteOn);
+      if (msgEl && cfg.maintenance_message) msgEl.textContent = String(cfg.maintenance_message);
+
+      document.querySelectorAll('[data-dl-control="true"]').forEach((el) => {
+        el.classList.toggle("dl-hidden-by-admin", !downloadOn);
+      });
+
+      const inContentAd = document.getElementById("inContentAd");
+      const stickyAd = document.getElementById("stickyBottomAd");
+      const showAds = websiteOn && adsOn;
+      if (inContentAd) inContentAd.classList.toggle("ad-slot-hidden", !showAds);
+      if (stickyAd) stickyAd.classList.toggle("ad-slot-hidden", !showAds);
+      document.body.classList.toggle("has-sticky-ad", showAds);
+    }
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      const db = initializeFirestore(app, {}, DATABASE_ID);
+
+      // Listen live to Website Controls managed from Merged Admin Panel
+      onSnapshot(
+        doc(db, "website_controls", "global"),
+        (snap) => {
+          if (snap.exists()) applyWebsiteControls(snap.data());
+        },
+        () => {}
+      );
+
+      // Track 1 anonymous visit per browser session (zero PII)
+      if (!sessionStorage.getItem("lumisort_visit_logged")) {
+        sessionStorage.setItem("lumisort_visit_logged", "1");
+        addDoc(collection(db, "website_events"), {
+          eventType: "visit",
+          dayKey: todayKey(),
+          createdAt: serverTimestamp(),
+        }).catch(() => {});
+      }
+
+      // Track Download APK Button Clicks (zero PII, non-blocking)
+      document.querySelectorAll(".js-apk-download").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          addDoc(collection(db, "website_events"), {
+            eventType: "download_click",
+            dayKey: todayKey(),
+            createdAt: serverTimestamp(),
+          }).catch(() => {});
+        });
+      });
+    } catch {}
   </script>
 </body>
 </html>

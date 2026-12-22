@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "LumiSort"
 
 include(":app")
+include(":adminapp")

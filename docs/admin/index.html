@@ -818,32 +818,57 @@
     </div>
   </section>
 
-  <!-- GATE 3: SECRET PASSWORD -->
+  <!-- GATE 3: 1 LOGIN PAGE, 2 PASSWORDS, 2 DOORS -->
   <section id="passwordGate" class="auth-shell hidden">
     <div class="auth-card">
       <div class="brand-icon">LS</div>
-      <h1 id="pwGateTitle">Secret Admin Password</h1>
-      <p id="pwGateSubtitle">Enter your private admin password to unlock your Console.</p>
+      <h1 id="pwGateTitle">Enter Password</h1>
+      <p id="pwGateSubtitle">Enter Secret Admin Password for Admin Panel, or Game Password for My Mission Game.</p>
       <div id="pwError" class="error-box hidden"></div>
       <div id="pwHintDisplay" class="info-box hidden" style="margin-top: 0; margin-bottom: 12px;"></div>
       <form id="pwForm">
         <div class="field">
-          <label for="pwInput">Secret Password (min 4 characters)</label>
+          <label for="pwInput" id="pwInputLabel">Password (min 4 characters)</label>
           <input id="pwInput" class="input" type="password" autocomplete="current-password" minlength="4" maxlength="32" required />
         </div>
         <div id="pwConfirmGroup" class="field hidden">
-          <label for="pwConfirmInput">Confirm Password</label>
+          <label for="pwConfirmInput">Confirm Admin Password</label>
           <input id="pwConfirmInput" class="input" type="password" maxlength="32" />
+        </div>
+        <div id="pwGameGroup" class="field hidden">
+          <label for="pwGameInput">Game Password (MUST be different from Admin Password)</label>
+          <input id="pwGameInput" class="input" type="password" maxlength="32" placeholder="Opens My Mission Game directly" />
         </div>
         <div id="pwHintGroup" class="field hidden">
           <label for="pwHintInput">Optional Hint</label>
           <input id="pwHintInput" class="input" type="text" maxlength="60" placeholder="Private reminder" />
         </div>
         <button id="pwSubmitBtn" class="btn btn-primary" style="width: 100%; min-height: 44px;" type="submit">
-          Unlock Console
+          Unlock
         </button>
       </form>
       <button id="pwSignOutBtn" class="btn btn-ghost" style="width: 100%; margin-top: 8px;" type="button">Sign Out</button>
+    </div>
+  </section>
+
+  <!-- DOOR 2: MY MISSION GAME (Opened by Game Password — Admin Panel stays hidden) -->
+  <section id="missionGameGate" class="auth-shell hidden">
+    <div class="auth-card" style="max-width: 460px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <span class="tag blue">My Mission Game</span>
+        <button id="missionBackBtn" class="btn btn-ghost btn-sm" type="button">Lock</button>
+      </div>
+      <h1 style="margin:6px 0 4px;">Star Tap Mission</h1>
+      <p id="missionStatusText" style="margin-bottom:14px;">Tap the glowing gold star target to complete your mission before time runs out!</p>
+      <div style="display:flex;justify-content:space-around;background:var(--bg-subtle);border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:14px;">
+        <div><div style="font-size:11px;color:var(--text-muted);font-weight:700;">LEVEL</div><div id="missionLevel" style="font-size:18px;font-weight:800;">1</div></div>
+        <div><div style="font-size:11px;color:var(--text-muted);font-weight:700;">SCORE</div><div id="missionScore" style="font-size:18px;font-weight:800;">0</div></div>
+        <div><div style="font-size:11px;color:var(--text-muted);font-weight:700;">TIME</div><div id="missionTime" style="font-size:18px;font-weight:800;">20s</div></div>
+      </div>
+      <div id="missionBoard" style="position:relative;height:260px;border-radius:18px;background:linear-gradient(145deg,#13183b,#2c1662);border:2px solid #4c1d95;overflow:hidden;margin-bottom:14px;">
+        <button id="missionTargetBtn" type="button" style="position:absolute;left:42%;top:42%;width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:linear-gradient(135deg,#fde047,#f59e0b);color:#1e1b4b;font-size:26px;font-weight:900;cursor:pointer;box-shadow:0 0 22px rgba(250,204,21,0.75);display:none;">★</button>
+      </div>
+      <button id="missionStartBtn" class="btn btn-live" style="width:100%;min-height:44px;" type="button">Start Mission</button>
     </div>
   </section>
 
@@ -851,18 +876,28 @@
   <div id="adminApp" class="console-shell hidden">
     <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
-    <!-- LEFT SIDEBAR (Matches Reference Screenshot) -->
+    <!-- LEFT SIDEBAR (Merged: Section A Website Admin + Section B LumiSort App Admin) -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-brand">
         <div class="brand-icon">LS</div>
         <div>
           <h2>LumiSort</h2>
-          <span>Console</span>
+          <span>Merged Admin</span>
         </div>
       </div>
 
       <nav class="nav-list" id="sidebarNav">
-        <div class="nav-section-label">Overview</div>
+        <div class="nav-section-label">Section A • Website Admin</div>
+
+        <button class="nav-item" data-tab="website-admin" type="button">
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #8b5cf6;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            Website Admin
+          </span>
+          <span class="nav-pill-live" id="navWebsiteBadge">ON</span>
+        </button>
+
+        <div class="nav-section-label">Section B • App Admin</div>
 
         <button class="nav-item active" data-tab="dashboard" type="button">
           <span class="nav-left">
@@ -974,11 +1009,80 @@
       </div>
 
       <main class="content">
-        <!-- TAB 1: DASHBOARD -->
+        <!-- SECTION A TAB: WEBSITE ADMIN -->
+        <section id="tab-website-admin" class="tab-section hidden">
+          <div class="page-head">
+            <div>
+              <h1>Section A — Website Admin</h1>
+              <p>Control your public LumiSort website live in real time</p>
+            </div>
+            <span class="tag live" id="websiteLiveStatusTag">Website ON</span>
+          </div>
+
+          <div class="kpi-grid-8" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 18px;">
+            <div class="kpi-card">
+              <div class="kpi-label-row"><span class="kpi-label">Website Visitors Today</span></div>
+              <div class="kpi-value" id="webVisitorsTodayVal">0</div>
+              <div class="kpi-sub">People who visited today</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label-row"><span class="kpi-label">Total Website Visitors</span></div>
+              <div class="kpi-value" id="webVisitorsTotalVal">0</div>
+              <div class="kpi-sub">All-time live website visits</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label-row"><span class="kpi-label">Download Button Clicks</span></div>
+              <div class="kpi-value" id="webDownloadClicksVal">0</div>
+              <div class="kpi-sub">APK download taps from website</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Website Live Switches</h3>
+                <small>Bottom Sticky Banner Ad + 1 In-Content Ad only (No popup ads)</small>
+              </div>
+              <button id="saveWebsiteControlsBtn" class="btn btn-live" type="button">Save Website Settings</button>
+            </div>
+            <div style="display:grid;gap:12px;">
+              <label style="display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--border);border-radius:12px;cursor:pointer;">
+                <div>
+                  <strong>Website ON / OFF</strong>
+                  <div style="font-size:12px;color:var(--text-muted);">When OFF, website displays "Website is under maintenance"</div>
+                </div>
+                <input id="web_website_on" type="checkbox" checked style="width:20px;height:20px;accent-color:#10b981;" />
+              </label>
+
+              <label style="display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--border);border-radius:12px;cursor:pointer;">
+                <div>
+                  <strong>Download Button ON / OFF</strong>
+                  <div style="font-size:12px;color:var(--text-muted);">When OFF, hides Download APK button on the website</div>
+                </div>
+                <input id="web_download_button_on" type="checkbox" checked style="width:20px;height:20px;accent-color:#10b981;" />
+              </label>
+
+              <label style="display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--border);border-radius:12px;cursor:pointer;">
+                <div>
+                  <strong>Website Ads ON / OFF</strong>
+                  <div style="font-size:12px;color:var(--text-muted);">Turns Bottom Sticky Banner Ad + 1 In-Content Ad ON or OFF</div>
+                </div>
+                <input id="web_website_ads_on" type="checkbox" checked style="width:20px;height:20px;accent-color:#10b981;" />
+              </label>
+
+              <div class="field" style="margin-bottom:0;">
+                <label for="web_maintenance_message">Maintenance Message (shown when Website is OFF)</label>
+                <input id="web_maintenance_message" class="input" type="text" maxlength="240" value="Website is under maintenance" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION B TAB 1: DASHBOARD (Merged Overview shows Section A summary too) -->
         <section id="tab-dashboard" class="tab-section">
           <div class="page-head">
             <div>
-              <h1>Dashboard</h1>
+              <h1>Dashboard — Section B: LumiSort App Admin</h1>
               <p id="dashSubtitle">0 players • 0% active today</p>
             </div>
             <div class="header-right">
@@ -987,6 +1091,17 @@
                 <span id="topOnlinePillText">0 online</span>
               </span>
             </div>
+          </div>
+
+          <!-- Compact Section A Quick Summary inside Merged Overview -->
+          <div class="card" style="margin-bottom: 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background: linear-gradient(135deg,#f5f3ff,#ffffff);">
+            <div>
+              <strong style="font-size:13.5px;color:#5b21b6;">Section A — Website Status</strong>
+              <div id="dashWebsiteQuickText" style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">
+                Visitors Today: 0 • Total Visitors: 0 • Download Clicks: 0
+              </div>
+            </div>
+            <button id="jumpToWebsiteAdminBtn" class="btn btn-primary btn-sm" type="button">Open Website Admin</button>
           </div>
 
           <!-- TOP 8 CARDS (2x4 Grid matching Screenshot) -->
@@ -1640,12 +1755,13 @@
               </div>
 
               <div class="card">
-                <div class="card-head"><div><h3>Secret Admin Password</h3><small>Change your Console password</small></div></div>
+                <div class="card-head"><div><h3>2 Passwords — Admin &amp; Game Door</h3><small>Keep both passwords DIFFERENT</small></div></div>
                 <form id="changePwForm">
-                  <div class="field"><label for="newPwInput">New Password</label><input id="newPwInput" class="input" type="password" minlength="4" maxlength="32" required /></div>
-                  <div class="field"><label for="newPwConfirmInput">Confirm New Password</label><input id="newPwConfirmInput" class="input" type="password" minlength="4" maxlength="32" required /></div>
+                  <div class="field"><label for="newPwInput">Password 1 — New Secret Admin Password</label><input id="newPwInput" class="input" type="password" minlength="4" maxlength="32" required /></div>
+                  <div class="field"><label for="newPwConfirmInput">Confirm Admin Password</label><input id="newPwConfirmInput" class="input" type="password" minlength="4" maxlength="32" required /></div>
+                  <div class="field"><label for="newGamePwInput">Password 2 — Game Password (My Mission Game)</label><input id="newGamePwInput" class="input" type="password" minlength="4" maxlength="32" placeholder="Leave blank to keep existing" /></div>
                   <div class="field"><label for="newPwHintInput">Optional Hint</label><input id="newPwHintInput" class="input" type="text" maxlength="60" /></div>
-                  <button class="btn btn-gold" style="width: 100%;" type="submit">Update Admin Password</button>
+                  <button class="btn btn-gold" style="width: 100%;" type="submit">Update Passwords</button>
                 </form>
               </div>
             </div>
@@ -1773,6 +1889,7 @@
     let adminControlsExists = false;
     let appConfigExists = false;
     let adEarningsExists = false;
+    let websiteControlsExists = false;
     let hasUnsavedChanges = false;
     let activeTab = "dashboard";
     let modalEditUid = null;
@@ -1780,6 +1897,13 @@
 
     const liveState = {
       controls: { ...DEFAULT_CONTROLS },
+      websiteControls: {
+        website_on: true,
+        download_button_on: true,
+        website_ads_on: true,
+        maintenance_message: "Website is under maintenance",
+      },
+      websiteEvents: [],
       players: [],
       reports: [],
       chats: [],
@@ -1880,13 +2004,22 @@
         .join("");
     }
 
+    async function hashGamePassword(raw) {
+      const text = `lumisort-game-v1:${raw.trim()}`;
+      const buf = new TextEncoder().encode(text);
+      const digest = await crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
     function stopListeners() {
       unsubscribers.forEach((fn) => { try { fn(); } catch {} });
       unsubscribers = [];
     }
 
     function showGate(gateId) {
-      ["loginGate", "deniedGate", "passwordGate", "adminApp"].forEach((id) => {
+      ["loginGate", "deniedGate", "passwordGate", "missionGameGate", "adminApp"].forEach((id) => {
         $(id).classList.toggle("hidden", id !== gateId);
       });
     }
@@ -3070,6 +3203,86 @@
         if (snap.exists()) liveState.adEarnings = { ...liveState.adEarnings, ...snap.data() };
         renderAdEarningsView();
       }, () => {}));
+
+      // SECTION A — Website Controls & Live Website Analytics
+      unsubscribers.push(onSnapshot(doc(db, "website_controls", "global"), (snap) => {
+        websiteControlsExists = snap.exists();
+        if (snap.exists()) {
+          liveState.websiteControls = { ...liveState.websiteControls, ...snap.data() };
+        }
+        renderWebsiteAdminView();
+      }, () => {}));
+
+      unsubscribers.push(onSnapshot(collection(db, "website_events"), (snap) => {
+        liveState.websiteEvents = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderWebsiteAdminView();
+      }, () => {}));
+    }
+
+    function renderWebsiteAdminView() {
+      const wc = liveState.websiteControls || {};
+      const websiteOn = wc.website_on !== false;
+      const downloadOn = wc.download_button_on !== false;
+      const adsOn = wc.website_ads_on !== false;
+
+      if ($("web_website_on")) $("web_website_on").checked = websiteOn;
+      if ($("web_download_button_on")) $("web_download_button_on").checked = downloadOn;
+      if ($("web_website_ads_on")) $("web_website_ads_on").checked = adsOn;
+      if ($("web_maintenance_message") && document.activeElement !== $("web_maintenance_message")) {
+        $("web_maintenance_message").value = wc.maintenance_message || "Website is under maintenance";
+      }
+
+      if ($("websiteLiveStatusTag")) {
+        $("websiteLiveStatusTag").textContent = websiteOn ? "Website ON" : "MAINTENANCE";
+        $("websiteLiveStatusTag").className = `tag ${websiteOn ? "live" : "off"}`;
+      }
+      if ($("navWebsiteBadge")) {
+        $("navWebsiteBadge").textContent = websiteOn ? "ON" : "OFF";
+      }
+
+      const tKey = normalizeDayKey(dayKeyFromDate(new Date()));
+      let visitorsToday = 0;
+      let totalVisitors = 0;
+      let downloadClicks = 0;
+      liveState.websiteEvents.forEach((ev) => {
+        const type = ev.eventType;
+        if (type === "visit") {
+          totalVisitors += 1;
+          if (normalizeDayKey(ev.dayKey) === tKey) visitorsToday += 1;
+        } else if (type === "download_click") {
+          downloadClicks += 1;
+        }
+      });
+
+      if ($("webVisitorsTodayVal")) $("webVisitorsTodayVal").textContent = visitorsToday.toLocaleString();
+      if ($("webVisitorsTotalVal")) $("webVisitorsTotalVal").textContent = totalVisitors.toLocaleString();
+      if ($("webDownloadClicksVal")) $("webDownloadClicksVal").textContent = downloadClicks.toLocaleString();
+      if ($("dashWebsiteQuickText")) {
+        $("dashWebsiteQuickText").textContent =
+          `Website: ${websiteOn ? "ON" : "MAINTENANCE"} • Ads: ${adsOn ? "ON" : "OFF"} • Visitors Today: ${visitorsToday.toLocaleString()} • Total Visitors: ${totalVisitors.toLocaleString()} • Download Clicks: ${downloadClicks.toLocaleString()}`;
+      }
+    }
+
+    async function saveWebsiteControlsLive() {
+      const btn = $("saveWebsiteControlsBtn");
+      if (btn) btn.disabled = true;
+      try {
+        const payload = {
+          website_on: Boolean($("web_website_on").checked),
+          download_button_on: Boolean($("web_download_button_on").checked),
+          website_ads_on: Boolean($("web_website_ads_on").checked),
+          maintenance_message: ($("web_maintenance_message").value || "Website is under maintenance").trim().slice(0, 240),
+          updatedAt: serverTimestamp(),
+        };
+        const ref = doc(db, "website_controls", "global");
+        if (websiteControlsExists) await updateDoc(ref, payload);
+        else { await setDoc(ref, payload); websiteControlsExists = true; }
+        showToast("Website settings saved live!");
+      } catch (err) {
+        showToast(`Website save failed: ${err.message}`);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     async function updatePlayerCoins(uid, nextCoins) {
@@ -3109,6 +3322,8 @@
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
     $("jumpToAdsControlsBtn").addEventListener("click", () => switchTab("game-controls"));
+    if ($("jumpToWebsiteAdminBtn")) $("jumpToWebsiteAdminBtn").addEventListener("click", () => switchTab("website-admin"));
+    if ($("saveWebsiteControlsBtn")) $("saveWebsiteControlsBtn").addEventListener("click", saveWebsiteControlsLive);
 
     [$("stickyPublishBtn"), $("coinsPublishBtn"), $("controlsPublishBtn")].forEach((b) => {
       if (b) b.addEventListener("click", publishAllControlsLive);
@@ -3286,7 +3501,10 @@
 
     async function loadPasswordGate(user) {
       $("pwError").classList.add("hidden");
-      $("pwInput").value = ""; $("pwConfirmInput").value = ""; $("pwHintInput").value = "";
+      $("pwInput").value = "";
+      $("pwConfirmInput").value = "";
+      if ($("pwGameInput")) $("pwGameInput").value = "";
+      $("pwHintInput").value = "";
       try {
         const secSnap = await getDoc(doc(db, "admin_private", "security"));
         currentSecurityDoc = secSnap.exists() ? secSnap.data() : null;
@@ -3297,24 +3515,82 @@
       }
       const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
       if (!configured) {
-        $("pwGateTitle").textContent = "Set Secret Admin Password";
-        $("pwGateSubtitle").textContent = `Owner Verified (${user.email}): Create your private password.`;
+        $("pwGateTitle").textContent = "Set 2 Different Passwords";
+        $("pwGateSubtitle").textContent = `Owner Verified (${user.email}): Set Secret Admin Password and a DIFFERENT Game Password.`;
+        $("pwInputLabel").textContent = "Password 1 — Secret Admin Password (min 4 chars)";
         $("pwConfirmGroup").classList.remove("hidden");
+        if ($("pwGameGroup")) $("pwGameGroup").classList.remove("hidden");
         $("pwHintGroup").classList.remove("hidden");
         $("pwHintDisplay").classList.add("hidden");
-        $("pwSubmitBtn").textContent = "Save Password & Open Console";
+        $("pwSubmitBtn").textContent = "Save Passwords & Unlock";
       } else {
-        $("pwGateTitle").textContent = "Unlock LumiSort Console";
-        $("pwGateSubtitle").textContent = `Owner: ${user.email}`;
+        $("pwGateTitle").textContent = "Enter Password";
+        $("pwGateSubtitle").textContent = "Admin Password opens Admin Panel • Game Password opens My Mission Game.";
+        $("pwInputLabel").textContent = "Password";
         $("pwConfirmGroup").classList.add("hidden");
+        if ($("pwGameGroup")) $("pwGameGroup").classList.add("hidden");
         $("pwHintGroup").classList.add("hidden");
         if (currentSecurityDoc.hint) {
           $("pwHintDisplay").textContent = `Hint: ${currentSecurityDoc.hint}`;
           $("pwHintDisplay").classList.remove("hidden");
         } else $("pwHintDisplay").classList.add("hidden");
-        $("pwSubmitBtn").textContent = "Unlock Console";
+        $("pwSubmitBtn").textContent = "Unlock";
       }
       showGate("passwordGate");
+    }
+
+    // Playable Mission Game (Door 2)
+    let missionTimer = null;
+    let missionScoreVal = 0;
+    let missionLevelVal = 1;
+    let missionTimeLeft = 20;
+    function moveMissionTarget() {
+      const btn = $("missionTargetBtn");
+      const board = $("missionBoard");
+      if (!btn || !board) return;
+      const maxX = Math.max(20, board.clientWidth - 72);
+      const maxY = Math.max(20, board.clientHeight - 72);
+      btn.style.left = `${Math.floor(10 + Math.random() * (maxX - 10))}px`;
+      btn.style.top = `${Math.floor(10 + Math.random() * (maxY - 10))}px`;
+    }
+    function startMissionGame() {
+      clearInterval(missionTimer);
+      missionScoreVal = 0;
+      missionLevelVal = 1;
+      missionTimeLeft = 20;
+      $("missionScore").textContent = "0";
+      $("missionLevel").textContent = "1";
+      $("missionTime").textContent = "20s";
+      $("missionStatusText").textContent = "Tap the gold star as fast as you can!";
+      $("missionTargetBtn").style.display = "block";
+      $("missionStartBtn").textContent = "Restart Mission";
+      moveMissionTarget();
+      missionTimer = setInterval(() => {
+        missionTimeLeft -= 1;
+        $("missionTime").textContent = `${missionTimeLeft}s`;
+        if (missionTimeLeft <= 0) {
+          clearInterval(missionTimer);
+          $("missionTargetBtn").style.display = "none";
+          $("missionStatusText").textContent = `Mission Complete! Final Score: ${missionScoreVal}`;
+        }
+      }, 1000);
+    }
+    if ($("missionStartBtn")) $("missionStartBtn").addEventListener("click", startMissionGame);
+    if ($("missionTargetBtn")) {
+      $("missionTargetBtn").addEventListener("click", () => {
+        missionScoreVal += 10 * missionLevelVal;
+        missionLevelVal = 1 + Math.floor(missionScoreVal / 50);
+        $("missionScore").textContent = String(missionScoreVal);
+        $("missionLevel").textContent = String(missionLevelVal);
+        moveMissionTarget();
+      });
+    }
+    if ($("missionBackBtn")) {
+      $("missionBackBtn").addEventListener("click", () => {
+        clearInterval(missionTimer);
+        $("pwInput").value = "";
+        showGate("passwordGate");
+      });
     }
 
     $("googleSignInBtn").addEventListener("click", async () => {
@@ -3335,6 +3611,7 @@
 
     async function handleSignOut() {
       isPasswordUnlocked = false;
+      clearInterval(missionTimer);
       stopListeners();
       await signOut(auth);
       showToast("Signed out.");
@@ -3354,26 +3631,45 @@
       }
       const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
       if (!configured) {
-        if (rawPw !== ($("pwConfirmInput").value || "").trim()) {
+        const confirmPw = ($("pwConfirmInput").value || "").trim();
+        const gamePw = ($("pwGameInput")?.value || "").trim();
+        if (rawPw !== confirmPw) {
           $("pwError").textContent = "Passwords do not match.";
+          $("pwError").classList.remove("hidden");
+          return;
+        }
+        if (gamePw.length < 4) {
+          $("pwError").textContent = "Game Password must be at least 4 characters.";
+          $("pwError").classList.remove("hidden");
+          return;
+        }
+        if (gamePw === rawPw) {
+          $("pwError").textContent = "Admin Password and Game Password must be different.";
           $("pwError").classList.remove("hidden");
           return;
         }
         const hint = ($("pwHintInput").value || "").trim().slice(0, 60);
         const hash = await hashAdminPassword(rawPw);
-        const payload = { passwordHash: hash, updatedAt: serverTimestamp() };
+        const gameHash = await hashGamePassword(gamePw);
+        const payload = { passwordHash: hash, gamePasswordHash: gameHash, updatedAt: serverTimestamp() };
         if (hint) payload.hint = hint;
         await setDoc(doc(db, "admin_private", "security"), payload);
         isPasswordUnlocked = true;
-        showToast("Secret password saved!");
+        showToast("Both passwords saved!");
         startDashboard();
       } else {
-        const enteredHash = await hashAdminPassword(rawPw);
-        if (enteredHash === currentSecurityDoc.passwordHash) {
+        const enteredAdminHash = await hashAdminPassword(rawPw);
+        const enteredGameHash = await hashGamePassword(rawPw);
+        if (enteredAdminHash === currentSecurityDoc.passwordHash) {
           isPasswordUnlocked = true;
           startDashboard();
+        } else if (currentSecurityDoc.gamePasswordHash && enteredGameHash === currentSecurityDoc.gamePasswordHash) {
+          // Door 2: Open My Mission Game directly (never opens Admin Panel)
+          isPasswordUnlocked = false;
+          stopListeners();
+          showGate("missionGameGate");
         } else {
-          $("pwError").textContent = "Incorrect admin password.";
+          $("pwError").textContent = "Wrong Password";
           $("pwError").classList.remove("hidden");
         }
       }
@@ -3383,16 +3679,24 @@
       e.preventDefault();
       const pw = ($("newPwInput").value || "").trim();
       const confirm = ($("newPwConfirmInput").value || "").trim();
+      const gamePw = ($("newGamePwInput")?.value || "").trim();
       const hint = ($("newPwHintInput").value || "").trim().slice(0, 60);
-      if (pw.length < 4) return showToast("Password must be at least 4 characters.");
-      if (pw !== confirm) return showToast("Passwords do not match.");
+      if (pw.length < 4) return showToast("Admin password must be at least 4 characters.");
+      if (pw !== confirm) return showToast("Admin passwords do not match.");
+      if (gamePw && gamePw.length < 4) return showToast("Game password must be at least 4 characters.");
+      if (gamePw && gamePw === pw) return showToast("Admin Password and Game Password must be different.");
       try {
         const hash = await hashAdminPassword(pw);
         const payload = { passwordHash: hash, updatedAt: serverTimestamp() };
+        if (gamePw) payload.gamePasswordHash = await hashGamePassword(gamePw);
+        else if (currentSecurityDoc?.gamePasswordHash) payload.gamePasswordHash = currentSecurityDoc.gamePasswordHash;
         if (hint) payload.hint = hint;
         await setDoc(doc(db, "admin_private", "security"), payload);
-        $("newPwInput").value = ""; $("newPwConfirmInput").value = "";
-        showToast("Password updated!");
+        currentSecurityDoc = { ...(currentSecurityDoc || {}), ...payload };
+        $("newPwInput").value = "";
+        $("newPwConfirmInput").value = "";
+        if ($("newGamePwInput")) $("newGamePwInput").value = "";
+        showToast("Passwords updated!");
       } catch (err) { showToast(`Update failed: ${err.message}`); }
     });
 
