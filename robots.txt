@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /docs/admin/
 
 Sitemap: https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/sitemap.xml
