@@ -7,4 +7,5 @@
     <string name="firebase_app_id" translatable="false">1:186386684966:android:2355a2af7d82b562fc1ae7</string>
     <string name="firebase_storage_bucket" translatable="false">gen-lang-client-0743512933.firebasestorage.app</string>
     <string name="wrong_password">Wrong Password</string>
+    <string name="wrong_hint">Wrong Hint</string>
 </resources>

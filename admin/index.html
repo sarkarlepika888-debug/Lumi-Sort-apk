@@ -786,6 +786,10 @@
       .kpi-grid-8 { grid-template-columns: 1fr; }
       .donut-layout { justify-content: center; }
     }
+    .masked-input {
+      -webkit-text-security: disc;
+      text-security: disc;
+    }
   </style>
 </head>
 <body>
@@ -794,18 +798,18 @@
   <!-- STEALTH GATE 1 (Before owner session): Plain white, ONLY Enter Password + Submit + hidden '.' dot -->
   <section id="loginGate" class="auth-shell" style="background:#ffffff;">
     <div style="width:100%;max-width:340px;padding:16px;text-align:center;">
-      <form id="stealthPreForm">
+      <form id="stealthPreForm" autocomplete="off" data-form-type="other" data-lpignore="true">
         <div class="field" style="margin-bottom:12px;">
-          <input id="stealthPreInput" class="input" type="password" autocomplete="current-password" placeholder="Enter Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
+          <input id="stealthPreInput" name="entry_k1" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Enter Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
         </div>
         <button class="btn" style="width:100%;min-height:46px;background:#111827;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
       </form>
       <div id="stealthPreError" style="color:#dc2626;font-size:13px;margin-top:12px;" class="hidden">Wrong Password</div>
       <div id="openHintWrapPre" style="margin-top:10px;" class="hidden">
         <button id="openHintBtnPre" type="button" style="background:transparent;border:0;color:#64748b;font-size:12.5px;font-weight:600;cursor:pointer;padding:6px 10px;">Open Hint</button>
-        <form id="hintUnlockFormPre" class="hidden" style="margin-top:8px;">
+        <form id="hintUnlockFormPre" class="hidden" autocomplete="off" data-form-type="other" data-lpignore="true" style="margin-top:8px;">
           <div class="field" style="margin-bottom:8px;">
-            <input id="hintUnlockInputPre" class="input" type="password" maxlength="60" placeholder="Enter Hint" autocomplete="off" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:42px;" />
+            <input id="hintUnlockInputPre" name="entry_h1" class="input masked-input" type="text" inputmode="text" maxlength="60" placeholder="Enter Hint" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:42px;" />
           </div>
           <button class="btn" style="width:100%;min-height:42px;background:#334155;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
         </form>
@@ -818,7 +822,7 @@
   <section id="deniedGate" class="auth-shell hidden" style="background:#ffffff;">
     <div style="width:100%;max-width:340px;padding:16px;text-align:center;">
       <div class="field" style="margin-bottom:12px;">
-        <input class="input" type="password" placeholder="Enter Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" disabled />
+        <input class="input masked-input" type="text" autocomplete="off" placeholder="Enter Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" disabled />
       </div>
       <div style="color:#dc2626;font-size:13px;margin-bottom:12px;">Wrong Password</div>
       <button id="switchAccountBtn" class="btn" style="width:100%;min-height:44px;background:#111827;color:#ffffff;border-radius:10px;" type="button">Submit</button>
@@ -830,24 +834,24 @@
   <!-- STEALTH GATE 3 (Password Door): Plain white, ONLY Enter Password + Submit + optional user-set hint + hidden '.' dot -->
   <section id="passwordGate" class="auth-shell hidden" style="background:#ffffff;">
     <div style="width:100%;max-width:340px;padding:16px;text-align:center;">
-      <form id="pwForm">
+      <form id="pwForm" autocomplete="off" data-form-type="other" data-lpignore="true">
         <div class="field" style="margin-bottom:12px;">
-          <input id="pwInput" class="input" type="password" autocomplete="current-password" maxlength="60" placeholder="Enter Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
+          <input id="pwInput" name="entry_k2" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="60" placeholder="Enter Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
         </div>
         <div id="pwConfirmGroup" class="field hidden" style="margin-bottom:10px;">
-          <input id="pwConfirmInput" class="input" type="password" maxlength="32" placeholder="Confirm Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;" />
+          <input id="pwConfirmInput" name="entry_c2" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="32" placeholder="Confirm Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;" />
         </div>
         <div id="pwHintGroup" class="field hidden" style="margin-bottom:10px;">
-          <input id="pwHintInput" class="input" type="text" maxlength="60" placeholder="Hint (optional)" style="background:#ffffff;border-color:#d1d5db;color:#111827;" />
+          <input id="pwHintInput" name="entry_h_setup" class="input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="60" placeholder="Hint (optional)" style="background:#ffffff;border-color:#d1d5db;color:#111827;" />
         </div>
         <button id="pwSubmitBtn" class="btn" style="width:100%;min-height:46px;background:#111827;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
       </form>
       <div id="pwError" style="color:#dc2626;font-size:13px;margin-top:12px;" class="hidden"></div>
       <div id="openHintWrap" style="margin-top:10px;" class="hidden">
         <button id="openHintBtn" type="button" style="background:transparent;border:0;color:#64748b;font-size:12.5px;font-weight:600;cursor:pointer;padding:6px 10px;">Open Hint</button>
-        <form id="hintUnlockForm" class="hidden" style="margin-top:8px;">
+        <form id="hintUnlockForm" class="hidden" autocomplete="off" data-form-type="other" data-lpignore="true" style="margin-top:8px;">
           <div class="field" style="margin-bottom:8px;">
-            <input id="hintUnlockInput" class="input" type="password" maxlength="60" placeholder="Enter Hint" autocomplete="off" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:42px;" />
+            <input id="hintUnlockInput" name="entry_h2" class="input masked-input" type="text" inputmode="text" maxlength="60" placeholder="Enter Hint" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:42px;" />
           </div>
           <button class="btn" style="width:100%;min-height:42px;background:#334155;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
         </form>
@@ -1755,10 +1759,10 @@
 
               <div class="card">
                 <div class="card-head"><div><h3>Admin Password &amp; Hint</h3><small>Synced live with Admin App</small></div></div>
-                <form id="changePwForm">
-                  <div class="field"><label for="newPwInput">New Secret Admin Password</label><input id="newPwInput" class="input" type="password" minlength="4" maxlength="32" required /></div>
-                  <div class="field"><label for="newPwConfirmInput">Confirm Admin Password</label><input id="newPwConfirmInput" class="input" type="password" minlength="4" maxlength="32" required /></div>
-                  <div class="field"><label for="newPwHintInput">Optional Hint (Backup Unlock — leave blank to keep saved)</label><input id="newPwHintInput" class="input" type="text" maxlength="60" placeholder="Leave blank to keep existing" /></div>
+                <form id="changePwForm" autocomplete="off" data-form-type="other" data-lpignore="true">
+                  <div class="field"><label for="newPwInput">New Secret Admin Password</label><input id="newPwInput" name="entry_new_k" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" minlength="4" maxlength="32" required /></div>
+                  <div class="field"><label for="newPwConfirmInput">Confirm Admin Password</label><input id="newPwConfirmInput" name="entry_new_c" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" minlength="4" maxlength="32" required /></div>
+                  <div class="field"><label for="newPwHintInput">Optional Hint (Backup Unlock — leave blank to keep saved)</label><input id="newPwHintInput" name="entry_new_h" class="input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="60" placeholder="Leave blank to keep existing" /></div>
                   <button class="btn btn-gold" style="width: 100%;" type="submit">Update Password</button>
                 </form>
               </div>
@@ -1802,6 +1806,8 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
     import {
       getAuth,
+      setPersistence,
+      browserLocalPersistence,
       GoogleAuthProvider,
       signInWithPopup,
       signOut,
@@ -1876,9 +1882,19 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    const persistenceReady = setPersistence(auth, browserLocalPersistence).catch(() => {});
     const db = initializeFirestore(app, {}, DATABASE_ID);
     const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
+    let resolveAuthReady;
+    const authReady = new Promise((res) => { resolveAuthReady = res; });
+    let authInitialized = false;
+
+    // Firefox fallback if -webkit-text-security is unsupported
+    if (!CSS || !CSS.supports || (!CSS.supports("-webkit-text-security", "disc") && !CSS.supports("text-security", "disc"))) {
+      document.querySelectorAll(".masked-input").forEach((el) => {
+        el.setAttribute("autocomplete", "new-password");
+      });
+    }
 
     const $ = (id) => document.getElementById(id);
 
@@ -3508,6 +3524,10 @@
       } catch { return false; }
     }
 
+    function normalizeHint(raw) {
+      return String(raw || "").trim().replace(/\s+/g, " ").toLowerCase();
+    }
+
     function showWrongPasswordState(showHintOnGate) {
       $("pwError").textContent = "Wrong Password";
       $("pwError").classList.remove("hidden");
@@ -3516,9 +3536,16 @@
       }
     }
 
-    function showWrongPreState() {
+    function showWrongHintState() {
+      $("pwError").textContent = "Wrong Hint";
+      $("pwError").classList.remove("hidden");
+      if ($("openHintWrap")) $("openHintWrap").classList.remove("hidden");
+      if ($("hintUnlockForm")) $("hintUnlockForm").classList.remove("hidden");
+    }
+
+    function showWrongPreState(isHint) {
       if ($("stealthPreError")) {
-        $("stealthPreError").textContent = "Wrong Password";
+        $("stealthPreError").textContent = isHint ? "Wrong Hint" : "Wrong Password";
         $("stealthPreError").classList.remove("hidden");
       }
       if ($("openHintWrapPre")) {
@@ -3530,7 +3557,12 @@
       stopSecurityListener();
       securityUnsub = onSnapshot(doc(db, "admin_private", "security"), (snap) => {
         if (snap.exists()) {
-          currentSecurityDoc = snap.data();
+          const data = snap.data();
+          currentSecurityDoc = {
+            ...(currentSecurityDoc || {}),
+            ...data,
+            hint: data.hint ? data.hint : (currentSecurityDoc?.hint || ""),
+          };
         }
       }, () => {});
     }
@@ -3551,15 +3583,15 @@
       if (!clean) return false;
       const docData = currentSecurityDoc;
       if (!docData) return false;
-      const savedHint = (docData.hint ? String(docData.hint) : "").trim();
+      const savedHintNorm = normalizeHint(docData.hint);
       if (isHint) {
-        return Boolean(savedHint && clean === savedHint);
+        return Boolean(savedHintNorm && normalizeHint(clean) === savedHintNorm);
       }
       if (typeof docData.passwordHash === "string" && docData.passwordHash.length === 64) {
         const enteredHash = await hashAdminPassword(clean);
         if (enteredHash === docData.passwordHash) return true;
       }
-      if (savedHint && clean === savedHint) return true;
+      if (savedHintNorm && normalizeHint(clean) === savedHintNorm) return true;
       return false;
     }
 
@@ -3572,12 +3604,14 @@
       $("pwConfirmInput").value = "";
       $("pwHintInput").value = "";
       try {
-        currentSecurityDoc = await fetchSecurityFresh();
+        const fresh = await fetchSecurityFresh();
+        if (fresh) currentSecurityDoc = fresh;
         startSecurityListener();
       } catch (err) {
-        currentSecurityDoc = null;
-        $("pwError").textContent = `Security check failed: ${err.message}`;
-        $("pwError").classList.remove("hidden");
+        if (!currentSecurityDoc) {
+          $("pwError").textContent = `Security check failed: ${err.message}`;
+          $("pwError").classList.remove("hidden");
+        }
       }
       const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
       if (!configured) {
@@ -3606,7 +3640,8 @@
           return;
         }
         showGate("passwordGate");
-        showWrongPasswordState(true);
+        if (queuedIsHint) showWrongHintState();
+        else showWrongPasswordState(true);
         return;
       }
 
@@ -3628,19 +3663,29 @@
         e.preventDefault();
         $("pwError").classList.add("hidden");
         const entered = ($("hintUnlockInput")?.value || "").trim();
-        try {
-          const fresh = await fetchSecurityFresh();
-          if (fresh) currentSecurityDoc = fresh;
-        } catch {}
-        const ok = await verifySecretAgainstDoc(entered, true);
+        let ok = await verifySecretAgainstDoc(entered, true);
+        if (!ok) {
+          try {
+            const fresh = await fetchSecurityFresh();
+            if (fresh) {
+              currentSecurityDoc = {
+                ...(currentSecurityDoc || {}),
+                ...fresh,
+                hint: fresh.hint ? fresh.hint : (currentSecurityDoc?.hint || ""),
+              };
+            }
+          } catch {}
+          ok = await verifySecretAgainstDoc(entered, true);
+        }
         if (ok) {
           isPasswordUnlocked = true;
-          $("hintUnlockInput").value = "";
-          $("hintUnlockForm").classList.add("hidden");
+          if ($("pwInput")) $("pwInput").value = "";
+          if ($("hintUnlockInput")) $("hintUnlockInput").value = "";
+          if ($("hintUnlockForm")) $("hintUnlockForm").classList.add("hidden");
           if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
           startDashboard();
         } else {
-          showWrongPasswordState(true);
+          showWrongHintState();
         }
       });
     }
@@ -3655,8 +3700,20 @@
     async function launchPreSignInWithQueued(rawText, isHint) {
       const clean = (rawText || "").trim();
       if (!clean) {
-        showWrongPreState();
+        showWrongPreState(isHint);
         return;
+      }
+      await persistenceReady;
+      await authReady;
+      // If Gmail session is already remembered, verify directly WITHOUT opening Gmail sign-in popup again
+      if (auth.currentUser) {
+        const allowed = await checkIsAdmin(auth.currentUser);
+        if (allowed) {
+          pendingUnlockText = clean;
+          pendingUnlockIsHint = isHint;
+          await loadPasswordGate(auth.currentUser);
+          return;
+        }
       }
       pendingUnlockText = clean;
       pendingUnlockIsHint = isHint;
@@ -3665,7 +3722,7 @@
       } catch {
         pendingUnlockText = "";
         pendingUnlockIsHint = false;
-        showWrongPreState();
+        showWrongPreState(isHint);
       }
     }
 
@@ -3698,8 +3755,10 @@
 
     $("googleSignInBtn").addEventListener("click", async () => {
       $("loginError").classList.add("hidden");
-      try { await signInWithPopup(auth, provider); }
-      catch (err) {
+      try {
+        await persistenceReady;
+        await signInWithPopup(auth, provider);
+      } catch (err) {
         $("loginError").textContent = err.code === "auth/unauthorized-domain"
           ? `Unauthorized Domain (${location.hostname}): Add "${location.hostname}" in Firebase Authentication → Authorized domains.`
           : err.message;
@@ -3709,7 +3768,9 @@
 
     $("switchAccountBtn").addEventListener("click", async () => {
       await signOut(auth);
+      provider.setCustomParameters({ prompt: "select_account" });
       await signInWithPopup(auth, provider).catch(() => {});
+      provider.setCustomParameters({});
     });
 
     async function handleSignOut() {
@@ -3756,13 +3817,23 @@
         showToast("Password saved!");
         startDashboard();
       } else {
-        try {
-          const fresh = await fetchSecurityFresh();
-          if (fresh) currentSecurityDoc = fresh;
-        } catch {}
-        const ok = await verifySecretAgainstDoc(rawPw, false);
+        let ok = await verifySecretAgainstDoc(rawPw, false);
+        if (!ok) {
+          try {
+            const fresh = await fetchSecurityFresh();
+            if (fresh) {
+              currentSecurityDoc = {
+                ...(currentSecurityDoc || {}),
+                ...fresh,
+                hint: fresh.hint ? fresh.hint : (currentSecurityDoc?.hint || ""),
+              };
+            }
+          } catch {}
+          ok = await verifySecretAgainstDoc(rawPw, false);
+        }
         if (ok) {
           isPasswordUnlocked = true;
+          $("pwInput").value = "";
           if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
           startDashboard();
         } else {
@@ -3793,6 +3864,10 @@
     });
 
     onAuthStateChanged(auth, async (user) => {
+      if (!authInitialized) {
+        authInitialized = true;
+        resolveAuthReady();
+      }
       stopListeners();
       closeRecovery();
       if (!user) {

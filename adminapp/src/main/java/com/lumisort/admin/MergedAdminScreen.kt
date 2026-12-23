@@ -49,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -491,9 +492,34 @@ private fun AppAdminSection(
     // Admin Password & Hint (Single password — synced with Website Admin)
     item {
       SectionCard(title = "Admin Password & Hint", subtitle = "Same password & hint syncs live across Admin App and Website Admin") {
-        OutlinedTextField(newAdminPw, { newAdminPw = it }, label = { Text("New Admin Password") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+          newAdminPw,
+          { newAdminPw = it },
+          label = { Text("New Admin Password") },
+          visualTransformation = PasswordVisualTransformation(),
+          keyboardOptions =
+            KeyboardOptions(
+              keyboardType = KeyboardType.Text,
+              capitalization = KeyboardCapitalization.None,
+              autoCorrectEnabled = false,
+            ),
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.height(6.dp))
-        OutlinedTextField(newHint, { newHint = it }, label = { Text("Optional Hint (leave blank to keep saved)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+          newHint,
+          { newHint = it },
+          label = { Text("Optional Hint (leave blank to keep saved)") },
+          keyboardOptions =
+            KeyboardOptions(
+              keyboardType = KeyboardType.Text,
+              capitalization = KeyboardCapitalization.None,
+              autoCorrectEnabled = false,
+            ),
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.height(10.dp))
         Button(
           onClick = {

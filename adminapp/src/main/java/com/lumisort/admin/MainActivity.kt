@@ -1,6 +1,8 @@
 package com.lumisort.admin
 
+import android.os.Build
 import android.os.Bundle
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -24,6 +26,9 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     AdminFirebase.ensureApp(this)
     enableEdgeToEdge()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+    }
 
     setContent {
       val colorScheme =

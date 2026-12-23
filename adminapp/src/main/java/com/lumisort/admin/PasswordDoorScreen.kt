@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -103,7 +104,9 @@ fun PasswordDoorScreen(
         },
         keyboardOptions =
           KeyboardOptions(
-            keyboardType = KeyboardType.Password,
+            keyboardType = KeyboardType.Text,
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
             imeAction = ImeAction.Done,
           ),
         keyboardActions =
@@ -138,7 +141,13 @@ fun PasswordDoorScreen(
           onValueChange = { confirmAdmin = it },
           placeholder = { Text("Confirm Password", color = Color(0xFF94A3B8)) },
           visualTransformation = PasswordVisualTransformation(),
-          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+          keyboardOptions =
+            KeyboardOptions(
+              keyboardType = KeyboardType.Text,
+              capitalization = KeyboardCapitalization.None,
+              autoCorrectEnabled = false,
+              imeAction = ImeAction.Next,
+            ),
           singleLine = true,
           shape = RoundedCornerShape(10.dp),
           modifier = Modifier.fillMaxWidth().testTag("confirm_admin_password_input"),
@@ -148,6 +157,13 @@ fun PasswordDoorScreen(
           value = hint,
           onValueChange = { hint = it },
           placeholder = { Text("Hint (optional)", color = Color(0xFF94A3B8)) },
+          keyboardOptions =
+            KeyboardOptions(
+              keyboardType = KeyboardType.Text,
+              capitalization = KeyboardCapitalization.None,
+              autoCorrectEnabled = false,
+              imeAction = ImeAction.Done,
+            ),
           singleLine = true,
           shape = RoundedCornerShape(10.dp),
           modifier = Modifier.fillMaxWidth().testTag("optional_hint_input"),
@@ -219,7 +235,9 @@ fun PasswordDoorScreen(
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions =
               KeyboardOptions(
-                keyboardType = KeyboardType.Password,
+                keyboardType = KeyboardType.Text,
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
                 imeAction = ImeAction.Done,
               ),
             keyboardActions =

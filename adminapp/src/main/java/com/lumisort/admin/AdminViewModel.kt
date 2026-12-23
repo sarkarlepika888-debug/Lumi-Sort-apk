@@ -1,6 +1,7 @@
 package com.lumisort.admin
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.Timestamp
@@ -27,6 +28,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   private val ctx = application.applicationContext
   private val auth = AdminFirebase.auth(ctx)
   private val db = AdminFirebase.firestore(ctx)
+  private val authPrefs = ctx.getSharedPreferences("admin_auth_prefs", Context.MODE_PRIVATE)
 
   private val _ui = MutableStateFlow(AdminUiState())
   val ui: StateFlow<AdminUiState> = _ui.asStateFlow()
@@ -43,6 +45,9 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   private var rawWebsiteEvents: List<Map<String, Any?>> = emptyList()
   private var hasPrunedOldAdEvents = false
 
+  private fun normalizeHint(raw: String): String =
+    raw.trim().replace(Regex("\\s+"), " ").lowercase(Locale.ROOT)
+
   init {
     refreshAuthState()
   }
@@ -52,6 +57,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     if (user == null) {
       stopListeners()
       stopSecurityListener()
+      authPrefs.edit().remove("verified_owner_uid").apply()
       storedAdminHash = null
       storedHint = ""
       _ui.value = AdminUiState(door = AdminDoor.AUTH_GATE)
@@ -66,17 +72,19 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       )
     }
     viewModelScope.launch {
+      val cachedUid = authPrefs.getString("verified_owner_uid", null)
       val authorized =
         try {
-          if (user.email == AdminFirebase.OWNER_EMAIL && user.isEmailVerified) {
-            true
-          } else {
-            db.collection("admins").document(user.uid).get().await().exists()
+          when {
+            user.email == AdminFirebase.OWNER_EMAIL && user.isEmailVerified -> true
+            cachedUid == user.uid -> true
+            else -> db.collection("admins").document(user.uid).get().await().exists()
           }
         } catch (_: Exception) {
-          false
+          cachedUid == user.uid
         }
       if (!authorized) {
+        authPrefs.edit().remove("verified_owner_uid").apply()
         _ui.update {
           it.copy(
             isLoading = false,
@@ -87,6 +95,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         }
         return@launch
       }
+      authPrefs.edit().putString("verified_owner_uid", user.uid).apply()
       loadSecurityConfig()
     }
   }
@@ -101,8 +110,9 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     securityListener =
       db.collection("admin_private").document("security").addSnapshotListener { snap, _ ->
         if (snap != null && snap.exists()) {
-          storedAdminHash = snap.getString("passwordHash")
-          storedHint = snap.getString("hint").orEmpty().trim()
+          storedAdminHash = snap.getString("passwordHash") ?: storedAdminHash
+          val nextHint = snap.getString("hint").orEmpty().trim()
+          if (nextHint.isNotEmpty()) storedHint = nextHint
           val configured = storedAdminHash?.length == 64
           _ui.update { it.copy(isSecurityConfigured = configured, securityHint = storedHint) }
         }
@@ -223,31 +233,31 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       return
     }
     viewModelScope.launch {
-      // Always verify against latest server copy if hash missing so password stays synced across Web + App
-      if (storedAdminHash.isNullOrBlank()) {
+      val adminCandidate = AdminFirebase.hashAdminPassword(clean)
+      val cleanHintNorm = normalizeHint(clean)
+      var ok =
+        (storedAdminHash != null && adminCandidate == storedAdminHash) ||
+          (storedHint.isNotEmpty() && cleanHintNorm == normalizeHint(storedHint))
+      if (!ok) {
         runCatching {
           val snap = db.collection("admin_private").document("security").get(Source.SERVER).await()
           if (snap.exists()) {
-            storedAdminHash = snap.getString("passwordHash")
-            storedHint = snap.getString("hint").orEmpty().trim()
+            storedAdminHash = snap.getString("passwordHash") ?: storedAdminHash
+            val nextHint = snap.getString("hint").orEmpty().trim()
+            if (nextHint.isNotEmpty()) storedHint = nextHint
           }
         }
+        ok =
+          (storedAdminHash != null && adminCandidate == storedAdminHash) ||
+            (storedHint.isNotEmpty() && cleanHintNorm == normalizeHint(storedHint))
       }
-      val adminCandidate = AdminFirebase.hashAdminPassword(clean)
-      when {
-        storedAdminHash != null && adminCandidate == storedAdminHash -> {
-          _ui.update {
-            it.copy(passwordError = null, hasWrongAttempt = false, isLoading = false, door = AdminDoor.ADMIN_PANEL)
-          }
-          startLiveListeners()
+      if (ok) {
+        _ui.update {
+          it.copy(passwordError = null, hasWrongAttempt = false, isLoading = false, door = AdminDoor.ADMIN_PANEL)
         }
-        storedHint.isNotEmpty() && clean == storedHint -> {
-          _ui.update {
-            it.copy(passwordError = null, hasWrongAttempt = false, isLoading = false, door = AdminDoor.ADMIN_PANEL)
-          }
-          startLiveListeners()
-        }
-        else -> markWrongAttempt()
+        startLiveListeners()
+      } else {
+        markWrongAttempt()
       }
     }
   }
@@ -255,26 +265,30 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   fun submitHintUnlock(rawHint: String) {
     val clean = rawHint.trim()
     if (clean.isEmpty() || auth.currentUser == null || !_ui.value.isAuthorizedOwner) {
-      markWrongAttempt()
+      markWrongHint()
       return
     }
     viewModelScope.launch {
-      if (storedHint.isEmpty()) {
+      val enteredNorm = normalizeHint(clean)
+      var ok = storedHint.isNotEmpty() && enteredNorm == normalizeHint(storedHint)
+      if (!ok) {
         runCatching {
           val snap = db.collection("admin_private").document("security").get(Source.SERVER).await()
           if (snap.exists()) {
-            storedAdminHash = snap.getString("passwordHash")
-            storedHint = snap.getString("hint").orEmpty().trim()
+            storedAdminHash = snap.getString("passwordHash") ?: storedAdminHash
+            val nextHint = snap.getString("hint").orEmpty().trim()
+            if (nextHint.isNotEmpty()) storedHint = nextHint
           }
         }
+        ok = storedHint.isNotEmpty() && enteredNorm == normalizeHint(storedHint)
       }
-      if (storedHint.isNotEmpty() && clean == storedHint) {
+      if (ok) {
         _ui.update {
           it.copy(passwordError = null, hasWrongAttempt = false, isLoading = false, door = AdminDoor.ADMIN_PANEL)
         }
         startLiveListeners()
       } else {
-        markWrongAttempt()
+        markWrongHint()
       }
     }
   }
@@ -309,6 +323,16 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     _ui.update {
       it.copy(
         passwordError = ctx.getString(R.string.wrong_password),
+        hasWrongAttempt = true,
+        isLoading = false,
+      )
+    }
+  }
+
+  private fun markWrongHint() {
+    _ui.update {
+      it.copy(
+        passwordError = ctx.getString(R.string.wrong_hint),
         hasWrongAttempt = true,
         isLoading = false,
       )
