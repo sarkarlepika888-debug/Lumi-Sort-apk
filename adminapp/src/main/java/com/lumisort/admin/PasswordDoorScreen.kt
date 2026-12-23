@@ -60,6 +60,7 @@ fun PasswordDoorScreen(
   onGoogleSignIn: () -> Unit,
   onSignOut: () -> Unit,
   onUnlock: (String) -> Unit,
+  onHintUnlock: (String) -> Unit,
   onSetupBoth: (adminPw: String, confirmPw: String, gamePw: String, hint: String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -67,6 +68,8 @@ fun PasswordDoorScreen(
   var confirmAdmin by remember { mutableStateOf("") }
   var gamePassword by remember { mutableStateOf("") }
   var hint by remember { mutableStateOf("") }
+  var hintUnlockText by remember { mutableStateOf("") }
+  var showHintBox by remember { mutableStateOf(false) }
   var showPw by remember { mutableStateOf(false) }
   var showRecoveryDialog by remember { mutableStateOf(false) }
   var showSetupMode by remember { mutableStateOf(false) }
@@ -205,15 +208,61 @@ fun PasswordDoorScreen(
         )
       }
 
-      // Only show hint if owner explicitly saved a non-empty hint themselves
-      if (state.door == AdminDoor.PASSWORD_GATE && state.isSecurityConfigured && state.securityHint.isNotBlank()) {
-        Spacer(Modifier.height(10.dp))
-        Text(
-          text = state.securityHint,
-          color = Color(0xFF94A3B8),
-          style = MaterialTheme.typography.bodySmall,
-          textAlign = TextAlign.Center,
-        )
+      // Hint stays hidden by default; only "Open Hint" reveals backup unlock box
+      if (state.door == AdminDoor.PASSWORD_GATE && state.isSecurityConfigured) {
+        Spacer(Modifier.height(6.dp))
+        TextButton(
+          onClick = { showHintBox = !showHintBox },
+          modifier = Modifier.testTag("open_hint_button"),
+        ) {
+          Text(
+            text = "Open Hint",
+            color = Color(0xFF64748B),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+          )
+        }
+        if (showHintBox) {
+          Spacer(Modifier.height(4.dp))
+          OutlinedTextField(
+            value = hintUnlockText,
+            onValueChange = { hintUnlockText = it },
+            placeholder = { Text("Enter Hint", color = Color(0xFF94A3B8)) },
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions =
+              KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done,
+              ),
+            keyboardActions =
+              KeyboardActions(onDone = { onHintUnlock(hintUnlockText) }),
+            singleLine = true,
+            shape = RoundedCornerShape(10.dp),
+            colors =
+              OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color(0xFF334155),
+                unfocusedBorderColor = Color(0xFFD1D5DB),
+                focusedTextColor = Color(0xFF111827),
+                unfocusedTextColor = Color(0xFF111827),
+                cursorColor = Color(0xFF111827),
+              ),
+            modifier = Modifier.fillMaxWidth().testTag("hint_unlock_input"),
+          )
+          Spacer(Modifier.height(8.dp))
+          Button(
+            onClick = { onHintUnlock(hintUnlockText) },
+            enabled = !state.isLoading,
+            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("hint_unlock_submit"),
+            shape = RoundedCornerShape(10.dp),
+            colors =
+              ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF334155),
+                contentColor = Color.White,
+              ),
+          ) {
+            Text("Submit", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+          }
+        }
       }
     }
 

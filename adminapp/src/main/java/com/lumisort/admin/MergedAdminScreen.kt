@@ -191,7 +191,6 @@ private fun WebsiteAdminSection(
 ) {
   var websiteOn by remember(website.websiteOn) { mutableStateOf(website.websiteOn) }
   var downloadOn by remember(website.downloadButtonOn) { mutableStateOf(website.downloadButtonOn) }
-  var adsOn by remember(website.websiteAdsOn) { mutableStateOf(website.websiteAdsOn) }
   var maintenanceMsg by remember(website.maintenanceMessage) { mutableStateOf(website.maintenanceMessage) }
 
   LazyColumn(
@@ -208,12 +207,10 @@ private fun WebsiteAdminSection(
       KpiCard("Download Button Clicks", "${website.downloadClicks}", "APK download taps from website", Modifier.fillMaxWidth())
     }
     item {
-      SectionCard(title = "Website Controls", subtitle = "Bottom Sticky Banner Ad + 1 In-Content Ad only (No popups)") {
+      SectionCard(title = "Website Controls", subtitle = "Control your public website live") {
         ToggleRow("Website ON / OFF", "When OFF shows \"Website is under maintenance\"", websiteOn) { websiteOn = it }
         HorizontalDivider(color = Color(0xFFE5EAF2))
         ToggleRow("Download Button ON / OFF", "When OFF hides Download APK button", downloadOn) { downloadOn = it }
-        HorizontalDivider(color = Color(0xFFE5EAF2))
-        ToggleRow("Website Ads ON / OFF", "Controls Bottom Sticky + 1 In-Content Ad", adsOn) { adsOn = it }
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
           value = maintenanceMsg,
@@ -229,7 +226,7 @@ private fun WebsiteAdminSection(
               website.copy(
                 websiteOn = websiteOn,
                 downloadButtonOn = downloadOn,
-                websiteAdsOn = adsOn,
+                websiteAdsOn = false,
                 maintenanceMessage = maintenanceMsg,
               )
             )
@@ -483,13 +480,14 @@ private fun AppAdminSection(
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(newGamePw, { newGamePw = it }, label = { Text("Password 2 — New Game Password (Optional)") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(6.dp))
-        OutlinedTextField(newHint, { newHint = it }, label = { Text("Optional Hint") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(newHint, { newHint = it }, label = { Text("Optional Hint (leave blank to keep saved)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(10.dp))
         Button(
           onClick = {
             onUpdatePasswords(newAdminPw, newGamePw, newHint)
             newAdminPw = ""
             newGamePw = ""
+            newHint = ""
           },
           modifier = Modifier.fillMaxWidth().height(48.dp),
           colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),

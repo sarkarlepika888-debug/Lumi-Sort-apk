@@ -33,6 +33,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   private var listeners = mutableListOf<ListenerRegistration>()
   private var storedAdminHash: String? = null
   private var storedGameHash: String? = null
+  private var storedHint: String = ""
   private var rawPlayers: List<Map<String, Any?>> = emptyList()
   private var rawAdEvents: List<Pair<String, Map<String, Any?>>> = emptyList()
   private var rawScreenEvents: List<Map<String, Any?>> = emptyList()
@@ -49,6 +50,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       stopListeners()
       storedAdminHash = null
       storedGameHash = null
+      storedHint = ""
       _ui.value = AdminUiState(door = AdminDoor.AUTH_GATE)
       return
     }
@@ -91,7 +93,8 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       val snap = db.collection("admin_private").document("security").get().await()
       storedAdminHash = snap.getString("passwordHash")
       storedGameHash = snap.getString("gamePasswordHash")
-      val hint = snap.getString("hint").orEmpty()
+      val hint = snap.getString("hint").orEmpty().trim()
+      storedHint = hint
       val configured = storedAdminHash?.length == 64
       _ui.update {
         it.copy(
@@ -138,15 +141,17 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                 "gamePasswordHash" to gameHash,
                 "updatedAt" to FieldValue.serverTimestamp(),
               )
-            if (hint.trim().isNotEmpty()) payload["hint"] = hint.trim().take(60)
+            val cleanHint = hint.trim().take(60)
+            if (cleanHint.isNotEmpty()) payload["hint"] = cleanHint
             db.collection("admin_private").document("security").set(payload).await()
             storedAdminHash = adminHash
             storedGameHash = gameHash
+            storedHint = cleanHint
             _ui.update {
               it.copy(
                 isLoading = false,
                 isSecurityConfigured = true,
-                securityHint = hint.trim().take(60),
+                securityHint = cleanHint,
                 door = AdminDoor.ADMIN_PANEL,
                 statusMessage = "Both passwords saved!",
               )
@@ -178,11 +183,30 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         _ui.update { it.copy(passwordError = null, door = AdminDoor.ADMIN_PANEL) }
         startLiveListeners()
       }
+      storedHint.isNotEmpty() && clean == storedHint -> {
+        // Backup Way 2: Permanently saved Hint also unlocks Admin Panel
+        _ui.update { it.copy(passwordError = null, door = AdminDoor.ADMIN_PANEL) }
+        startLiveListeners()
+      }
       storedGameHash != null && gameCandidate == storedGameHash -> {
         stopListeners()
         _ui.update { it.copy(passwordError = null, door = AdminDoor.MISSION_GAME) }
       }
       else -> setPasswordError(ctx.getString(R.string.wrong_password))
+    }
+  }
+
+  fun submitHintUnlock(rawHint: String) {
+    val clean = rawHint.trim()
+    if (clean.isEmpty() || auth.currentUser == null || !_ui.value.isAuthorizedOwner) {
+      setPasswordError(ctx.getString(R.string.wrong_password))
+      return
+    }
+    if (storedHint.isNotEmpty() && clean == storedHint) {
+      _ui.update { it.copy(passwordError = null, door = AdminDoor.ADMIN_PANEL) }
+      startLiveListeners()
+    } else {
+      setPasswordError(ctx.getString(R.string.wrong_password))
     }
   }
 
@@ -548,7 +572,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           mapOf(
             "website_on" to next.websiteOn,
             "download_button_on" to next.downloadButtonOn,
-            "website_ads_on" to next.websiteAdsOn,
+            "website_ads_on" to false,
             "maintenance_message" to next.maintenanceMessage.trim().ifBlank { "Website is under maintenance" }.take(240),
             "updatedAt" to FieldValue.serverTimestamp(),
           )
@@ -735,12 +759,14 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             "passwordHash" to nextAdminHash,
             "updatedAt" to FieldValue.serverTimestamp(),
           )
+        val nextHint = hint.trim().take(60).ifEmpty { storedHint }
         if (!nextGameHash.isNullOrEmpty()) payload["gamePasswordHash"] = nextGameHash
-        if (hint.trim().isNotEmpty()) payload["hint"] = hint.trim().take(60)
+        if (nextHint.isNotEmpty()) payload["hint"] = nextHint
         db.collection("admin_private").document("security").set(payload).await()
         storedAdminHash = nextAdminHash
         storedGameHash = nextGameHash
-        _ui.update { it.copy(securityHint = hint.trim().take(60), statusMessage = "Passwords updated!") }
+        storedHint = nextHint
+        _ui.update { it.copy(securityHint = nextHint, statusMessage = "Passwords updated!") }
       } catch (e: Exception) {
         _ui.update { it.copy(statusMessage = "Password update failed: ${e.localizedMessage}") }
       }

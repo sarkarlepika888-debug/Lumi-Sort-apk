@@ -837,7 +837,15 @@
         <button id="pwSubmitBtn" class="btn" style="width:100%;min-height:46px;background:#111827;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
       </form>
       <div id="pwError" style="color:#dc2626;font-size:13px;margin-top:12px;" class="hidden"></div>
-      <div id="pwHintDisplay" style="color:#94a3b8;font-size:12px;margin-top:10px;" class="hidden"></div>
+      <div id="openHintWrap" style="margin-top:10px;" class="hidden">
+        <button id="openHintBtn" type="button" style="background:transparent;border:0;color:#64748b;font-size:12.5px;font-weight:600;cursor:pointer;padding:6px 10px;">Open Hint</button>
+        <form id="hintUnlockForm" class="hidden" style="margin-top:8px;">
+          <div class="field" style="margin-bottom:8px;">
+            <input id="hintUnlockInput" class="input" type="password" maxlength="60" placeholder="Enter Hint" autocomplete="off" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:42px;" />
+          </div>
+          <button class="btn" style="width:100%;min-height:42px;background:#334155;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
+        </form>
+      </div>
     </div>
     <button id="openRecoveryDot2" type="button" aria-label="Recovery" style="position:fixed;right:12px;bottom:10px;width:36px;height:36px;border:0;background:transparent;color:#cbd5e1;font-size:22px;font-weight:700;cursor:pointer;line-height:1;">.</button>
     <span id="pwGateTitle" class="hidden"></span>
@@ -1047,7 +1055,7 @@
             <div class="card-head">
               <div>
                 <h3>Website Live Switches</h3>
-                <small>Bottom Sticky Banner Ad + 1 In-Content Ad only (No popup ads)</small>
+                <small>Control your public website live from here</small>
               </div>
               <button id="saveWebsiteControlsBtn" class="btn btn-live" type="button">Save Website Settings</button>
             </div>
@@ -1066,14 +1074,6 @@
                   <div style="font-size:12px;color:var(--text-muted);">When OFF, hides Download APK button on the website</div>
                 </div>
                 <input id="web_download_button_on" type="checkbox" checked style="width:20px;height:20px;accent-color:#10b981;" />
-              </label>
-
-              <label style="display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--border);border-radius:12px;cursor:pointer;">
-                <div>
-                  <strong>Website Ads ON / OFF</strong>
-                  <div style="font-size:12px;color:var(--text-muted);">Turns Bottom Sticky Banner Ad + 1 In-Content Ad ON or OFF</div>
-                </div>
-                <input id="web_website_ads_on" type="checkbox" checked style="width:20px;height:20px;accent-color:#10b981;" />
               </label>
 
               <div class="field" style="margin-bottom:0;">
@@ -1766,7 +1766,7 @@
                   <div class="field"><label for="newPwInput">Password 1 — New Secret Admin Password</label><input id="newPwInput" class="input" type="password" minlength="4" maxlength="32" required /></div>
                   <div class="field"><label for="newPwConfirmInput">Confirm Admin Password</label><input id="newPwConfirmInput" class="input" type="password" minlength="4" maxlength="32" required /></div>
                   <div class="field"><label for="newGamePwInput">Password 2 — Game Password (My Mission Game)</label><input id="newGamePwInput" class="input" type="password" minlength="4" maxlength="32" placeholder="Leave blank to keep existing" /></div>
-                  <div class="field"><label for="newPwHintInput">Optional Hint</label><input id="newPwHintInput" class="input" type="text" maxlength="60" /></div>
+                  <div class="field"><label for="newPwHintInput">Optional Hint (Backup Unlock — leave blank to keep saved)</label><input id="newPwHintInput" class="input" type="text" maxlength="60" placeholder="Leave blank to keep existing" /></div>
                   <button class="btn btn-gold" style="width: 100%;" type="submit">Update Passwords</button>
                 </form>
               </div>
@@ -1906,7 +1906,7 @@
       websiteControls: {
         website_on: true,
         download_button_on: true,
-        website_ads_on: true,
+        website_ads_on: false,
         maintenance_message: "Website is under maintenance",
       },
       websiteEvents: [],
@@ -3229,11 +3229,9 @@
       const wc = liveState.websiteControls || {};
       const websiteOn = wc.website_on !== false;
       const downloadOn = wc.download_button_on !== false;
-      const adsOn = wc.website_ads_on !== false;
 
       if ($("web_website_on")) $("web_website_on").checked = websiteOn;
       if ($("web_download_button_on")) $("web_download_button_on").checked = downloadOn;
-      if ($("web_website_ads_on")) $("web_website_ads_on").checked = adsOn;
       if ($("web_maintenance_message") && document.activeElement !== $("web_maintenance_message")) {
         $("web_maintenance_message").value = wc.maintenance_message || "Website is under maintenance";
       }
@@ -3265,7 +3263,7 @@
       if ($("webDownloadClicksVal")) $("webDownloadClicksVal").textContent = downloadClicks.toLocaleString();
       if ($("dashWebsiteQuickText")) {
         $("dashWebsiteQuickText").textContent =
-          `Website: ${websiteOn ? "ON" : "MAINTENANCE"} • Ads: ${adsOn ? "ON" : "OFF"} • Visitors Today: ${visitorsToday.toLocaleString()} • Total Visitors: ${totalVisitors.toLocaleString()} • Download Clicks: ${downloadClicks.toLocaleString()}`;
+          `Website: ${websiteOn ? "ON" : "MAINTENANCE"} • Visitors Today: ${visitorsToday.toLocaleString()} • Total Visitors: ${totalVisitors.toLocaleString()} • Download Clicks: ${downloadClicks.toLocaleString()}`;
       }
     }
 
@@ -3276,7 +3274,7 @@
         const payload = {
           website_on: Boolean($("web_website_on").checked),
           download_button_on: Boolean($("web_download_button_on").checked),
-          website_ads_on: Boolean($("web_website_ads_on").checked),
+          website_ads_on: false,
           maintenance_message: ($("web_maintenance_message").value || "Website is under maintenance").trim().slice(0, 240),
           updatedAt: serverTimestamp(),
         };
@@ -3520,25 +3518,50 @@
         $("pwError").classList.remove("hidden");
       }
       const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
+      if ($("hintUnlockInput")) $("hintUnlockInput").value = "";
+      if ($("hintUnlockForm")) $("hintUnlockForm").classList.add("hidden");
       if (!configured) {
         $("pwConfirmGroup").classList.remove("hidden");
         if ($("pwGameGroup")) $("pwGameGroup").classList.remove("hidden");
         $("pwHintGroup").classList.remove("hidden");
-        $("pwHintDisplay").classList.add("hidden");
+        if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
         $("pwSubmitBtn").textContent = "Submit";
       } else {
         $("pwConfirmGroup").classList.add("hidden");
         if ($("pwGameGroup")) $("pwGameGroup").classList.add("hidden");
         $("pwHintGroup").classList.add("hidden");
-        if (currentSecurityDoc.hint && String(currentSecurityDoc.hint).trim()) {
-          $("pwHintDisplay").textContent = String(currentSecurityDoc.hint).trim();
-          $("pwHintDisplay").classList.remove("hidden");
-        } else {
-          $("pwHintDisplay").classList.add("hidden");
-        }
+        if ($("openHintWrap")) $("openHintWrap").classList.remove("hidden");
         $("pwSubmitBtn").textContent = "Submit";
       }
       showGate("passwordGate");
+    }
+
+    if ($("openHintBtn")) {
+      $("openHintBtn").addEventListener("click", () => {
+        if ($("hintUnlockForm")) {
+          $("hintUnlockForm").classList.toggle("hidden");
+          if (!$("hintUnlockForm").classList.contains("hidden") && $("hintUnlockInput")) {
+            $("hintUnlockInput").focus();
+          }
+        }
+      });
+    }
+    if ($("hintUnlockForm")) {
+      $("hintUnlockForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        $("pwError").classList.add("hidden");
+        const entered = ($("hintUnlockInput")?.value || "").trim();
+        const savedHint = (currentSecurityDoc?.hint ? String(currentSecurityDoc.hint) : "").trim();
+        if (savedHint && entered && entered === savedHint) {
+          isPasswordUnlocked = true;
+          $("hintUnlockInput").value = "";
+          $("hintUnlockForm").classList.add("hidden");
+          startDashboard();
+        } else {
+          $("pwError").textContent = "Wrong Password";
+          $("pwError").classList.remove("hidden");
+        }
+      });
     }
 
     // Hidden bottom-corner '.' recovery modal handlers
@@ -3639,12 +3662,12 @@
       e.preventDefault();
       $("pwError").classList.add("hidden");
       const rawPw = ($("pwInput").value || "").trim();
-      if (rawPw.length < 4) {
+      const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
+      if (!configured && rawPw.length < 4) {
         $("pwError").textContent = "Password must be at least 4 characters.";
         $("pwError").classList.remove("hidden");
         return;
       }
-      const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
       if (!configured) {
         const confirmPw = ($("pwConfirmInput").value || "").trim();
         const gamePw = ($("pwGameInput")?.value || "").trim();
@@ -3669,13 +3692,19 @@
         const payload = { passwordHash: hash, gamePasswordHash: gameHash, updatedAt: serverTimestamp() };
         if (hint) payload.hint = hint;
         await setDoc(doc(db, "admin_private", "security"), payload);
+        currentSecurityDoc = { ...payload };
         isPasswordUnlocked = true;
         showToast("Both passwords saved!");
         startDashboard();
       } else {
+        const savedHint = (currentSecurityDoc?.hint ? String(currentSecurityDoc.hint) : "").trim();
         const enteredAdminHash = await hashAdminPassword(rawPw);
         const enteredGameHash = await hashGamePassword(rawPw);
         if (enteredAdminHash === currentSecurityDoc.passwordHash) {
+          isPasswordUnlocked = true;
+          startDashboard();
+        } else if (savedHint && rawPw && rawPw === savedHint) {
+          // Backup Way 2: Permanently saved Hint also unlocks Admin Panel
           isPasswordUnlocked = true;
           startDashboard();
         } else if (currentSecurityDoc.gamePasswordHash && enteredGameHash === currentSecurityDoc.gamePasswordHash) {
@@ -3706,11 +3735,13 @@
         if (gamePw) payload.gamePasswordHash = await hashGamePassword(gamePw);
         else if (currentSecurityDoc?.gamePasswordHash) payload.gamePasswordHash = currentSecurityDoc.gamePasswordHash;
         if (hint) payload.hint = hint;
+        else if (currentSecurityDoc?.hint) payload.hint = String(currentSecurityDoc.hint).trim().slice(0, 60);
         await setDoc(doc(db, "admin_private", "security"), payload);
         currentSecurityDoc = { ...(currentSecurityDoc || {}), ...payload };
         $("newPwInput").value = "";
         $("newPwConfirmInput").value = "";
         if ($("newGamePwInput")) $("newGamePwInput").value = "";
+        if ($("newPwHintInput")) $("newPwHintInput").value = "";
         showToast("Passwords updated!");
       } catch (err) { showToast(`Update failed: ${err.message}`); }
     });

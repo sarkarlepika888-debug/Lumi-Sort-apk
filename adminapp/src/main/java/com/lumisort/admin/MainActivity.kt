@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
                   }
                 },
                 onUnlock = { vm.submitUnlockPassword(it) },
+                onHintUnlock = { vm.submitHintUnlock(it) },
                 onSetupBoth = { adminPw, confirmPw, gamePw, hint ->
                   vm.setupBothPasswords(adminPw, confirmPw, gamePw, hint)
                 },
