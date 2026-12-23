@@ -1255,6 +1255,67 @@
     .dl-hidden-by-admin {
       display: none !important;
     }
+    /* Live bottom banner ad controlled instantly by Admin Website Ads ON/OFF (starts hidden; NO popup/in-content box) */
+    .ad-slot-hidden { display: none !important; }
+    .ad-sticky-bottom {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 90;
+      background: rgba(24, 13, 56, 0.94);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid rgba(196, 181, 253, 0.30);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 54px;
+      box-shadow: 0 -8px 24px rgba(15, 10, 40, 0.25);
+    }
+    .ad-sticky-inner {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
+    .ad-sticky-text {
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ad-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #fde68a;
+      background: rgba(255, 212, 38, 0.22);
+      border: 1px solid rgba(255, 212, 38, 0.38);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-right: 8px;
+    }
+    .ad-sticky-pill {
+      background: linear-gradient(135deg, #ffd426, #f59e0b);
+      color: #1f1338;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 999px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    body.has-sticky-ad {
+      padding-bottom: 66px;
+    }
   </style>
 </head>
 <body>
@@ -1682,6 +1743,14 @@
     </div>
   </div>
 
+  <!-- LIVE WEBSITE AD BANNER (Controlled live by Admin Website Ads ON/OFF; hidden by default, NO popup/box below Download button) -->
+  <aside class="ad-sticky-bottom ad-slot-hidden" id="liveWebsiteAdBanner" aria-label="Sponsored banner">
+    <div class="ad-sticky-inner">
+      <span class="ad-sticky-text"><span class="ad-badge">Ad</span>LumiSort Official Android Game — 100 Levels • Daily Coins • No Login</span>
+      <a href="./release-apk/app-debug.apk" download="LumiSort.apk" class="ad-sticky-pill js-apk-download" data-dl-control="true">Get APK</a>
+    </div>
+  </aside>
+
   <!-- MAINTENANCE MODE OVERLAY (Shown only when Admin sets Website OFF) -->
   <div class="maintenance-screen" id="maintenanceOverlay" role="alert" aria-live="polite">
     <div class="maintenance-card">
@@ -1779,6 +1848,7 @@
     function applyWebsiteControls(cfg) {
       const websiteOn = cfg.website_on !== false;
       const downloadOn = cfg.download_button_on !== false;
+      const adsOn = cfg.website_ads_on === true;
 
       const maintenance = document.getElementById("maintenanceOverlay");
       const msgEl = document.getElementById("maintenanceMessageText");
@@ -1788,6 +1858,11 @@
       document.querySelectorAll('[data-dl-control="true"]').forEach((el) => {
         el.classList.toggle("dl-hidden-by-admin", !downloadOn);
       });
+
+      const liveAd = document.getElementById("liveWebsiteAdBanner");
+      const showAds = websiteOn && adsOn;
+      if (liveAd) liveAd.classList.toggle("ad-slot-hidden", !showAds);
+      document.body.classList.toggle("has-sticky-ad", showAds);
     }
 
     try {

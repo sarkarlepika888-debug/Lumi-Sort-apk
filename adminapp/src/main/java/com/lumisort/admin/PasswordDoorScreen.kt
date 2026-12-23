@@ -209,7 +209,7 @@ fun PasswordDoorScreen(
       }
 
       // Hint stays hidden by default; only "Open Hint" reveals backup unlock box
-      if (state.door == AdminDoor.PASSWORD_GATE && state.isSecurityConfigured) {
+      if (!isFirstTimeSetup) {
         Spacer(Modifier.height(6.dp))
         TextButton(
           onClick = { showHintBox = !showHintBox },

@@ -191,6 +191,7 @@ private fun WebsiteAdminSection(
 ) {
   var websiteOn by remember(website.websiteOn) { mutableStateOf(website.websiteOn) }
   var downloadOn by remember(website.downloadButtonOn) { mutableStateOf(website.downloadButtonOn) }
+  var adsOn by remember(website.websiteAdsOn) { mutableStateOf(website.websiteAdsOn) }
   var maintenanceMsg by remember(website.maintenanceMessage) { mutableStateOf(website.maintenanceMessage) }
 
   LazyColumn(
@@ -207,10 +208,21 @@ private fun WebsiteAdminSection(
       KpiCard("Download Button Clicks", "${website.downloadClicks}", "APK download taps from website", Modifier.fillMaxWidth())
     }
     item {
-      SectionCard(title = "Website Controls", subtitle = "Control your public website live") {
-        ToggleRow("Website ON / OFF", "When OFF shows \"Website is under maintenance\"", websiteOn) { websiteOn = it }
+      SectionCard(title = "Website Controls", subtitle = "Live control synced directly with your website") {
+        ToggleRow("Website ON / OFF", "When OFF shows \"Website is under maintenance\"", websiteOn) {
+          websiteOn = it
+          onSave(website.copy(websiteOn = it, downloadButtonOn = downloadOn, websiteAdsOn = adsOn, maintenanceMessage = maintenanceMsg))
+        }
         HorizontalDivider(color = Color(0xFFE5EAF2))
-        ToggleRow("Download Button ON / OFF", "When OFF hides Download APK button", downloadOn) { downloadOn = it }
+        ToggleRow("Download Button ON / OFF", "When OFF hides Download APK button", downloadOn) {
+          downloadOn = it
+          onSave(website.copy(websiteOn = websiteOn, downloadButtonOn = it, websiteAdsOn = adsOn, maintenanceMessage = maintenanceMsg))
+        }
+        HorizontalDivider(color = Color(0xFFE5EAF2))
+        ToggleRow("Website Ads ON / OFF", "Shows or hides live banner ad on Website immediately", adsOn) {
+          adsOn = it
+          onSave(website.copy(websiteOn = websiteOn, downloadButtonOn = downloadOn, websiteAdsOn = it, maintenanceMessage = maintenanceMsg))
+        }
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
           value = maintenanceMsg,
@@ -226,7 +238,7 @@ private fun WebsiteAdminSection(
               website.copy(
                 websiteOn = websiteOn,
                 downloadButtonOn = downloadOn,
-                websiteAdsOn = false,
+                websiteAdsOn = adsOn,
                 maintenanceMessage = maintenanceMsg,
               )
             )

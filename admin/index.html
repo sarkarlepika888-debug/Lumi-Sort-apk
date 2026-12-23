@@ -801,6 +801,15 @@
         <button class="btn" style="width:100%;min-height:46px;background:#111827;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
       </form>
       <div id="stealthPreError" style="color:#dc2626;font-size:13px;margin-top:12px;" class="hidden">Wrong Password</div>
+      <div style="margin-top:10px;">
+        <button id="openHintBtnPre" type="button" style="background:transparent;border:0;color:#64748b;font-size:12.5px;font-weight:600;cursor:pointer;padding:6px 10px;">Open Hint</button>
+        <form id="hintUnlockFormPre" class="hidden" style="margin-top:8px;">
+          <div class="field" style="margin-bottom:8px;">
+            <input id="hintUnlockInputPre" class="input" type="password" maxlength="60" placeholder="Enter Hint" autocomplete="off" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:42px;" />
+          </div>
+          <button class="btn" style="width:100%;min-height:42px;background:#334155;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
+        </form>
+      </div>
     </div>
     <button id="openRecoveryDot1" type="button" aria-label="Recovery" style="position:fixed;right:12px;bottom:10px;width:36px;height:36px;border:0;background:transparent;color:#cbd5e1;font-size:22px;font-weight:700;cursor:pointer;line-height:1;">.</button>
   </section>
@@ -1074,6 +1083,14 @@
                   <div style="font-size:12px;color:var(--text-muted);">When OFF, hides Download APK button on the website</div>
                 </div>
                 <input id="web_download_button_on" type="checkbox" checked style="width:20px;height:20px;accent-color:#10b981;" />
+              </label>
+
+              <label style="display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--border);border-radius:12px;cursor:pointer;">
+                <div>
+                  <strong>Website Ads ON / OFF</strong>
+                  <div style="font-size:12px;color:var(--text-muted);">Shows or hides the live bottom banner ad on Website immediately</div>
+                </div>
+                <input id="web_website_ads_on" type="checkbox" style="width:20px;height:20px;accent-color:#10b981;" />
               </label>
 
               <div class="field" style="margin-bottom:0;">
@@ -3229,9 +3246,11 @@
       const wc = liveState.websiteControls || {};
       const websiteOn = wc.website_on !== false;
       const downloadOn = wc.download_button_on !== false;
+      const adsOn = wc.website_ads_on === true;
 
       if ($("web_website_on")) $("web_website_on").checked = websiteOn;
       if ($("web_download_button_on")) $("web_download_button_on").checked = downloadOn;
+      if ($("web_website_ads_on")) $("web_website_ads_on").checked = adsOn;
       if ($("web_maintenance_message") && document.activeElement !== $("web_maintenance_message")) {
         $("web_maintenance_message").value = wc.maintenance_message || "Website is under maintenance";
       }
@@ -3263,7 +3282,7 @@
       if ($("webDownloadClicksVal")) $("webDownloadClicksVal").textContent = downloadClicks.toLocaleString();
       if ($("dashWebsiteQuickText")) {
         $("dashWebsiteQuickText").textContent =
-          `Website: ${websiteOn ? "ON" : "MAINTENANCE"} • Visitors Today: ${visitorsToday.toLocaleString()} • Total Visitors: ${totalVisitors.toLocaleString()} • Download Clicks: ${downloadClicks.toLocaleString()}`;
+          `Website: ${websiteOn ? "ON" : "MAINTENANCE"} • Ads: ${adsOn ? "ON" : "OFF"} • Visitors Today: ${visitorsToday.toLocaleString()} • Total Visitors: ${totalVisitors.toLocaleString()} • Download Clicks: ${downloadClicks.toLocaleString()}`;
       }
     }
 
@@ -3274,7 +3293,7 @@
         const payload = {
           website_on: Boolean($("web_website_on").checked),
           download_button_on: Boolean($("web_download_button_on").checked),
-          website_ads_on: false,
+          website_ads_on: Boolean($("web_website_ads_on")?.checked),
           maintenance_message: ($("web_maintenance_message").value || "Website is under maintenance").trim().slice(0, 240),
           updatedAt: serverTimestamp(),
         };
@@ -3328,6 +3347,10 @@
     $("jumpToAdsControlsBtn").addEventListener("click", () => switchTab("game-controls"));
     if ($("jumpToWebsiteAdminBtn")) $("jumpToWebsiteAdminBtn").addEventListener("click", () => switchTab("website-admin"));
     if ($("saveWebsiteControlsBtn")) $("saveWebsiteControlsBtn").addEventListener("click", saveWebsiteControlsLive);
+    ["web_website_on", "web_download_button_on", "web_website_ads_on"].forEach((id) => {
+      const el = $(id);
+      if (el) el.addEventListener("change", saveWebsiteControlsLive);
+    });
 
     [$("stickyPublishBtn"), $("coinsPublishBtn"), $("controlsPublishBtn")].forEach((b) => {
       if (b) b.addEventListener("click", publishAllControlsLive);
@@ -3570,6 +3593,25 @@
     if ($("openRecoveryDot1")) $("openRecoveryDot1").addEventListener("click", openRecovery);
     if ($("openRecoveryDot2")) $("openRecoveryDot2").addEventListener("click", openRecovery);
     if ($("closeRecoveryModalBtn")) $("closeRecoveryModalBtn").addEventListener("click", closeRecovery);
+    if ($("openHintBtnPre")) {
+      $("openHintBtnPre").addEventListener("click", () => {
+        if ($("hintUnlockFormPre")) {
+          $("hintUnlockFormPre").classList.toggle("hidden");
+          if (!$("hintUnlockFormPre").classList.contains("hidden") && $("hintUnlockInputPre")) {
+            $("hintUnlockInputPre").focus();
+          }
+        }
+      });
+    }
+    if ($("hintUnlockFormPre")) {
+      $("hintUnlockFormPre").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if ($("stealthPreError")) {
+          $("stealthPreError").textContent = "Wrong Password";
+          $("stealthPreError").classList.remove("hidden");
+        }
+      });
+    }
     if ($("stealthPreForm")) {
       $("stealthPreForm").addEventListener("submit", (e) => {
         e.preventDefault();

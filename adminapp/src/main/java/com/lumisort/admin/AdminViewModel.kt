@@ -572,7 +572,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           mapOf(
             "website_on" to next.websiteOn,
             "download_button_on" to next.downloadButtonOn,
-            "website_ads_on" to false,
+            "website_ads_on" to next.websiteAdsOn,
             "maintenance_message" to next.maintenanceMessage.trim().ifBlank { "Website is under maintenance" }.take(240),
             "updatedAt" to FieldValue.serverTimestamp(),
           )
