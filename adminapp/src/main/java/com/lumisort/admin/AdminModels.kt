@@ -4,7 +4,6 @@ enum class AdminDoor {
   AUTH_GATE,
   PASSWORD_GATE,
   ADMIN_PANEL,
-  MISSION_GAME,
 }
 
 data class WebsiteControlsState(
@@ -126,6 +125,7 @@ data class AdminUiState(
   val isLoading: Boolean = false,
   val isSecurityConfigured: Boolean = false,
   val securityHint: String = "",
+  val hasWrongAttempt: Boolean = false,
   val passwordError: String? = null,
   val statusMessage: String? = null,
   val website: WebsiteControlsState = WebsiteControlsState(),

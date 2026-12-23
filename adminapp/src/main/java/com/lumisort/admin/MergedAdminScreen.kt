@@ -63,7 +63,7 @@ fun MergedAdminScreen(
   onToggleBan: (PlayerRow) -> Unit,
   onConvertToRupees: () -> Unit,
   onSaveEarnings: (rewarded: Double, interstitial: Double, banner: Double, rate: Double) -> Unit,
-  onUpdatePasswords: (adminPw: String, gamePw: String, hint: String) -> Unit,
+  onUpdatePassword: (adminPw: String, hint: String) -> Unit,
   onLock: () -> Unit,
   onSignOut: () -> Unit,
   modifier: Modifier = Modifier,
@@ -154,7 +154,7 @@ fun MergedAdminScreen(
           editCoinsText = p.coins.toString()
         },
         onToggleBan = onToggleBan,
-        onUpdatePasswords = onUpdatePasswords,
+        onUpdatePassword = onUpdatePassword,
       )
     }
   }
@@ -262,7 +262,7 @@ private fun AppAdminSection(
   onSaveEarnings: (Double, Double, Double, Double) -> Unit,
   onEditCoinsClick: (PlayerRow) -> Unit,
   onToggleBan: (PlayerRow) -> Unit,
-  onUpdatePasswords: (String, String, String) -> Unit,
+  onUpdatePassword: (String, String) -> Unit,
 ) {
   var ctrl by remember(state.adControls) { mutableStateOf(state.adControls) }
   var rewText by remember(state.adEarnings.rewardedRevenueUsd) { mutableStateOf(String.format(Locale.US, "%.2f", state.adEarnings.rewardedRevenueUsd)) }
@@ -270,7 +270,6 @@ private fun AppAdminSection(
   var banText by remember(state.adEarnings.bannerRevenueUsd) { mutableStateOf(String.format(Locale.US, "%.2f", state.adEarnings.bannerRevenueUsd)) }
   var rateText by remember(state.adEarnings.usdToInrRate) { mutableStateOf(String.format(Locale.US, "%.2f", state.adEarnings.usdToInrRate)) }
   var newAdminPw by remember { mutableStateOf("") }
-  var newGamePw by remember { mutableStateOf("") }
   var newHint by remember { mutableStateOf("") }
 
   LaunchedEffect(state.adEarnings.usdToInrRate) {
@@ -317,7 +316,11 @@ private fun AppAdminSection(
     item {
       SectionCard(title = "Ad Control", subtitle = "Test Ads show ONLY on Admin device") {
         ToggleRow("Master Ads ON / OFF", "Turn all game ads ON or OFF", ctrl.adsOn) { ctrl = ctrl.copy(adsOn = it) }
-        ToggleRow("Test Ads ON / OFF", "Device-specific for Admin phone only", ctrl.testAdsEnabled) { ctrl = ctrl.copy(testAdsEnabled = it) }
+        ToggleRow("Test Ads ON / OFF", "When ON, ONLY Admin phone shows Test Ads; others get Real Ads", ctrl.testAdsEnabled) {
+          val updated = ctrl.copy(testAdsEnabled = it)
+          ctrl = updated
+          onSaveAdControls(updated)
+        }
         OutlinedTextField(
           value = ctrl.testAdsDeviceId,
           onValueChange = { ctrl = ctrl.copy(testAdsDeviceId = it) },
@@ -485,25 +488,22 @@ private fun AppAdminSection(
       }
     }
 
-    // Change 2 Passwords
+    // Admin Password & Hint (Single password — synced with Website Admin)
     item {
-      SectionCard(title = "2 Passwords — Admin & Game", subtitle = "Both passwords MUST stay different") {
-        OutlinedTextField(newAdminPw, { newAdminPw = it }, label = { Text("Password 1 — New Admin Password") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(6.dp))
-        OutlinedTextField(newGamePw, { newGamePw = it }, label = { Text("Password 2 — New Game Password (Optional)") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+      SectionCard(title = "Admin Password & Hint", subtitle = "Same password & hint syncs live across Admin App and Website Admin") {
+        OutlinedTextField(newAdminPw, { newAdminPw = it }, label = { Text("New Admin Password") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(newHint, { newHint = it }, label = { Text("Optional Hint (leave blank to keep saved)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(10.dp))
         Button(
           onClick = {
-            onUpdatePasswords(newAdminPw, newGamePw, newHint)
+            onUpdatePassword(newAdminPw, newHint)
             newAdminPw = ""
-            newGamePw = ""
             newHint = ""
           },
           modifier = Modifier.fillMaxWidth().height(48.dp),
           colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
-        ) { Text("Update Passwords", fontWeight = FontWeight.Bold) }
+        ) { Text("Update Password", fontWeight = FontWeight.Bold) }
       }
       Spacer(Modifier.height(24.dp))
     }

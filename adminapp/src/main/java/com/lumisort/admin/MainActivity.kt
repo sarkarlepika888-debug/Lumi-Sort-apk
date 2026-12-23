@@ -59,10 +59,36 @@ class MainActivity : ComponentActivity() {
                     vm.refreshAuthState()
                   }
                 },
-                onUnlock = { vm.submitUnlockPassword(it) },
-                onHintUnlock = { vm.submitHintUnlock(it) },
-                onSetupBoth = { adminPw, confirmPw, gamePw, hint ->
-                  vm.setupBothPasswords(adminPw, confirmPw, gamePw, hint)
+                onUnlock = { entered ->
+                  if (state.door == AdminDoor.AUTH_GATE) {
+                    vm.queueUnlockBeforeSignIn(entered, isHint = false)
+                    launchGoogleSignIn(
+                      context = context,
+                      credentialManager = credentialManager,
+                      scope = scope,
+                      onSuccess = { vm.refreshAuthState() },
+                      onError = { msg -> vm.setAuthError(msg) },
+                    )
+                  } else {
+                    vm.submitUnlockPassword(entered)
+                  }
+                },
+                onHintUnlock = { enteredHint ->
+                  if (state.door == AdminDoor.AUTH_GATE) {
+                    vm.queueUnlockBeforeSignIn(enteredHint, isHint = true)
+                    launchGoogleSignIn(
+                      context = context,
+                      credentialManager = credentialManager,
+                      scope = scope,
+                      onSuccess = { vm.refreshAuthState() },
+                      onError = { msg -> vm.setAuthError(msg) },
+                    )
+                  } else {
+                    vm.submitHintUnlock(enteredHint)
+                  }
+                },
+                onSetupAdmin = { adminPw, confirmPw, hint ->
+                  vm.setupAdminPassword(adminPw, confirmPw, hint)
                 },
                 modifier = Modifier.padding(innerPadding),
               )
@@ -77,20 +103,13 @@ class MainActivity : ComponentActivity() {
                 onToggleBan = { vm.togglePlayerBan(it) },
                 onConvertToRupees = { vm.convertEarningsToInr() },
                 onSaveEarnings = { r, i, b, rate -> vm.saveEarnings(r, i, b, rate) },
-                onUpdatePasswords = { a, g, h -> vm.updatePasswords(a, g, h) },
+                onUpdatePassword = { a, h -> vm.updateAdminPassword(a, h) },
                 onLock = { vm.lockBackToPasswordGate() },
                 onSignOut = {
                   signOutAdmin(context, credentialManager, scope) {
                     vm.refreshAuthState()
                   }
                 },
-                modifier = Modifier.padding(innerPadding),
-              )
-            }
-
-            AdminDoor.MISSION_GAME -> {
-              MissionGameScreen(
-                onLock = { vm.lockBackToPasswordGate() },
                 modifier = Modifier.padding(innerPadding),
               )
             }

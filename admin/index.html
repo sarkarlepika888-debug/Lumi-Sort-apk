@@ -801,7 +801,7 @@
         <button class="btn" style="width:100%;min-height:46px;background:#111827;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
       </form>
       <div id="stealthPreError" style="color:#dc2626;font-size:13px;margin-top:12px;" class="hidden">Wrong Password</div>
-      <div style="margin-top:10px;">
+      <div id="openHintWrapPre" style="margin-top:10px;" class="hidden">
         <button id="openHintBtnPre" type="button" style="background:transparent;border:0;color:#64748b;font-size:12.5px;font-weight:600;cursor:pointer;padding:6px 10px;">Open Hint</button>
         <form id="hintUnlockFormPre" class="hidden" style="margin-top:8px;">
           <div class="field" style="margin-bottom:8px;">
@@ -832,13 +832,10 @@
     <div style="width:100%;max-width:340px;padding:16px;text-align:center;">
       <form id="pwForm">
         <div class="field" style="margin-bottom:12px;">
-          <input id="pwInput" class="input" type="password" autocomplete="current-password" minlength="4" maxlength="32" placeholder="Enter Password" required style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
+          <input id="pwInput" class="input" type="password" autocomplete="current-password" maxlength="60" placeholder="Enter Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
         </div>
         <div id="pwConfirmGroup" class="field hidden" style="margin-bottom:10px;">
-          <input id="pwConfirmInput" class="input" type="password" maxlength="32" placeholder="Confirm Password 1" style="background:#ffffff;border-color:#d1d5db;color:#111827;" />
-        </div>
-        <div id="pwGameGroup" class="field hidden" style="margin-bottom:10px;">
-          <input id="pwGameInput" class="input" type="password" maxlength="32" placeholder="Password 2" style="background:#ffffff;border-color:#d1d5db;color:#111827;" />
+          <input id="pwConfirmInput" class="input" type="password" maxlength="32" placeholder="Confirm Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;" />
         </div>
         <div id="pwHintGroup" class="field hidden" style="margin-bottom:10px;">
           <input id="pwHintInput" class="input" type="text" maxlength="60" placeholder="Hint (optional)" style="background:#ffffff;border-color:#d1d5db;color:#111827;" />
@@ -873,27 +870,6 @@
       <button id="closeRecoveryModalBtn" class="btn btn-ghost" style="width:100%;" type="button">Close</button>
     </div>
   </div>
-
-  <!-- DOOR 2: MY MISSION GAME (Opened by Game Password — Admin Panel stays hidden) -->
-  <section id="missionGameGate" class="auth-shell hidden">
-    <div class="auth-card" style="max-width: 460px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-        <span class="tag blue">My Mission Game</span>
-        <button id="missionBackBtn" class="btn btn-ghost btn-sm" type="button">Lock</button>
-      </div>
-      <h1 style="margin:6px 0 4px;">Star Tap Mission</h1>
-      <p id="missionStatusText" style="margin-bottom:14px;">Tap the glowing gold star target to complete your mission before time runs out!</p>
-      <div style="display:flex;justify-content:space-around;background:var(--bg-subtle);border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:14px;">
-        <div><div style="font-size:11px;color:var(--text-muted);font-weight:700;">LEVEL</div><div id="missionLevel" style="font-size:18px;font-weight:800;">1</div></div>
-        <div><div style="font-size:11px;color:var(--text-muted);font-weight:700;">SCORE</div><div id="missionScore" style="font-size:18px;font-weight:800;">0</div></div>
-        <div><div style="font-size:11px;color:var(--text-muted);font-weight:700;">TIME</div><div id="missionTime" style="font-size:18px;font-weight:800;">20s</div></div>
-      </div>
-      <div id="missionBoard" style="position:relative;height:260px;border-radius:18px;background:linear-gradient(145deg,#13183b,#2c1662);border:2px solid #4c1d95;overflow:hidden;margin-bottom:14px;">
-        <button id="missionTargetBtn" type="button" style="position:absolute;left:42%;top:42%;width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:linear-gradient(135deg,#fde047,#f59e0b);color:#1e1b4b;font-size:26px;font-weight:900;cursor:pointer;box-shadow:0 0 22px rgba(250,204,21,0.75);display:none;">★</button>
-      </div>
-      <button id="missionStartBtn" class="btn btn-live" style="width:100%;min-height:44px;" type="button">Start Mission</button>
-    </div>
-  </section>
 
   <!-- MAIN CONSOLE APP -->
   <div id="adminApp" class="console-shell hidden">
@@ -1778,13 +1754,12 @@
               </div>
 
               <div class="card">
-                <div class="card-head"><div><h3>2 Passwords — Admin &amp; Game Door</h3><small>Keep both passwords DIFFERENT</small></div></div>
+                <div class="card-head"><div><h3>Admin Password &amp; Hint</h3><small>Synced live with Admin App</small></div></div>
                 <form id="changePwForm">
-                  <div class="field"><label for="newPwInput">Password 1 — New Secret Admin Password</label><input id="newPwInput" class="input" type="password" minlength="4" maxlength="32" required /></div>
+                  <div class="field"><label for="newPwInput">New Secret Admin Password</label><input id="newPwInput" class="input" type="password" minlength="4" maxlength="32" required /></div>
                   <div class="field"><label for="newPwConfirmInput">Confirm Admin Password</label><input id="newPwConfirmInput" class="input" type="password" minlength="4" maxlength="32" required /></div>
-                  <div class="field"><label for="newGamePwInput">Password 2 — Game Password (My Mission Game)</label><input id="newGamePwInput" class="input" type="password" minlength="4" maxlength="32" placeholder="Leave blank to keep existing" /></div>
                   <div class="field"><label for="newPwHintInput">Optional Hint (Backup Unlock — leave blank to keep saved)</label><input id="newPwHintInput" class="input" type="text" maxlength="60" placeholder="Leave blank to keep existing" /></div>
-                  <button class="btn btn-gold" style="width: 100%;" type="submit">Update Passwords</button>
+                  <button class="btn btn-gold" style="width: 100%;" type="submit">Update Password</button>
                 </form>
               </div>
             </div>
@@ -1837,6 +1812,7 @@
       doc,
       collection,
       getDoc,
+      getDocFromServer,
       setDoc,
       addDoc,
       updateDoc,
@@ -1907,8 +1883,11 @@
     const $ = (id) => document.getElementById(id);
 
     let unsubscribers = [];
+    let securityUnsub = null;
     let currentSecurityDoc = null;
     let isPasswordUnlocked = false;
+    let pendingUnlockText = "";
+    let pendingUnlockIsHint = false;
     let adminControlsExists = false;
     let appConfigExists = false;
     let adEarningsExists = false;
@@ -2027,22 +2006,20 @@
         .join("");
     }
 
-    async function hashGamePassword(raw) {
-      const text = `lumisort-game-v1:${raw.trim()}`;
-      const buf = new TextEncoder().encode(text);
-      const digest = await crypto.subtle.digest("SHA-256", buf);
-      return Array.from(new Uint8Array(digest))
-        .map((b) => b.toString(16).padStart(2, "0"))
-        .join("");
-    }
-
     function stopListeners() {
       unsubscribers.forEach((fn) => { try { fn(); } catch {} });
       unsubscribers = [];
     }
 
+    function stopSecurityListener() {
+      if (securityUnsub) {
+        try { securityUnsub(); } catch {}
+        securityUnsub = null;
+      }
+    }
+
     function showGate(gateId) {
-      ["loginGate", "deniedGate", "passwordGate", "missionGameGate", "adminApp"].forEach((id) => {
+      ["loginGate", "deniedGate", "passwordGate", "adminApp"].forEach((id) => {
         $(id).classList.toggle("hidden", id !== gateId);
       });
     }
@@ -2249,7 +2226,12 @@
         }
         markDirty(true);
       });
-      el.addEventListener("change", () => markDirty(true));
+      el.addEventListener("change", () => {
+        markDirty(true);
+        if (id === "test_ads_enabled" && isPasswordUnlocked && auth.currentUser) {
+          publishAllControlsLive();
+        }
+      });
     });
 
     // Smooth Blue Bezier Area Chart matching reference screenshot (0 baseline when empty)
@@ -3526,36 +3508,108 @@
       } catch { return false; }
     }
 
+    function showWrongPasswordState(showHintOnGate) {
+      $("pwError").textContent = "Wrong Password";
+      $("pwError").classList.remove("hidden");
+      if (showHintOnGate && $("openHintWrap")) {
+        $("openHintWrap").classList.remove("hidden");
+      }
+    }
+
+    function showWrongPreState() {
+      if ($("stealthPreError")) {
+        $("stealthPreError").textContent = "Wrong Password";
+        $("stealthPreError").classList.remove("hidden");
+      }
+      if ($("openHintWrapPre")) {
+        $("openHintWrapPre").classList.remove("hidden");
+      }
+    }
+
+    function startSecurityListener() {
+      stopSecurityListener();
+      securityUnsub = onSnapshot(doc(db, "admin_private", "security"), (snap) => {
+        if (snap.exists()) {
+          currentSecurityDoc = snap.data();
+        }
+      }, () => {});
+    }
+
+    async function fetchSecurityFresh() {
+      const ref = doc(db, "admin_private", "security");
+      try {
+        const snap = await getDocFromServer(ref);
+        return snap.exists() ? snap.data() : null;
+      } catch {
+        const snap = await getDoc(ref);
+        return snap.exists() ? snap.data() : null;
+      }
+    }
+
+    async function verifySecretAgainstDoc(rawInput, isHint) {
+      const clean = (rawInput || "").trim();
+      if (!clean) return false;
+      const docData = currentSecurityDoc;
+      if (!docData) return false;
+      const savedHint = (docData.hint ? String(docData.hint) : "").trim();
+      if (isHint) {
+        return Boolean(savedHint && clean === savedHint);
+      }
+      if (typeof docData.passwordHash === "string" && docData.passwordHash.length === 64) {
+        const enteredHash = await hashAdminPassword(clean);
+        if (enteredHash === docData.passwordHash) return true;
+      }
+      if (savedHint && clean === savedHint) return true;
+      return false;
+    }
+
     async function loadPasswordGate(user) {
       $("pwError").classList.add("hidden");
+      if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
+      if ($("hintUnlockForm")) $("hintUnlockForm").classList.add("hidden");
+      if ($("hintUnlockInput")) $("hintUnlockInput").value = "";
       $("pwInput").value = "";
       $("pwConfirmInput").value = "";
-      if ($("pwGameInput")) $("pwGameInput").value = "";
       $("pwHintInput").value = "";
       try {
-        const secSnap = await getDoc(doc(db, "admin_private", "security"));
-        currentSecurityDoc = secSnap.exists() ? secSnap.data() : null;
+        currentSecurityDoc = await fetchSecurityFresh();
+        startSecurityListener();
       } catch (err) {
         currentSecurityDoc = null;
         $("pwError").textContent = `Security check failed: ${err.message}`;
         $("pwError").classList.remove("hidden");
       }
       const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
-      if ($("hintUnlockInput")) $("hintUnlockInput").value = "";
-      if ($("hintUnlockForm")) $("hintUnlockForm").classList.add("hidden");
       if (!configured) {
+        pendingUnlockText = "";
+        pendingUnlockIsHint = false;
         $("pwConfirmGroup").classList.remove("hidden");
-        if ($("pwGameGroup")) $("pwGameGroup").classList.remove("hidden");
         $("pwHintGroup").classList.remove("hidden");
-        if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
         $("pwSubmitBtn").textContent = "Submit";
-      } else {
-        $("pwConfirmGroup").classList.add("hidden");
-        if ($("pwGameGroup")) $("pwGameGroup").classList.add("hidden");
-        $("pwHintGroup").classList.add("hidden");
-        if ($("openHintWrap")) $("openHintWrap").classList.remove("hidden");
-        $("pwSubmitBtn").textContent = "Submit";
+        showGate("passwordGate");
+        return;
       }
+
+      $("pwConfirmGroup").classList.add("hidden");
+      $("pwHintGroup").classList.add("hidden");
+      $("pwSubmitBtn").textContent = "Submit";
+
+      if (pendingUnlockText) {
+        const queuedText = pendingUnlockText;
+        const queuedIsHint = pendingUnlockIsHint;
+        pendingUnlockText = "";
+        pendingUnlockIsHint = false;
+        const ok = await verifySecretAgainstDoc(queuedText, queuedIsHint);
+        if (ok) {
+          isPasswordUnlocked = true;
+          startDashboard();
+          return;
+        }
+        showGate("passwordGate");
+        showWrongPasswordState(true);
+        return;
+      }
+
       showGate("passwordGate");
     }
 
@@ -3570,19 +3624,23 @@
       });
     }
     if ($("hintUnlockForm")) {
-      $("hintUnlockForm").addEventListener("submit", (e) => {
+      $("hintUnlockForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         $("pwError").classList.add("hidden");
         const entered = ($("hintUnlockInput")?.value || "").trim();
-        const savedHint = (currentSecurityDoc?.hint ? String(currentSecurityDoc.hint) : "").trim();
-        if (savedHint && entered && entered === savedHint) {
+        try {
+          const fresh = await fetchSecurityFresh();
+          if (fresh) currentSecurityDoc = fresh;
+        } catch {}
+        const ok = await verifySecretAgainstDoc(entered, true);
+        if (ok) {
           isPasswordUnlocked = true;
           $("hintUnlockInput").value = "";
           $("hintUnlockForm").classList.add("hidden");
+          if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
           startDashboard();
         } else {
-          $("pwError").textContent = "Wrong Password";
-          $("pwError").classList.remove("hidden");
+          showWrongPasswordState(true);
         }
       });
     }
@@ -3593,6 +3651,24 @@
     if ($("openRecoveryDot1")) $("openRecoveryDot1").addEventListener("click", openRecovery);
     if ($("openRecoveryDot2")) $("openRecoveryDot2").addEventListener("click", openRecovery);
     if ($("closeRecoveryModalBtn")) $("closeRecoveryModalBtn").addEventListener("click", closeRecovery);
+
+    async function launchPreSignInWithQueued(rawText, isHint) {
+      const clean = (rawText || "").trim();
+      if (!clean) {
+        showWrongPreState();
+        return;
+      }
+      pendingUnlockText = clean;
+      pendingUnlockIsHint = isHint;
+      try {
+        await signInWithPopup(auth, provider);
+      } catch {
+        pendingUnlockText = "";
+        pendingUnlockIsHint = false;
+        showWrongPreState();
+      }
+    }
+
     if ($("openHintBtnPre")) {
       $("openHintBtnPre").addEventListener("click", () => {
         if ($("hintUnlockFormPre")) {
@@ -3604,72 +3680,19 @@
       });
     }
     if ($("hintUnlockFormPre")) {
-      $("hintUnlockFormPre").addEventListener("submit", (e) => {
+      $("hintUnlockFormPre").addEventListener("submit", async (e) => {
         e.preventDefault();
-        if ($("stealthPreError")) {
-          $("stealthPreError").textContent = "Wrong Password";
-          $("stealthPreError").classList.remove("hidden");
-        }
+        if ($("stealthPreError")) $("stealthPreError").classList.add("hidden");
+        const val = ($("hintUnlockInputPre")?.value || "").trim();
+        await launchPreSignInWithQueued(val, true);
       });
     }
     if ($("stealthPreForm")) {
-      $("stealthPreForm").addEventListener("submit", (e) => {
+      $("stealthPreForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        if ($("stealthPreError")) $("stealthPreError").classList.remove("hidden");
-      });
-    }
-
-    // Playable Mission Game (Door 2)
-    let missionTimer = null;
-    let missionScoreVal = 0;
-    let missionLevelVal = 1;
-    let missionTimeLeft = 20;
-    function moveMissionTarget() {
-      const btn = $("missionTargetBtn");
-      const board = $("missionBoard");
-      if (!btn || !board) return;
-      const maxX = Math.max(20, board.clientWidth - 72);
-      const maxY = Math.max(20, board.clientHeight - 72);
-      btn.style.left = `${Math.floor(10 + Math.random() * (maxX - 10))}px`;
-      btn.style.top = `${Math.floor(10 + Math.random() * (maxY - 10))}px`;
-    }
-    function startMissionGame() {
-      clearInterval(missionTimer);
-      missionScoreVal = 0;
-      missionLevelVal = 1;
-      missionTimeLeft = 20;
-      $("missionScore").textContent = "0";
-      $("missionLevel").textContent = "1";
-      $("missionTime").textContent = "20s";
-      $("missionStatusText").textContent = "Tap the gold star as fast as you can!";
-      $("missionTargetBtn").style.display = "block";
-      $("missionStartBtn").textContent = "Restart Mission";
-      moveMissionTarget();
-      missionTimer = setInterval(() => {
-        missionTimeLeft -= 1;
-        $("missionTime").textContent = `${missionTimeLeft}s`;
-        if (missionTimeLeft <= 0) {
-          clearInterval(missionTimer);
-          $("missionTargetBtn").style.display = "none";
-          $("missionStatusText").textContent = `Mission Complete! Final Score: ${missionScoreVal}`;
-        }
-      }, 1000);
-    }
-    if ($("missionStartBtn")) $("missionStartBtn").addEventListener("click", startMissionGame);
-    if ($("missionTargetBtn")) {
-      $("missionTargetBtn").addEventListener("click", () => {
-        missionScoreVal += 10 * missionLevelVal;
-        missionLevelVal = 1 + Math.floor(missionScoreVal / 50);
-        $("missionScore").textContent = String(missionScoreVal);
-        $("missionLevel").textContent = String(missionLevelVal);
-        moveMissionTarget();
-      });
-    }
-    if ($("missionBackBtn")) {
-      $("missionBackBtn").addEventListener("click", () => {
-        clearInterval(missionTimer);
-        $("pwInput").value = "";
-        showGate("passwordGate");
+        if ($("stealthPreError")) $("stealthPreError").classList.add("hidden");
+        const val = ($("stealthPreInput")?.value || "").trim();
+        await launchPreSignInWithQueued(val, false);
       });
     }
 
@@ -3691,8 +3714,10 @@
 
     async function handleSignOut() {
       isPasswordUnlocked = false;
-      clearInterval(missionTimer);
+      pendingUnlockText = "";
+      pendingUnlockIsHint = false;
       stopListeners();
+      stopSecurityListener();
       await signOut(auth);
       showToast("Signed out.");
     }
@@ -3704,59 +3729,44 @@
       e.preventDefault();
       $("pwError").classList.add("hidden");
       const rawPw = ($("pwInput").value || "").trim();
-      const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
-      if (!configured && rawPw.length < 4) {
-        $("pwError").textContent = "Password must be at least 4 characters.";
-        $("pwError").classList.remove("hidden");
-        return;
+      if (!currentSecurityDoc) {
+        try { currentSecurityDoc = await fetchSecurityFresh(); } catch {}
       }
+      const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
       if (!configured) {
+        if (rawPw.length < 4) {
+          $("pwError").textContent = "Password must be at least 4 characters.";
+          $("pwError").classList.remove("hidden");
+          return;
+        }
         const confirmPw = ($("pwConfirmInput").value || "").trim();
-        const gamePw = ($("pwGameInput")?.value || "").trim();
         if (rawPw !== confirmPw) {
           $("pwError").textContent = "Passwords do not match.";
           $("pwError").classList.remove("hidden");
           return;
         }
-        if (gamePw.length < 4) {
-          $("pwError").textContent = "Game Password must be at least 4 characters.";
-          $("pwError").classList.remove("hidden");
-          return;
-        }
-        if (gamePw === rawPw) {
-          $("pwError").textContent = "Admin Password and Game Password must be different.";
-          $("pwError").classList.remove("hidden");
-          return;
-        }
         const hint = ($("pwHintInput").value || "").trim().slice(0, 60);
         const hash = await hashAdminPassword(rawPw);
-        const gameHash = await hashGamePassword(gamePw);
-        const payload = { passwordHash: hash, gamePasswordHash: gameHash, updatedAt: serverTimestamp() };
+        const payload = { passwordHash: hash, updatedAt: serverTimestamp() };
         if (hint) payload.hint = hint;
         await setDoc(doc(db, "admin_private", "security"), payload);
         currentSecurityDoc = { ...payload };
         isPasswordUnlocked = true;
-        showToast("Both passwords saved!");
+        if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
+        showToast("Password saved!");
         startDashboard();
       } else {
-        const savedHint = (currentSecurityDoc?.hint ? String(currentSecurityDoc.hint) : "").trim();
-        const enteredAdminHash = await hashAdminPassword(rawPw);
-        const enteredGameHash = await hashGamePassword(rawPw);
-        if (enteredAdminHash === currentSecurityDoc.passwordHash) {
+        try {
+          const fresh = await fetchSecurityFresh();
+          if (fresh) currentSecurityDoc = fresh;
+        } catch {}
+        const ok = await verifySecretAgainstDoc(rawPw, false);
+        if (ok) {
           isPasswordUnlocked = true;
+          if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
           startDashboard();
-        } else if (savedHint && rawPw && rawPw === savedHint) {
-          // Backup Way 2: Permanently saved Hint also unlocks Admin Panel
-          isPasswordUnlocked = true;
-          startDashboard();
-        } else if (currentSecurityDoc.gamePasswordHash && enteredGameHash === currentSecurityDoc.gamePasswordHash) {
-          // Door 2: Open My Mission Game directly (never opens Admin Panel)
-          isPasswordUnlocked = false;
-          stopListeners();
-          showGate("missionGameGate");
         } else {
-          $("pwError").textContent = "Wrong Password";
-          $("pwError").classList.remove("hidden");
+          showWrongPasswordState(true);
         }
       }
     });
@@ -3765,26 +3775,20 @@
       e.preventDefault();
       const pw = ($("newPwInput").value || "").trim();
       const confirm = ($("newPwConfirmInput").value || "").trim();
-      const gamePw = ($("newGamePwInput")?.value || "").trim();
       const hint = ($("newPwHintInput").value || "").trim().slice(0, 60);
       if (pw.length < 4) return showToast("Admin password must be at least 4 characters.");
       if (pw !== confirm) return showToast("Admin passwords do not match.");
-      if (gamePw && gamePw.length < 4) return showToast("Game password must be at least 4 characters.");
-      if (gamePw && gamePw === pw) return showToast("Admin Password and Game Password must be different.");
       try {
         const hash = await hashAdminPassword(pw);
         const payload = { passwordHash: hash, updatedAt: serverTimestamp() };
-        if (gamePw) payload.gamePasswordHash = await hashGamePassword(gamePw);
-        else if (currentSecurityDoc?.gamePasswordHash) payload.gamePasswordHash = currentSecurityDoc.gamePasswordHash;
         if (hint) payload.hint = hint;
         else if (currentSecurityDoc?.hint) payload.hint = String(currentSecurityDoc.hint).trim().slice(0, 60);
         await setDoc(doc(db, "admin_private", "security"), payload);
-        currentSecurityDoc = { ...(currentSecurityDoc || {}), ...payload };
+        currentSecurityDoc = { ...payload };
         $("newPwInput").value = "";
         $("newPwConfirmInput").value = "";
-        if ($("newGamePwInput")) $("newGamePwInput").value = "";
         if ($("newPwHintInput")) $("newPwHintInput").value = "";
-        showToast("Passwords updated!");
+        showToast("Password updated!");
       } catch (err) { showToast(`Update failed: ${err.message}`); }
     });
 
@@ -3792,18 +3796,32 @@
       stopListeners();
       closeRecovery();
       if (!user) {
+        stopSecurityListener();
         isPasswordUnlocked = false;
+        currentSecurityDoc = null;
+        if ($("stealthPreError")) $("stealthPreError").classList.add("hidden");
+        if ($("openHintWrapPre")) $("openHintWrapPre").classList.add("hidden");
+        if ($("hintUnlockFormPre")) $("hintUnlockFormPre").classList.add("hidden");
+        if ($("stealthPreInput")) $("stealthPreInput").value = "";
+        if ($("hintUnlockInputPre")) $("hintUnlockInputPre").value = "";
         showGate("loginGate");
         return;
       }
       const allowed = await checkIsAdmin(user);
       if (!allowed) {
+        stopSecurityListener();
+        pendingUnlockText = "";
+        pendingUnlockIsHint = false;
         $("deniedEmail").textContent = user.email || user.uid;
         showGate("deniedGate");
         return;
       }
-      if (isPasswordUnlocked) startDashboard();
-      else await loadPasswordGate(user);
+      if (isPasswordUnlocked) {
+        startSecurityListener();
+        startDashboard();
+      } else {
+        await loadPasswordGate(user);
+      }
     });
   </script>
 </body>

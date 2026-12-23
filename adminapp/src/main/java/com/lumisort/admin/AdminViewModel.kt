@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.Source
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
@@ -31,9 +32,11 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   val ui: StateFlow<AdminUiState> = _ui.asStateFlow()
 
   private var listeners = mutableListOf<ListenerRegistration>()
+  private var securityListener: ListenerRegistration? = null
   private var storedAdminHash: String? = null
-  private var storedGameHash: String? = null
   private var storedHint: String = ""
+  private var pendingUnlockInput: String? = null
+  private var pendingUnlockIsHint: Boolean = false
   private var rawPlayers: List<Map<String, Any?>> = emptyList()
   private var rawAdEvents: List<Pair<String, Map<String, Any?>>> = emptyList()
   private var rawScreenEvents: List<Map<String, Any?>> = emptyList()
@@ -48,8 +51,8 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     val user = auth.currentUser
     if (user == null) {
       stopListeners()
+      stopSecurityListener()
       storedAdminHash = null
-      storedGameHash = null
       storedHint = ""
       _ui.value = AdminUiState(door = AdminDoor.AUTH_GATE)
       return
@@ -88,14 +91,52 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  private fun stopSecurityListener() {
+    securityListener?.let { runCatching { it.remove() } }
+    securityListener = null
+  }
+
+  private fun startSecurityListener() {
+    stopSecurityListener()
+    securityListener =
+      db.collection("admin_private").document("security").addSnapshotListener { snap, _ ->
+        if (snap != null && snap.exists()) {
+          storedAdminHash = snap.getString("passwordHash")
+          storedHint = snap.getString("hint").orEmpty().trim()
+          val configured = storedAdminHash?.length == 64
+          _ui.update { it.copy(isSecurityConfigured = configured, securityHint = storedHint) }
+        }
+      }
+  }
+
   private suspend fun loadSecurityConfig() {
     try {
-      val snap = db.collection("admin_private").document("security").get().await()
+      val docRef = db.collection("admin_private").document("security")
+      val snap = runCatching { docRef.get(Source.SERVER).await() }.getOrElse { docRef.get().await() }
       storedAdminHash = snap.getString("passwordHash")
-      storedGameHash = snap.getString("gamePasswordHash")
       val hint = snap.getString("hint").orEmpty().trim()
       storedHint = hint
       val configured = storedAdminHash?.length == 64
+      startSecurityListener()
+      val queued = pendingUnlockInput
+      val queuedIsHint = pendingUnlockIsHint
+      pendingUnlockInput = null
+      pendingUnlockIsHint = false
+      if (!queued.isNullOrBlank() && configured) {
+        _ui.update {
+          it.copy(
+            isLoading = false,
+            isAuthorizedOwner = true,
+            isSecurityConfigured = true,
+            securityHint = hint,
+            passwordError = null,
+            hasWrongAttempt = false,
+            door = AdminDoor.PASSWORD_GATE,
+          )
+        }
+        if (queuedIsHint) submitHintUnlock(queued) else submitUnlockPassword(queued)
+        return
+      }
       _ui.update {
         it.copy(
           isLoading = false,
@@ -103,10 +144,13 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           isSecurityConfigured = configured,
           securityHint = hint,
           passwordError = null,
+          hasWrongAttempt = false,
           door = AdminDoor.PASSWORD_GATE,
         )
       }
     } catch (e: Exception) {
+      pendingUnlockInput = null
+      pendingUnlockIsHint = false
       _ui.update {
         it.copy(
           isLoading = false,
@@ -119,41 +163,43 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  fun setupBothPasswords(adminPw: String, confirmAdminPw: String, gamePw: String, hint: String) {
+  fun queueUnlockBeforeSignIn(rawText: String, isHint: Boolean) {
+    pendingUnlockInput = rawText.trim()
+    pendingUnlockIsHint = isHint
+    _ui.update { it.copy(isLoading = true, passwordError = null) }
+  }
+
+  fun setupAdminPassword(adminPw: String, confirmAdminPw: String, hint: String) {
     val cleanAdmin = adminPw.trim()
     val cleanConfirm = confirmAdminPw.trim()
-    val cleanGame = gamePw.trim()
     when {
-      cleanAdmin.length < 4 -> setPasswordError("Admin Password must be at least 4 characters.")
-      cleanAdmin != cleanConfirm -> setPasswordError("Admin passwords do not match.")
-      cleanGame.length < 4 -> setPasswordError("Game Password must be at least 4 characters.")
-      cleanGame == cleanAdmin ->
-        setPasswordError("Admin Password and Game Password must be different.")
+      cleanAdmin.length < 4 -> setPasswordError("Password must be at least 4 characters.")
+      cleanAdmin != cleanConfirm -> setPasswordError("Passwords do not match.")
       else -> {
         _ui.update { it.copy(isLoading = true, passwordError = null) }
         viewModelScope.launch {
           try {
             val adminHash = AdminFirebase.hashAdminPassword(cleanAdmin)
-            val gameHash = AdminFirebase.hashGamePassword(cleanGame)
             val payload =
               mutableMapOf<String, Any>(
                 "passwordHash" to adminHash,
-                "gamePasswordHash" to gameHash,
                 "updatedAt" to FieldValue.serverTimestamp(),
               )
             val cleanHint = hint.trim().take(60)
             if (cleanHint.isNotEmpty()) payload["hint"] = cleanHint
             db.collection("admin_private").document("security").set(payload).await()
             storedAdminHash = adminHash
-            storedGameHash = gameHash
             storedHint = cleanHint
+            startSecurityListener()
             _ui.update {
               it.copy(
                 isLoading = false,
                 isSecurityConfigured = true,
                 securityHint = cleanHint,
+                hasWrongAttempt = false,
+                passwordError = null,
                 door = AdminDoor.ADMIN_PANEL,
-                statusMessage = "Both passwords saved!",
+                statusMessage = "Admin password saved!",
               )
             }
             startLiveListeners()
@@ -161,7 +207,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             _ui.update {
               it.copy(
                 isLoading = false,
-                passwordError = e.localizedMessage ?: "Could not save passwords.",
+                passwordError = e.localizedMessage ?: "Could not save password.",
               )
             }
           }
@@ -173,40 +219,63 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   fun submitUnlockPassword(rawPw: String) {
     val clean = rawPw.trim()
     if (clean.isEmpty() || auth.currentUser == null || !_ui.value.isAuthorizedOwner) {
-      setPasswordError(ctx.getString(R.string.wrong_password))
+      markWrongAttempt()
       return
     }
-    val adminCandidate = AdminFirebase.hashAdminPassword(clean)
-    val gameCandidate = AdminFirebase.hashGamePassword(clean)
-    when {
-      storedAdminHash != null && adminCandidate == storedAdminHash -> {
-        _ui.update { it.copy(passwordError = null, door = AdminDoor.ADMIN_PANEL) }
-        startLiveListeners()
+    viewModelScope.launch {
+      // Always verify against latest server copy if hash missing so password stays synced across Web + App
+      if (storedAdminHash.isNullOrBlank()) {
+        runCatching {
+          val snap = db.collection("admin_private").document("security").get(Source.SERVER).await()
+          if (snap.exists()) {
+            storedAdminHash = snap.getString("passwordHash")
+            storedHint = snap.getString("hint").orEmpty().trim()
+          }
+        }
       }
-      storedHint.isNotEmpty() && clean == storedHint -> {
-        // Backup Way 2: Permanently saved Hint also unlocks Admin Panel
-        _ui.update { it.copy(passwordError = null, door = AdminDoor.ADMIN_PANEL) }
-        startLiveListeners()
+      val adminCandidate = AdminFirebase.hashAdminPassword(clean)
+      when {
+        storedAdminHash != null && adminCandidate == storedAdminHash -> {
+          _ui.update {
+            it.copy(passwordError = null, hasWrongAttempt = false, isLoading = false, door = AdminDoor.ADMIN_PANEL)
+          }
+          startLiveListeners()
+        }
+        storedHint.isNotEmpty() && clean == storedHint -> {
+          _ui.update {
+            it.copy(passwordError = null, hasWrongAttempt = false, isLoading = false, door = AdminDoor.ADMIN_PANEL)
+          }
+          startLiveListeners()
+        }
+        else -> markWrongAttempt()
       }
-      storedGameHash != null && gameCandidate == storedGameHash -> {
-        stopListeners()
-        _ui.update { it.copy(passwordError = null, door = AdminDoor.MISSION_GAME) }
-      }
-      else -> setPasswordError(ctx.getString(R.string.wrong_password))
     }
   }
 
   fun submitHintUnlock(rawHint: String) {
     val clean = rawHint.trim()
     if (clean.isEmpty() || auth.currentUser == null || !_ui.value.isAuthorizedOwner) {
-      setPasswordError(ctx.getString(R.string.wrong_password))
+      markWrongAttempt()
       return
     }
-    if (storedHint.isNotEmpty() && clean == storedHint) {
-      _ui.update { it.copy(passwordError = null, door = AdminDoor.ADMIN_PANEL) }
-      startLiveListeners()
-    } else {
-      setPasswordError(ctx.getString(R.string.wrong_password))
+    viewModelScope.launch {
+      if (storedHint.isEmpty()) {
+        runCatching {
+          val snap = db.collection("admin_private").document("security").get(Source.SERVER).await()
+          if (snap.exists()) {
+            storedAdminHash = snap.getString("passwordHash")
+            storedHint = snap.getString("hint").orEmpty().trim()
+          }
+        }
+      }
+      if (storedHint.isNotEmpty() && clean == storedHint) {
+        _ui.update {
+          it.copy(passwordError = null, hasWrongAttempt = false, isLoading = false, door = AdminDoor.ADMIN_PANEL)
+        }
+        startLiveListeners()
+      } else {
+        markWrongAttempt()
+      }
     }
   }
 
@@ -215,6 +284,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     _ui.update {
       it.copy(
         passwordError = null,
+        hasWrongAttempt = false,
         statusMessage = null,
         door = if (auth.currentUser != null && it.isAuthorizedOwner) AdminDoor.PASSWORD_GATE else AdminDoor.AUTH_GATE,
       )
@@ -226,11 +296,23 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun setAuthError(msg: String) {
-    _ui.update { it.copy(isLoading = false, authError = msg) }
+    pendingUnlockInput = null
+    pendingUnlockIsHint = false
+    _ui.update { it.copy(isLoading = false, authError = msg, passwordError = ctx.getString(R.string.wrong_password), hasWrongAttempt = true) }
   }
 
   private fun setPasswordError(msg: String) {
     _ui.update { it.copy(passwordError = msg, isLoading = false) }
+  }
+
+  private fun markWrongAttempt() {
+    _ui.update {
+      it.copy(
+        passwordError = ctx.getString(R.string.wrong_password),
+        hasWrongAttempt = true,
+        isLoading = false,
+      )
+    }
   }
 
   private fun startLiveListeners() {
@@ -734,39 +816,26 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  fun updatePasswords(newAdminPw: String, newGamePw: String, hint: String) {
+  fun updateAdminPassword(newAdminPw: String, hint: String) {
     val cleanAdmin = newAdminPw.trim()
-    val cleanGame = newGamePw.trim()
     if (cleanAdmin.length < 4) {
       _ui.update { it.copy(statusMessage = "Admin Password must be at least 4 characters.") }
-      return
-    }
-    if (cleanGame.isNotEmpty() && cleanGame.length < 4) {
-      _ui.update { it.copy(statusMessage = "Game Password must be at least 4 characters.") }
-      return
-    }
-    if (cleanGame.isNotEmpty() && cleanGame == cleanAdmin) {
-      _ui.update { it.copy(statusMessage = "Admin Password and Game Password must be different.") }
       return
     }
     viewModelScope.launch {
       try {
         val nextAdminHash = AdminFirebase.hashAdminPassword(cleanAdmin)
-        val nextGameHash =
-          if (cleanGame.isNotEmpty()) AdminFirebase.hashGamePassword(cleanGame) else storedGameHash
         val payload =
           mutableMapOf<String, Any>(
             "passwordHash" to nextAdminHash,
             "updatedAt" to FieldValue.serverTimestamp(),
           )
         val nextHint = hint.trim().take(60).ifEmpty { storedHint }
-        if (!nextGameHash.isNullOrEmpty()) payload["gamePasswordHash"] = nextGameHash
         if (nextHint.isNotEmpty()) payload["hint"] = nextHint
         db.collection("admin_private").document("security").set(payload).await()
         storedAdminHash = nextAdminHash
-        storedGameHash = nextGameHash
         storedHint = nextHint
-        _ui.update { it.copy(securityHint = nextHint, statusMessage = "Passwords updated!") }
+        _ui.update { it.copy(securityHint = nextHint, statusMessage = "Admin password updated!") }
       } catch (e: Exception) {
         _ui.update { it.copy(statusMessage = "Password update failed: ${e.localizedMessage}") }
       }
@@ -801,6 +870,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
 
   override fun onCleared() {
     stopListeners()
+    stopSecurityListener()
     super.onCleared()
   }
 }

@@ -61,8 +61,6 @@ object AdminFirebase {
 
   fun hashAdminPassword(raw: String): String = sha256Hex("lumisort-admin-v1:${raw.trim()}")
 
-  fun hashGamePassword(raw: String): String = sha256Hex("lumisort-game-v1:${raw.trim()}")
-
   private fun sha256Hex(input: String): String {
     val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
     return digest.joinToString("") { "%02x".format(it) }

@@ -61,12 +61,11 @@ fun PasswordDoorScreen(
   onSignOut: () -> Unit,
   onUnlock: (String) -> Unit,
   onHintUnlock: (String) -> Unit,
-  onSetupBoth: (adminPw: String, confirmPw: String, gamePw: String, hint: String) -> Unit,
+  onSetupAdmin: (adminPw: String, confirmPw: String, hint: String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   var password by remember { mutableStateOf("") }
   var confirmAdmin by remember { mutableStateOf("") }
-  var gamePassword by remember { mutableStateOf("") }
   var hint by remember { mutableStateOf("") }
   var hintUnlockText by remember { mutableStateOf("") }
   var showHintBox by remember { mutableStateOf(false) }
@@ -112,7 +111,7 @@ fun PasswordDoorScreen(
             onDone = {
               if (!isFirstTimeSetup || showSetupMode) {
                 if (isFirstTimeSetup) {
-                  onSetupBoth(password, confirmAdmin, gamePassword, hint)
+                  onSetupAdmin(password, confirmAdmin, hint)
                 } else {
                   onUnlock(password)
                 }
@@ -137,23 +136,12 @@ fun PasswordDoorScreen(
         OutlinedTextField(
           value = confirmAdmin,
           onValueChange = { confirmAdmin = it },
-          placeholder = { Text("Confirm Password 1", color = Color(0xFF94A3B8)) },
+          placeholder = { Text("Confirm Password", color = Color(0xFF94A3B8)) },
           visualTransformation = PasswordVisualTransformation(),
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
           singleLine = true,
           shape = RoundedCornerShape(10.dp),
           modifier = Modifier.fillMaxWidth().testTag("confirm_admin_password_input"),
-        )
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-          value = gamePassword,
-          onValueChange = { gamePassword = it },
-          placeholder = { Text("Password 2", color = Color(0xFF94A3B8)) },
-          visualTransformation = PasswordVisualTransformation(),
-          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-          singleLine = true,
-          shape = RoundedCornerShape(10.dp),
-          modifier = Modifier.fillMaxWidth().testTag("game_password_input"),
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
@@ -173,7 +161,7 @@ fun PasswordDoorScreen(
           if (state.door == AdminDoor.AUTH_GATE) {
             onUnlock(password)
           } else if (isFirstTimeSetup && showSetupMode) {
-            onSetupBoth(password, confirmAdmin, gamePassword, hint)
+            onSetupAdmin(password, confirmAdmin, hint)
           } else if (isFirstTimeSetup) {
             showSetupMode = true
           } else {
@@ -208,8 +196,8 @@ fun PasswordDoorScreen(
         )
       }
 
-      // Hint stays hidden by default; only "Open Hint" reveals backup unlock box
-      if (!isFirstTimeSetup) {
+      // Hint option appears ONLY after at least 1 wrong password attempt
+      if (!isFirstTimeSetup && state.hasWrongAttempt) {
         Spacer(Modifier.height(6.dp))
         TextButton(
           onClick = { showHintBox = !showHintBox },
@@ -306,7 +294,7 @@ fun PasswordDoorScreen(
             )
             if (isFirstTimeSetup) {
               Text(
-                "Tap Setup below to create two different passwords.",
+                "Tap Setup below to create your Admin password.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF64748B),
               )
