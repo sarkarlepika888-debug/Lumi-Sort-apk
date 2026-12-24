@@ -790,68 +790,143 @@
       -webkit-text-security: disc;
       text-security: disc;
     }
+    .pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+    .pw-wrap .input {
+      width: 100%;
+      padding-right: 46px;
+    }
+    .eye-toggle-btn {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 38px;
+      height: 38px;
+      border: 0;
+      background: transparent;
+      color: #64748b;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      padding: 0;
+    }
+    .eye-toggle-btn:hover {
+      background: rgba(100, 116, 139, 0.1);
+      color: #0f172a;
+    }
+    .eye-toggle-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+      display: block;
+    }
+    .profile-avatar-lg {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #ffffff;
+      font-size: 24px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .profile-avatar-lg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .info-box-note {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .verified-badge {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
   </style>
 </head>
 <body>
   <div id="toast" class="toast"></div>
 
-  <!-- STEALTH GATE 1 (Before owner session): Plain white, ONLY Enter Password + Submit + hidden '.' dot -->
+  <!-- GATE 1 (First time ONLY before Gmail is saved): One-time Gmail sign-in so wrong password never re-opens Gmail -->
   <section id="loginGate" class="auth-shell" style="background:#ffffff;">
-    <div style="width:100%;max-width:340px;padding:16px;text-align:center;">
-      <form id="stealthPreForm" autocomplete="off" data-form-type="other" data-lpignore="true">
-        <div class="field" style="margin-bottom:12px;">
-          <input id="stealthPreInput" name="entry_k1" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Enter Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
-        </div>
-        <button class="btn" style="width:100%;min-height:46px;background:#111827;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
-      </form>
-      <div id="stealthPreError" style="color:#dc2626;font-size:13px;margin-top:12px;" class="hidden">Wrong Password</div>
-      <div id="openHintWrapPre" style="margin-top:10px;" class="hidden">
-        <button id="openHintBtnPre" type="button" style="background:transparent;border:0;color:#64748b;font-size:12.5px;font-weight:600;cursor:pointer;padding:6px 10px;">Open Hint</button>
-        <form id="hintUnlockFormPre" class="hidden" autocomplete="off" data-form-type="other" data-lpignore="true" style="margin-top:8px;">
-          <div class="field" style="margin-bottom:8px;">
-            <input id="hintUnlockInputPre" name="entry_h1" class="input masked-input" type="text" inputmode="text" maxlength="60" placeholder="Enter Hint" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:42px;" />
-          </div>
-          <button class="btn" style="width:100%;min-height:42px;background:#334155;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
-        </form>
-      </div>
+    <div style="width:100%;max-width:360px;padding:24px 20px;text-align:center;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;box-shadow:0 8px 28px rgba(15,23,42,0.06);">
+      <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">LS</div>
+      <h2 style="font-size:18px;font-weight:800;color:#0f172a;margin:0 0 6px;">First-Time Setup</h2>
+      <p style="font-size:13px;color:#64748b;margin:0 0 18px;line-height:1.5;">Sign in once with your Gmail account. Next time onwards, only your password will be asked.</p>
+      <div id="firstTimeAuthError" class="error-box hidden" style="margin-bottom:12px;"></div>
+      <button id="firstTimeGmailBtn" class="btn btn-primary" style="width:100%;min-height:46px;border-radius:10px;font-weight:700;" type="button">Continue with Gmail</button>
     </div>
-    <button id="openRecoveryDot1" type="button" aria-label="Recovery" style="position:fixed;right:12px;bottom:10px;width:36px;height:36px;border:0;background:transparent;color:#cbd5e1;font-size:22px;font-weight:700;cursor:pointer;line-height:1;">.</button>
   </section>
 
-  <!-- STEALTH GATE 2 (Denied): Same plain hidden look + '.' recovery dot -->
+  <!-- GATE 2 (Denied): Wrong Gmail account -->
   <section id="deniedGate" class="auth-shell hidden" style="background:#ffffff;">
-    <div style="width:100%;max-width:340px;padding:16px;text-align:center;">
-      <div class="field" style="margin-bottom:12px;">
-        <input class="input masked-input" type="text" autocomplete="off" placeholder="Enter Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" disabled />
-      </div>
-      <div style="color:#dc2626;font-size:13px;margin-bottom:12px;">Wrong Password</div>
-      <button id="switchAccountBtn" class="btn" style="width:100%;min-height:44px;background:#111827;color:#ffffff;border-radius:10px;" type="button">Submit</button>
-      <button id="deniedSignOutBtn" class="btn btn-ghost" style="width:100%;margin-top:8px;" type="button">Reset</button>
+    <div style="width:100%;max-width:340px;padding:20px;text-align:center;border:1px solid #e2e8f0;border-radius:16px;">
+      <div style="color:#dc2626;font-size:14px;font-weight:700;margin-bottom:6px;">Access Denied</div>
+      <div id="deniedEmail" style="font-size:12.5px;color:#64748b;margin-bottom:14px;word-break:break-all;">-</div>
+      <button id="switchAccountBtn" class="btn btn-primary" style="width:100%;min-height:44px;border-radius:10px;" type="button">Use Owner Gmail</button>
+      <button id="deniedSignOutBtn" class="btn btn-ghost" style="width:100%;margin-top:8px;" type="button">Sign Out</button>
     </div>
-    <span id="deniedEmail" class="hidden">-</span>
   </section>
 
-  <!-- STEALTH GATE 3 (Password Door): Plain white, ONLY Enter Password + Submit + optional user-set hint + hidden '.' dot -->
+  <!-- GATE 3 (Password Door): After first Gmail login — ONLY Password + Eye icon + Submit. Hint appears ONLY after 1 wrong attempt -->
   <section id="passwordGate" class="auth-shell hidden" style="background:#ffffff;">
     <div style="width:100%;max-width:340px;padding:16px;text-align:center;">
       <form id="pwForm" autocomplete="off" data-form-type="other" data-lpignore="true">
         <div class="field" style="margin-bottom:12px;">
-          <input id="pwInput" name="entry_k2" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="60" placeholder="Enter Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
+          <div class="pw-wrap">
+            <input id="pwInput" name="entry_k2" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Enter Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
+            <button type="button" class="eye-toggle-btn" data-target="pwInput" aria-label="Show password" aria-pressed="false"></button>
+          </div>
         </div>
         <div id="pwConfirmGroup" class="field hidden" style="margin-bottom:10px;">
-          <input id="pwConfirmInput" name="entry_c2" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="32" placeholder="Confirm Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;" />
+          <div class="pw-wrap">
+            <input id="pwConfirmInput" name="entry_c2" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Confirm Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
+            <button type="button" class="eye-toggle-btn" data-target="pwConfirmInput" aria-label="Show password" aria-pressed="false"></button>
+          </div>
         </div>
         <div id="pwHintGroup" class="field hidden" style="margin-bottom:10px;">
           <input id="pwHintInput" name="entry_h_setup" class="input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="60" placeholder="Hint (optional)" style="background:#ffffff;border-color:#d1d5db;color:#111827;" />
         </div>
         <button id="pwSubmitBtn" class="btn" style="width:100%;min-height:46px;background:#111827;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
       </form>
-      <div id="pwError" style="color:#dc2626;font-size:13px;margin-top:12px;" class="hidden"></div>
+      <div id="pwError" style="color:#dc2626;font-size:13px;margin-top:12px;font-weight:600;" class="hidden"></div>
       <div id="openHintWrap" style="margin-top:10px;" class="hidden">
         <button id="openHintBtn" type="button" style="background:transparent;border:0;color:#64748b;font-size:12.5px;font-weight:600;cursor:pointer;padding:6px 10px;">Open Hint</button>
         <form id="hintUnlockForm" class="hidden" autocomplete="off" data-form-type="other" data-lpignore="true" style="margin-top:8px;">
           <div class="field" style="margin-bottom:8px;">
-            <input id="hintUnlockInput" name="entry_h2" class="input masked-input" type="text" inputmode="text" maxlength="60" placeholder="Enter Hint" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:42px;" />
+            <div class="pw-wrap">
+              <input id="hintUnlockInput" name="entry_h2" class="input masked-input" type="text" inputmode="text" maxlength="60" placeholder="Enter Hint" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:42px;" />
+              <button type="button" class="eye-toggle-btn" data-target="hintUnlockInput" aria-label="Show hint" aria-pressed="false"></button>
+            </div>
           </div>
           <button class="btn" style="width:100%;min-height:42px;background:#334155;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
         </form>
@@ -882,9 +957,9 @@
     <!-- LEFT SIDEBAR (Merged: Section A Website Admin + Section B LumiSort App Admin) -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-brand">
-        <div class="brand-icon">LS</div>
+        <div class="brand-icon" id="sidebarBrandIcon">LS</div>
         <div>
-          <h2>LumiSort</h2>
+          <h2 id="sidebarAdminName">LumiSort</h2>
           <span>Merged Admin</span>
         </div>
       </div>
@@ -988,6 +1063,13 @@
           <span class="nav-left">
             <svg class="nav-svg" style="color: #10b981;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15.5" cy="11" r="1"/><circle cx="17.5" cy="13" r="1"/></svg>
             Game Controls
+          </span>
+        </button>
+
+        <button class="nav-item" data-tab="profile" type="button">
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #2563eb;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            Profile &amp; Password
           </span>
         </button>
 
@@ -1758,14 +1840,116 @@
               </div>
 
               <div class="card">
-                <div class="card-head"><div><h3>Admin Password &amp; Hint</h3><small>Synced live with Admin App</small></div></div>
-                <form id="changePwForm" autocomplete="off" data-form-type="other" data-lpignore="true">
-                  <div class="field"><label for="newPwInput">New Secret Admin Password</label><input id="newPwInput" name="entry_new_k" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" minlength="4" maxlength="32" required /></div>
-                  <div class="field"><label for="newPwConfirmInput">Confirm Admin Password</label><input id="newPwConfirmInput" name="entry_new_c" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" minlength="4" maxlength="32" required /></div>
-                  <div class="field"><label for="newPwHintInput">Optional Hint (Backup Unlock — leave blank to keep saved)</label><input id="newPwHintInput" name="entry_new_h" class="input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="60" placeholder="Leave blank to keep existing" /></div>
-                  <button class="btn btn-gold" style="width: 100%;" type="submit">Update Password</button>
-                </form>
+                <div class="card-head"><div><h3>Admin Profile &amp; Password</h3><small>Synced live with Admin App</small></div></div>
+                <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 12px;">Manage your Gmail account, profile logo, and Gmail-verified Change Password flow in the Profile &amp; Password section.</p>
+                <button id="openProfileFromControlsBtn" class="btn btn-gold" style="width: 100%;" type="button">Open Profile &amp; Change Password</button>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: PROFILE & PASSWORD -->
+        <section id="tab-profile" class="tab-section hidden">
+          <div class="page-head">
+            <div>
+              <h1>Profile &amp; Password</h1>
+              <p>Saved Gmail identity, editable profile logo, and verified password management.</p>
+            </div>
+            <span class="tag live">Gmail Saved</span>
+          </div>
+
+          <div class="grid-2">
+            <!-- Profile Info & Logo Editor -->
+            <div class="card">
+              <div class="card-head">
+                <div><h3>Admin Profile</h3><small>Edit display name and logo/avatar</small></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wrap;">
+                <div class="profile-avatar-lg" id="profileAvatarPreview">LS</div>
+                <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:160px;">
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+                      Upload Logo / Photo
+                      <input id="profilePhotoInput" type="file" accept="image/*" style="display:none;" />
+                    </label>
+                    <button id="profilePhotoRemoveBtn" class="btn btn-ghost btn-sm" type="button">Reset Logo</button>
+                  </div>
+                  <small style="color:var(--text-muted);font-size:11.5px;">PNG, JPG, or WebP. Shown in your admin sidebar.</small>
+                </div>
+              </div>
+
+              <div class="field" style="margin-bottom:14px;">
+                <label for="profileDisplayNameInput">Admin Display Name</label>
+                <input id="profileDisplayNameInput" class="input" type="text" maxlength="40" placeholder="LumiSort" />
+              </div>
+              <button id="saveProfileBtn" class="btn btn-live" style="width:100%;margin-bottom:16px;" type="button">Save Profile</button>
+
+              <div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--border);padding-top:14px;">
+                <div style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+                  <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;">Logged-In Gmail ID (Saved)</div>
+                  <div id="profileLoggedInEmail" style="font-size:14px;font-weight:700;color:var(--text);margin-top:2px;word-break:break-all;">—</div>
+                </div>
+                <div style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+                  <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;">Admin Panel Created With Gmail ID</div>
+                  <div id="profileCreatorEmail" style="font-size:14px;font-weight:700;color:var(--text);margin-top:2px;word-break:break-all;">sarkarlepika888@gmail.com</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Verified Change Password Card -->
+            <div class="card">
+              <div class="card-head">
+                <div><h3>Change Password</h3><small>Bengali, English, or any language supported</small></div>
+              </div>
+
+              <div id="changePwIntroBox">
+                <p style="font-size:13px;color:var(--text-muted);line-height:1.5;margin:0 0 12px;">
+                  For your security, changing the admin password requires real identity verification with your saved Gmail account first.
+                </p>
+                <button id="startChangePwBtn" class="btn btn-gold" style="width:100%;" type="button">Change Password</button>
+              </div>
+
+              <!-- Step 1: Real Firebase Gmail Re-Authentication (NO fake OTP) -->
+              <div id="changePwVerifyBox" class="hidden" style="margin-top:6px;">
+                <div class="info-box-note" style="margin-bottom:12px;">
+                  <strong>Verification Method: Firebase Gmail Re-Authentication</strong><br />
+                  Because Firebase alone cannot send a custom 6-digit OTP email without a separate mail server, no fake OTP is generated or shown. Click below to verify directly through your real Gmail account via Google Sign-In.
+                </div>
+                <div id="changePwVerifyError" class="error-box hidden" style="margin-bottom:10px;"></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button id="verifyGmailForPwBtn" class="btn btn-primary" style="flex:1;min-width:180px;" type="button">Verify via Gmail</button>
+                  <button id="cancelChangePwVerifyBtn" class="btn btn-ghost" type="button">Cancel</button>
+                </div>
+              </div>
+
+              <!-- Step 2: Unlocked ONLY after real Gmail verification -->
+              <form id="changePwForm" class="hidden" autocomplete="off" data-form-type="other" data-lpignore="true">
+                <div id="changePwVerifiedBanner" class="verified-badge">Gmail verified — you can set a new password now.</div>
+                <div class="field">
+                  <label for="newPwInput">New Password (Bengali, English, or any language)</label>
+                  <div class="pw-wrap">
+                    <input id="newPwInput" name="entry_new_k" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Enter new password" />
+                    <button type="button" class="eye-toggle-btn" data-target="newPwInput" aria-label="Show password" aria-pressed="false"></button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="newPwConfirmInput">Confirm Password</label>
+                  <div class="pw-wrap">
+                    <input id="newPwConfirmInput" name="entry_new_c" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Re-enter new password" />
+                    <button type="button" class="eye-toggle-btn" data-target="newPwConfirmInput" aria-label="Show password" aria-pressed="false"></button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="newPwHintInput">Optional Hint (Backup Unlock — leave blank to keep saved)</label>
+                  <input id="newPwHintInput" name="entry_new_h" class="input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="60" placeholder="Leave blank to keep existing" />
+                </div>
+                <div id="changePwError" class="error-box hidden" style="margin-bottom:10px;"></div>
+                <div id="changePwSuccess" class="verified-badge hidden" style="margin-bottom:10px;"></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button id="saveNewPwBtn" class="btn btn-live" style="flex:1;" type="submit">Save / Enter</button>
+                  <button id="cancelChangePwBtn" class="btn btn-ghost" type="button">Cancel</button>
+                </div>
+              </form>
             </div>
           </div>
         </section>
@@ -1810,6 +1994,7 @@
       browserLocalPersistence,
       GoogleAuthProvider,
       signInWithPopup,
+      reauthenticateWithPopup,
       signOut,
       onAuthStateChanged,
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
@@ -1889,21 +2074,60 @@
     const authReady = new Promise((res) => { resolveAuthReady = res; });
     let authInitialized = false;
 
-    // Firefox fallback if -webkit-text-security is unsupported
-    if (!CSS || !CSS.supports || (!CSS.supports("-webkit-text-security", "disc") && !CSS.supports("text-security", "disc"))) {
-      document.querySelectorAll(".masked-input").forEach((el) => {
-        el.setAttribute("autocomplete", "new-password");
-      });
-    }
+    const supportsTextSecurity = Boolean(
+      window.CSS &&
+      window.CSS.supports &&
+      (window.CSS.supports("-webkit-text-security", "disc") || window.CSS.supports("text-security", "disc"))
+    );
 
     const $ = (id) => document.getElementById(id);
+
+    const SAVED_EMAIL_KEY = "lumisort_admin_saved_email";
+    const PW_HASH_CACHE_KEY = "lumisort_admin_pw_hash_cache";
+    const HINT_CACHE_KEY = "lumisort_admin_hint_cache";
+    const PROFILE_KEY_PREFIX = "lumisort_admin_profile_";
+
+    const EYE_OPEN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+    const EYE_OFF_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
+    function applyMaskedState(inputEl, btnEl, visible) {
+      if (!inputEl || !btnEl) return;
+      if (supportsTextSecurity) {
+        inputEl.classList.toggle("masked-input", !visible);
+        inputEl.type = "text";
+      } else {
+        inputEl.classList.remove("masked-input");
+        inputEl.type = visible ? "text" : "password";
+      }
+      btnEl.innerHTML = visible ? EYE_OFF_SVG : EYE_OPEN_SVG;
+      btnEl.setAttribute("aria-pressed", visible ? "true" : "false");
+      btnEl.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+    }
+
+    function initEyeToggles() {
+      document.querySelectorAll(".eye-toggle-btn[data-target]").forEach((btn) => {
+        const inputEl = $(btn.dataset.target);
+        applyMaskedState(inputEl, btn, false);
+        btn.addEventListener("click", () => {
+          const currentlyVisible = btn.getAttribute("aria-pressed") === "true";
+          applyMaskedState(inputEl, btn, !currentlyVisible);
+          if (inputEl) inputEl.focus();
+        });
+      });
+    }
+    initEyeToggles();
+
+    function resetAllEyeToggles() {
+      document.querySelectorAll(".eye-toggle-btn[data-target]").forEach((btn) => {
+        applyMaskedState($(btn.dataset.target), btn, false);
+      });
+    }
 
     let unsubscribers = [];
     let securityUnsub = null;
     let currentSecurityDoc = null;
     let isPasswordUnlocked = false;
-    let pendingUnlockText = "";
-    let pendingUnlockIsHint = false;
+    let passwordChangeVerifiedUntil = 0;
     let adminControlsExists = false;
     let appConfigExists = false;
     let adEarningsExists = false;
@@ -2013,13 +2237,24 @@
       return seenMs >= Date.now() - 5 * 60 * 1000;
     }
 
-    async function hashAdminPassword(raw) {
-      const text = `lumisort-admin-v1:${raw.trim()}`;
+    function normalizePasswordUnicode(raw) {
+      return String(raw || "").normalize("NFC").trim();
+    }
+
+    async function sha256Hex(text) {
       const buf = new TextEncoder().encode(text);
       const digest = await crypto.subtle.digest("SHA-256", buf);
       return Array.from(new Uint8Array(digest))
         .map((b) => b.toString(16).padStart(2, "0"))
         .join("");
+    }
+
+    async function hashAdminPassword(raw) {
+      return sha256Hex(`lumisort-admin-v1:${normalizePasswordUnicode(raw)}`);
+    }
+
+    async function hashAdminPasswordLegacy(raw) {
+      return sha256Hex(`lumisort-admin-v1:${String(raw || "").trim()}`);
     }
 
     function stopListeners() {
@@ -3166,6 +3401,7 @@
       hasPrunedExpiredAdEvents = false;
       markDirty(false);
       populateControlsForm(DEFAULT_CONTROLS);
+      renderProfileView(auth.currentUser);
       showGate("adminApp");
       switchTab("dashboard");
       renderAllDashboardViews();
@@ -3344,6 +3580,7 @@
     });
     $("jumpToAdsControlsBtn").addEventListener("click", () => switchTab("game-controls"));
     if ($("jumpToWebsiteAdminBtn")) $("jumpToWebsiteAdminBtn").addEventListener("click", () => switchTab("website-admin"));
+    if ($("openProfileFromControlsBtn")) $("openProfileFromControlsBtn").addEventListener("click", () => switchTab("profile"));
     if ($("saveWebsiteControlsBtn")) $("saveWebsiteControlsBtn").addEventListener("click", saveWebsiteControlsLive);
     ["web_website_on", "web_download_button_on", "web_website_ads_on"].forEach((id) => {
       const el = $(id);
@@ -3525,7 +3762,132 @@
     }
 
     function normalizeHint(raw) {
-      return String(raw || "").trim().replace(/\s+/g, " ").toLowerCase();
+      return String(raw || "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+    }
+
+    function getSavedProfile(uid) {
+      try {
+        const raw = localStorage.getItem(PROFILE_KEY_PREFIX + (uid || "default"));
+        return raw ? JSON.parse(raw) : { displayName: "LumiSort", photoDataUrl: "" };
+      } catch {
+        return { displayName: "LumiSort", photoDataUrl: "" };
+      }
+    }
+
+    function saveProfileData(uid, data) {
+      try {
+        localStorage.setItem(PROFILE_KEY_PREFIX + (uid || "default"), JSON.stringify(data));
+      } catch {
+        showToast("Storage full — try a smaller image.");
+      }
+    }
+
+    function getInitials(name) {
+      const parts = String(name || "LumiSort").trim().split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return String(parts[0] || "LS").slice(0, 2).toUpperCase();
+    }
+
+    function renderAvatarNode(node, profile) {
+      if (!node) return;
+      node.innerHTML = "";
+      if (profile.photoDataUrl && profile.photoDataUrl.startsWith("data:image/")) {
+        const img = document.createElement("img");
+        img.src = profile.photoDataUrl;
+        img.alt = profile.displayName || "Admin logo";
+        node.appendChild(img);
+      } else {
+        node.textContent = getInitials(profile.displayName || "LumiSort");
+      }
+    }
+
+    function renderProfileView(user) {
+      const savedEmail = (() => {
+        try { return localStorage.getItem(SAVED_EMAIL_KEY) || ""; } catch { return ""; }
+      })();
+      const activeEmail = user?.email || savedEmail || "—";
+      if ($("profileLoggedInEmail")) $("profileLoggedInEmail").textContent = activeEmail;
+      if ($("profileCreatorEmail")) $("profileCreatorEmail").textContent = OWNER_EMAIL;
+
+      const profile = getSavedProfile(user?.uid);
+      if ($("profileDisplayNameInput")) $("profileDisplayNameInput").value = profile.displayName || "LumiSort";
+      if ($("sidebarAdminName")) $("sidebarAdminName").textContent = profile.displayName || "LumiSort";
+      renderAvatarNode($("profileAvatarPreview"), profile);
+      renderAvatarNode($("sidebarBrandIcon"), profile);
+    }
+
+    if ($("saveProfileBtn")) {
+      $("saveProfileBtn").addEventListener("click", () => {
+        const uid = auth.currentUser?.uid || "default";
+        const current = getSavedProfile(uid);
+        const name = ($("profileDisplayNameInput")?.value || "").trim().slice(0, 40) || "LumiSort";
+        const next = { ...current, displayName: name };
+        saveProfileData(uid, next);
+        renderProfileView(auth.currentUser);
+        showToast("Profile saved!");
+      });
+    }
+
+    if ($("profilePhotoInput")) {
+      $("profilePhotoInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const size = 160;
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext("2d");
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+            const uid = auth.currentUser?.uid || "default";
+            const current = getSavedProfile(uid);
+            saveProfileData(uid, { ...current, photoDataUrl: dataUrl });
+            renderProfileView(auth.currentUser);
+            showToast("Profile logo updated!");
+          };
+          img.src = String(reader.result || "");
+        };
+        reader.readAsDataURL(file);
+        e.target.value = "";
+      });
+    }
+
+    if ($("profilePhotoRemoveBtn")) {
+      $("profilePhotoRemoveBtn").addEventListener("click", () => {
+        const uid = auth.currentUser?.uid || "default";
+        const current = getSavedProfile(uid);
+        saveProfileData(uid, { ...current, photoDataUrl: "" });
+        renderProfileView(auth.currentUser);
+        showToast("Profile logo reset.");
+      });
+    }
+
+    function cacheSecurityFields(secDoc) {
+      if (!secDoc) return;
+      try {
+        if (typeof secDoc.passwordHash === "string" && secDoc.passwordHash.length === 64) {
+          localStorage.setItem(PW_HASH_CACHE_KEY, secDoc.passwordHash);
+        }
+        if (typeof secDoc.hint === "string" && secDoc.hint.trim().length > 0) {
+          localStorage.setItem(HINT_CACHE_KEY, secDoc.hint.trim());
+        }
+      } catch {}
+    }
+
+    function loadCachedSecurityFallback() {
+      try {
+        const h = localStorage.getItem(PW_HASH_CACHE_KEY) || "";
+        const hint = localStorage.getItem(HINT_CACHE_KEY) || "";
+        if (h.length === 64) return { passwordHash: h, hint };
+      } catch {}
+      return null;
     }
 
     function showWrongPasswordState(showHintOnGate) {
@@ -3543,16 +3905,6 @@
       if ($("hintUnlockForm")) $("hintUnlockForm").classList.remove("hidden");
     }
 
-    function showWrongPreState(isHint) {
-      if ($("stealthPreError")) {
-        $("stealthPreError").textContent = isHint ? "Wrong Hint" : "Wrong Password";
-        $("stealthPreError").classList.remove("hidden");
-      }
-      if ($("openHintWrapPre")) {
-        $("openHintWrapPre").classList.remove("hidden");
-      }
-    }
-
     function startSecurityListener() {
       stopSecurityListener();
       securityUnsub = onSnapshot(doc(db, "admin_private", "security"), (snap) => {
@@ -3561,8 +3913,9 @@
           currentSecurityDoc = {
             ...(currentSecurityDoc || {}),
             ...data,
-            hint: data.hint ? data.hint : (currentSecurityDoc?.hint || ""),
+            hint: (typeof data.hint === "string" && data.hint.trim()) ? data.hint.trim() : (currentSecurityDoc?.hint || ""),
           };
+          cacheSecurityFields(currentSecurityDoc);
         }
       }, () => {});
     }
@@ -3579,17 +3932,19 @@
     }
 
     async function verifySecretAgainstDoc(rawInput, isHint) {
-      const clean = (rawInput || "").trim();
+      const clean = normalizePasswordUnicode(rawInput);
       if (!clean) return false;
-      const docData = currentSecurityDoc;
+      const docData = currentSecurityDoc || loadCachedSecurityFallback();
       if (!docData) return false;
       const savedHintNorm = normalizeHint(docData.hint);
       if (isHint) {
         return Boolean(savedHintNorm && normalizeHint(clean) === savedHintNorm);
       }
       if (typeof docData.passwordHash === "string" && docData.passwordHash.length === 64) {
-        const enteredHash = await hashAdminPassword(clean);
-        if (enteredHash === docData.passwordHash) return true;
+        const nfcHash = await hashAdminPassword(rawInput);
+        if (nfcHash === docData.passwordHash) return true;
+        const legacyHash = await hashAdminPasswordLegacy(rawInput);
+        if (legacyHash === docData.passwordHash) return true;
       }
       if (savedHintNorm && normalizeHint(clean) === savedHintNorm) return true;
       return false;
@@ -3603,9 +3958,21 @@
       $("pwInput").value = "";
       $("pwConfirmInput").value = "";
       $("pwHintInput").value = "";
+      resetAllEyeToggles();
+
+      const cached = loadCachedSecurityFallback();
+      if (cached && !currentSecurityDoc) currentSecurityDoc = cached;
+
       try {
         const fresh = await fetchSecurityFresh();
-        if (fresh) currentSecurityDoc = fresh;
+        if (fresh) {
+          currentSecurityDoc = {
+            ...(currentSecurityDoc || {}),
+            ...fresh,
+            hint: (typeof fresh.hint === "string" && fresh.hint.trim()) ? fresh.hint.trim() : (currentSecurityDoc?.hint || ""),
+          };
+          cacheSecurityFields(currentSecurityDoc);
+        }
         startSecurityListener();
       } catch (err) {
         if (!currentSecurityDoc) {
@@ -3613,13 +3980,12 @@
           $("pwError").classList.remove("hidden");
         }
       }
+
       const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
       if (!configured) {
-        pendingUnlockText = "";
-        pendingUnlockIsHint = false;
         $("pwConfirmGroup").classList.remove("hidden");
         $("pwHintGroup").classList.remove("hidden");
-        $("pwSubmitBtn").textContent = "Submit";
+        $("pwSubmitBtn").textContent = "Save & Enter";
         showGate("passwordGate");
         return;
       }
@@ -3627,24 +3993,6 @@
       $("pwConfirmGroup").classList.add("hidden");
       $("pwHintGroup").classList.add("hidden");
       $("pwSubmitBtn").textContent = "Submit";
-
-      if (pendingUnlockText) {
-        const queuedText = pendingUnlockText;
-        const queuedIsHint = pendingUnlockIsHint;
-        pendingUnlockText = "";
-        pendingUnlockIsHint = false;
-        const ok = await verifySecretAgainstDoc(queuedText, queuedIsHint);
-        if (ok) {
-          isPasswordUnlocked = true;
-          startDashboard();
-          return;
-        }
-        showGate("passwordGate");
-        if (queuedIsHint) showWrongHintState();
-        else showWrongPasswordState(true);
-        return;
-      }
-
       showGate("passwordGate");
     }
 
@@ -3662,7 +4010,7 @@
       $("hintUnlockForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         $("pwError").classList.add("hidden");
-        const entered = ($("hintUnlockInput")?.value || "").trim();
+        const entered = String($("hintUnlockInput")?.value || "").trim();
         let ok = await verifySecretAgainstDoc(entered, true);
         if (!ok) {
           try {
@@ -3671,8 +4019,9 @@
               currentSecurityDoc = {
                 ...(currentSecurityDoc || {}),
                 ...fresh,
-                hint: fresh.hint ? fresh.hint : (currentSecurityDoc?.hint || ""),
+                hint: (typeof fresh.hint === "string" && fresh.hint.trim()) ? fresh.hint.trim() : (currentSecurityDoc?.hint || ""),
               };
+              cacheSecurityFields(currentSecurityDoc);
             }
           } catch {}
           ok = await verifySecretAgainstDoc(entered, true);
@@ -3683,6 +4032,7 @@
           if ($("hintUnlockInput")) $("hintUnlockInput").value = "";
           if ($("hintUnlockForm")) $("hintUnlockForm").classList.add("hidden");
           if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
+          resetAllEyeToggles();
           startDashboard();
         } else {
           showWrongHintState();
@@ -3693,63 +4043,21 @@
     // Hidden bottom-corner '.' recovery modal handlers
     const openRecovery = () => { if ($("recoveryModal")) $("recoveryModal").classList.remove("hidden"); };
     const closeRecovery = () => { if ($("recoveryModal")) $("recoveryModal").classList.add("hidden"); };
-    if ($("openRecoveryDot1")) $("openRecoveryDot1").addEventListener("click", openRecovery);
     if ($("openRecoveryDot2")) $("openRecoveryDot2").addEventListener("click", openRecovery);
     if ($("closeRecoveryModalBtn")) $("closeRecoveryModalBtn").addEventListener("click", closeRecovery);
 
-    async function launchPreSignInWithQueued(rawText, isHint) {
-      const clean = (rawText || "").trim();
-      if (!clean) {
-        showWrongPreState(isHint);
-        return;
-      }
-      await persistenceReady;
-      await authReady;
-      // If Gmail session is already remembered, verify directly WITHOUT opening Gmail sign-in popup again
-      if (auth.currentUser) {
-        const allowed = await checkIsAdmin(auth.currentUser);
-        if (allowed) {
-          pendingUnlockText = clean;
-          pendingUnlockIsHint = isHint;
-          await loadPasswordGate(auth.currentUser);
-          return;
+    if ($("firstTimeGmailBtn")) {
+      $("firstTimeGmailBtn").addEventListener("click", async () => {
+        $("firstTimeAuthError").classList.add("hidden");
+        try {
+          await persistenceReady;
+          await signInWithPopup(auth, provider);
+        } catch (err) {
+          $("firstTimeAuthError").textContent = err.code === "auth/unauthorized-domain"
+            ? `Unauthorized Domain (${location.hostname}): Add "${location.hostname}" in Firebase Authentication → Authorized domains.`
+            : err.message;
+          $("firstTimeAuthError").classList.remove("hidden");
         }
-      }
-      pendingUnlockText = clean;
-      pendingUnlockIsHint = isHint;
-      try {
-        await signInWithPopup(auth, provider);
-      } catch {
-        pendingUnlockText = "";
-        pendingUnlockIsHint = false;
-        showWrongPreState(isHint);
-      }
-    }
-
-    if ($("openHintBtnPre")) {
-      $("openHintBtnPre").addEventListener("click", () => {
-        if ($("hintUnlockFormPre")) {
-          $("hintUnlockFormPre").classList.toggle("hidden");
-          if (!$("hintUnlockFormPre").classList.contains("hidden") && $("hintUnlockInputPre")) {
-            $("hintUnlockInputPre").focus();
-          }
-        }
-      });
-    }
-    if ($("hintUnlockFormPre")) {
-      $("hintUnlockFormPre").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if ($("stealthPreError")) $("stealthPreError").classList.add("hidden");
-        const val = ($("hintUnlockInputPre")?.value || "").trim();
-        await launchPreSignInWithQueued(val, true);
-      });
-    }
-    if ($("stealthPreForm")) {
-      $("stealthPreForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if ($("stealthPreError")) $("stealthPreError").classList.add("hidden");
-        const val = ($("stealthPreInput")?.value || "").trim();
-        await launchPreSignInWithQueued(val, false);
       });
     }
 
@@ -3775,10 +4083,14 @@
 
     async function handleSignOut() {
       isPasswordUnlocked = false;
-      pendingUnlockText = "";
-      pendingUnlockIsHint = false;
+      passwordChangeVerifiedUntil = 0;
       stopListeners();
       stopSecurityListener();
+      try {
+        localStorage.removeItem(SAVED_EMAIL_KEY);
+        localStorage.removeItem(PW_HASH_CACHE_KEY);
+        localStorage.removeItem(HINT_CACHE_KEY);
+      } catch {}
       await signOut(auth);
       showToast("Signed out.");
     }
@@ -3789,34 +4101,52 @@
     $("pwForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       $("pwError").classList.add("hidden");
-      const rawPw = ($("pwInput").value || "").trim();
+      const rawPw = String($("pwInput").value || "");
+      const cleanPw = normalizePasswordUnicode(rawPw);
+
       if (!currentSecurityDoc) {
-        try { currentSecurityDoc = await fetchSecurityFresh(); } catch {}
+        currentSecurityDoc = loadCachedSecurityFallback();
+        if (!currentSecurityDoc) {
+          try {
+            const fresh = await fetchSecurityFresh();
+            if (fresh) {
+              currentSecurityDoc = fresh;
+              cacheSecurityFields(fresh);
+            }
+          } catch {}
+        }
       }
+
       const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
       if (!configured) {
-        if (rawPw.length < 4) {
+        if ([...cleanPw].length < 4) {
           $("pwError").textContent = "Password must be at least 4 characters.";
           $("pwError").classList.remove("hidden");
           return;
         }
-        const confirmPw = ($("pwConfirmInput").value || "").trim();
-        if (rawPw !== confirmPw) {
-          $("pwError").textContent = "Passwords do not match.";
+        const confirmPw = normalizePasswordUnicode($("pwConfirmInput").value || "");
+        if (cleanPw !== confirmPw) {
+          $("pwError").textContent = "New Password and Confirm Password do not match.";
           $("pwError").classList.remove("hidden");
           return;
         }
-        const hint = ($("pwHintInput").value || "").trim().slice(0, 60);
-        const hash = await hashAdminPassword(rawPw);
+        const hint = String($("pwHintInput").value || "").normalize("NFC").trim().slice(0, 60);
+        const hash = await hashAdminPassword(cleanPw);
         const payload = { passwordHash: hash, updatedAt: serverTimestamp() };
         if (hint) payload.hint = hint;
         await setDoc(doc(db, "admin_private", "security"), payload);
-        currentSecurityDoc = { ...payload };
+        currentSecurityDoc = { passwordHash: hash, hint };
+        cacheSecurityFields(currentSecurityDoc);
         isPasswordUnlocked = true;
+        $("pwInput").value = "";
+        $("pwConfirmInput").value = "";
+        $("pwHintInput").value = "";
         if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
+        resetAllEyeToggles();
         showToast("Password saved!");
         startDashboard();
       } else {
+        // NEVER opens Gmail popup on wrong password — only checks password locally & fresh Firestore
         let ok = await verifySecretAgainstDoc(rawPw, false);
         if (!ok) {
           try {
@@ -3825,8 +4155,9 @@
               currentSecurityDoc = {
                 ...(currentSecurityDoc || {}),
                 ...fresh,
-                hint: fresh.hint ? fresh.hint : (currentSecurityDoc?.hint || ""),
+                hint: (typeof fresh.hint === "string" && fresh.hint.trim()) ? fresh.hint.trim() : (currentSecurityDoc?.hint || ""),
               };
+              cacheSecurityFields(currentSecurityDoc);
             }
           } catch {}
           ok = await verifySecretAgainstDoc(rawPw, false);
@@ -3835,6 +4166,7 @@
           isPasswordUnlocked = true;
           $("pwInput").value = "";
           if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
+          resetAllEyeToggles();
           startDashboard();
         } else {
           showWrongPasswordState(true);
@@ -3842,55 +4174,143 @@
       }
     });
 
+    // Change Password Flow — Real Firebase Gmail Re-Authentication (NO fake OTP)
+    function resetChangePwFlow() {
+      passwordChangeVerifiedUntil = 0;
+      if ($("changePwIntroBox")) $("changePwIntroBox").classList.remove("hidden");
+      if ($("changePwVerifyBox")) $("changePwVerifyBox").classList.add("hidden");
+      if ($("changePwForm")) $("changePwForm").classList.add("hidden");
+      if ($("changePwVerifyError")) $("changePwVerifyError").classList.add("hidden");
+      if ($("changePwError")) $("changePwError").classList.add("hidden");
+      if ($("changePwSuccess")) $("changePwSuccess").classList.add("hidden");
+      if ($("newPwInput")) $("newPwInput").value = "";
+      if ($("newPwConfirmInput")) $("newPwConfirmInput").value = "";
+      if ($("newPwHintInput")) $("newPwHintInput").value = "";
+      resetAllEyeToggles();
+    }
+
+    if ($("startChangePwBtn")) {
+      $("startChangePwBtn").addEventListener("click", () => {
+        if ($("changePwIntroBox")) $("changePwIntroBox").classList.add("hidden");
+        if ($("changePwVerifyError")) $("changePwVerifyError").classList.add("hidden");
+        if ($("changePwSuccess")) $("changePwSuccess").classList.add("hidden");
+        if ($("changePwVerifyBox")) $("changePwVerifyBox").classList.remove("hidden");
+      });
+    }
+
+    if ($("cancelChangePwVerifyBtn")) $("cancelChangePwVerifyBtn").addEventListener("click", resetChangePwFlow);
+    if ($("cancelChangePwBtn")) $("cancelChangePwBtn").addEventListener("click", resetChangePwFlow);
+
+    if ($("verifyGmailForPwBtn")) {
+      $("verifyGmailForPwBtn").addEventListener("click", async () => {
+        $("changePwVerifyError").classList.add("hidden");
+        const user = auth.currentUser;
+        if (!user) {
+          $("changePwVerifyError").textContent = "Please sign in with your Gmail account first.";
+          $("changePwVerifyError").classList.remove("hidden");
+          return;
+        }
+        const btn = $("verifyGmailForPwBtn");
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
+        try {
+          const reAuthProvider = new GoogleAuthProvider();
+          if (user.email) reAuthProvider.setCustomParameters({ login_hint: user.email });
+          const cred = await reauthenticateWithPopup(user, reAuthProvider);
+          if (cred?.user?.email !== user.email) {
+            throw new Error("Please verify with the same Gmail account you logged in with.");
+          }
+          passwordChangeVerifiedUntil = Date.now() + 10 * 60 * 1000;
+          $("changePwVerifyBox").classList.add("hidden");
+          $("changePwForm").classList.remove("hidden");
+          $("changePwVerifiedBanner").textContent = `Gmail verified (${user.email}) — set your new password below.`;
+          $("changePwError").classList.add("hidden");
+          $("changePwSuccess").classList.add("hidden");
+          if ($("newPwInput")) $("newPwInput").focus();
+        } catch (err) {
+          $("changePwVerifyError").textContent = err.message || "Gmail verification failed. Try again.";
+          $("changePwVerifyError").classList.remove("hidden");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Verify via Gmail";
+        }
+      });
+    }
+
     $("changePwForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const pw = ($("newPwInput").value || "").trim();
-      const confirm = ($("newPwConfirmInput").value || "").trim();
-      const hint = ($("newPwHintInput").value || "").trim().slice(0, 60);
-      if (pw.length < 4) return showToast("Admin password must be at least 4 characters.");
-      if (pw !== confirm) return showToast("Admin passwords do not match.");
+      $("changePwError").classList.add("hidden");
+      $("changePwSuccess").classList.add("hidden");
+
+      if (!auth.currentUser || Date.now() > passwordChangeVerifiedUntil) {
+        resetChangePwFlow();
+        showToast("Verification expired — verify your Gmail again.");
+        return;
+      }
+
+      const pw = normalizePasswordUnicode($("newPwInput").value || "");
+      const confirm = normalizePasswordUnicode($("newPwConfirmInput").value || "");
+      const hint = String($("newPwHintInput").value || "").normalize("NFC").trim().slice(0, 60);
+
+      if ([...pw].length < 4) {
+        $("changePwError").textContent = "Password must be at least 4 characters.";
+        $("changePwError").classList.remove("hidden");
+        return;
+      }
+      if (pw !== confirm) {
+        $("changePwError").textContent = "New Password and Confirm Password do not match. Password was not changed.";
+        $("changePwError").classList.remove("hidden");
+        return;
+      }
+
+      const saveBtn = $("saveNewPwBtn");
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Saving..."; }
       try {
         const hash = await hashAdminPassword(pw);
+        const preservedHint = hint || (currentSecurityDoc?.hint ? String(currentSecurityDoc.hint).normalize("NFC").trim().slice(0, 60) : "");
         const payload = { passwordHash: hash, updatedAt: serverTimestamp() };
-        if (hint) payload.hint = hint;
-        else if (currentSecurityDoc?.hint) payload.hint = String(currentSecurityDoc.hint).trim().slice(0, 60);
+        if (preservedHint) payload.hint = preservedHint;
         await setDoc(doc(db, "admin_private", "security"), payload);
-        currentSecurityDoc = { ...payload };
+        currentSecurityDoc = { passwordHash: hash, hint: preservedHint };
+        cacheSecurityFields(currentSecurityDoc);
+
+        passwordChangeVerifiedUntil = 0;
         $("newPwInput").value = "";
         $("newPwConfirmInput").value = "";
-        if ($("newPwHintInput")) $("newPwHintInput").value = "";
-        showToast("Password updated!");
-      } catch (err) { showToast(`Update failed: ${err.message}`); }
+        $("newPwHintInput").value = "";
+        resetAllEyeToggles();
+        $("changePwForm").classList.add("hidden");
+        $("changePwIntroBox").classList.remove("hidden");
+        showToast("Password changed! Old password will no longer work.");
+      } catch (err) {
+        $("changePwError").textContent = `Update failed: ${err.message}`;
+        $("changePwError").classList.remove("hidden");
+      } finally {
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Save / Enter"; }
+      }
     });
 
     onAuthStateChanged(auth, async (user) => {
-      if (!authInitialized) {
-        authInitialized = true;
-        resolveAuthReady();
-      }
       stopListeners();
       closeRecovery();
       if (!user) {
         stopSecurityListener();
         isPasswordUnlocked = false;
         currentSecurityDoc = null;
-        if ($("stealthPreError")) $("stealthPreError").classList.add("hidden");
-        if ($("openHintWrapPre")) $("openHintWrapPre").classList.add("hidden");
-        if ($("hintUnlockFormPre")) $("hintUnlockFormPre").classList.add("hidden");
-        if ($("stealthPreInput")) $("stealthPreInput").value = "";
-        if ($("hintUnlockInputPre")) $("hintUnlockInputPre").value = "";
         showGate("loginGate");
         return;
       }
       const allowed = await checkIsAdmin(user);
       if (!allowed) {
         stopSecurityListener();
-        pendingUnlockText = "";
-        pendingUnlockIsHint = false;
         $("deniedEmail").textContent = user.email || user.uid;
         showGate("deniedGate");
         return;
       }
+      try {
+        if (user.email) localStorage.setItem(SAVED_EMAIL_KEY, user.email);
+      } catch {}
+      renderProfileView(user);
       if (isPasswordUnlocked) {
         startSecurityListener();
         startDashboard();
