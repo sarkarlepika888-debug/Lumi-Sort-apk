@@ -291,6 +291,18 @@ service cloud.firestore {
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
+    function isValidApkRelease(data) {
+      return data.downloadUrl is string &&
+             data.downloadUrl.size() >= 10 &&
+             data.downloadUrl.size() <= 500 &&
+             data.downloadUrl.matches('^https://.+') &&
+             data.versionName is string && data.versionName.size() >= 1 && data.versionName.size() <= 40 &&
+             data.versionCode is int && data.versionCode >= 1 && data.versionCode <= 1000000 &&
+             data.fileSize is string && data.fileSize.size() >= 1 && data.fileSize.size() <= 40 &&
+             (!('releaseNotes' in data) || (data.releaseNotes is string && data.releaseNotes.size() <= 1000)) &&
+             data.publishedAt is timestamp && data.publishedAt <= request.time;
+    }
+
     // --- COLLECTION RULES ---
 
     // 1. Primary Live Admin Controls ('global' — non-PII, public single-doc get for game clients without login)
@@ -803,6 +815,41 @@ service cloud.firestore {
                        isValidAdminSetupStatus(incoming());
 
       allow delete: if isAdmin() && docId == 'global';
+    }
+
+    // 19. Public Currently Published APK ('latest' — public single-doc get for website visitors; admin-only write/delete)
+    match /apk_releases/{docId} {
+      allow get: if docId == 'latest' && isValidId(docId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       docId == 'latest' &&
+                       incoming().keys().hasAll(['downloadUrl', 'versionName', 'versionCode', 'fileSize', 'publishedAt']) &&
+                       incoming().keys().hasOnly(['downloadUrl', 'versionName', 'versionCode', 'fileSize', 'releaseNotes', 'publishedAt']) &&
+                       isValidApkRelease(incoming());
+
+      allow update: if isAdmin() &&
+                       docId == 'latest' &&
+                       isValidApkRelease(incoming()) &&
+                       incoming().keys().hasOnly(['downloadUrl', 'versionName', 'versionCode', 'fileSize', 'releaseNotes', 'publishedAt']);
+
+      allow delete: if isAdmin() && docId == 'latest';
+    }
+
+    // 20. Admin-Only APK Release History (Archived Previous Versions)
+    match /apk_release_history/{releaseId} {
+      allow get: if isAdmin() && isValidId(releaseId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(releaseId) &&
+                       incoming().keys().hasAll(['downloadUrl', 'versionName', 'versionCode', 'fileSize', 'publishedAt', 'archivedAt']) &&
+                       incoming().keys().hasOnly(['downloadUrl', 'versionName', 'versionCode', 'fileSize', 'releaseNotes', 'publishedAt', 'archivedAt']) &&
+                       isValidApkRelease(incoming()) &&
+                       incoming().archivedAt is timestamp && incoming().archivedAt <= request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(releaseId);
     }
   }
 }

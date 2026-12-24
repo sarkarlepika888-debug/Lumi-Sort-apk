@@ -1014,8 +1014,11 @@
 <body>
   <div id="toast" class="toast"></div>
 
+  <!-- BLANK BOOT SCREEN: Prevents ANY flash of Google Sign-In while persistent Firebase Auth finishes loading -->
+  <section id="authBootScreen" class="auth-shell" style="background:#ffffff;" aria-label="Loading"></section>
+
   <!-- GATE 1 (First time ONLY before Gmail is saved): One-time Gmail sign-in so wrong password never re-opens Gmail -->
-  <section id="loginGate" class="auth-shell" style="background:#ffffff;">
+  <section id="loginGate" class="auth-shell hidden" style="background:#ffffff;">
     <div style="width:100%;max-width:360px;padding:24px 20px;text-align:center;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;box-shadow:0 8px 28px rgba(15,23,42,0.06);">
       <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">LS</div>
       <h2 style="font-size:18px;font-weight:800;color:#0f172a;margin:0 0 6px;">First-Time Setup</h2>
@@ -1114,6 +1117,14 @@
             Website Dashboard
           </span>
           <span class="nav-pill-live" id="navWebsiteBadge">ON</span>
+        </button>
+
+        <button class="nav-item" data-tab="publish-apk" type="button">
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #10b981;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Publish APK
+          </span>
+          <span class="nav-pill-count" id="navApkBadge">—</span>
         </button>
 
         <div class="nav-section-label">Section B • App Admin</div>
@@ -1495,6 +1506,128 @@
                 <label for="web_maintenance_message">Maintenance Message (shown when Website is OFF)</label>
                 <input id="web_maintenance_message" class="input" type="text" maxlength="240" value="Website is under maintenance" />
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION A TAB: PUBLISH APK / APP UPDATE -->
+        <section id="tab-publish-apk" class="tab-section hidden">
+          <div class="page-head">
+            <div>
+              <h1>Publish APK / App Update</h1>
+              <p>Control the exact APK file, version, file size, and release notes shown on your live website</p>
+            </div>
+            <span class="tag" id="apkSectionStatusTag">No APK published</span>
+          </div>
+
+          <!-- 1. CURRENT PUBLISHED APK -->
+          <div class="card" style="margin-bottom: 16px;">
+            <div class="card-head">
+              <div>
+                <h3>Current Published APK</h3>
+                <small>What visitors download right now when they tap DOWNLOAD APK NOW</small>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a id="apkTestDownloadBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm hidden">Test Download</a>
+                <button id="apkUnpublishBtn" class="btn btn-ghost btn-sm hidden" type="button" style="color:#dc2626;">Unpublish</button>
+              </div>
+            </div>
+            <div id="apkCurrentSummaryBox">
+              <div class="empty-msg">No APK published yet — website currently shows "APK coming soon".</div>
+            </div>
+          </div>
+
+          <!-- 2. PUBLISH NEW VERSION FORM + HONEST INSTRUCTIONS -->
+          <div class="web-grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Publish New APK Link</h3>
+                  <small>Paste a direct HTTPS APK link to publish live immediately</small>
+                </div>
+              </div>
+
+              <div class="web-note-warn" style="margin-bottom:12px;">
+                <strong>Why paste a link instead of direct upload?</strong><br />
+                GitHub Pages is static hosting (no upload server) and Firebase Storage is not enabled on this project (only Firestore + Auth). There is no fake upload button here — upload your APK once to GitHub Releases, then paste the direct link below.
+              </div>
+
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0 • 30 MB)</button>
+                <button id="useGithubLatestApkBtn" class="btn btn-ghost btn-sm" type="button">Use GitHub Release Latest Link</button>
+              </div>
+
+              <form id="publishApkForm" style="display:grid;gap:12px;">
+                <div class="field" style="margin-bottom:0;">
+                  <label for="apkUrlInput">Direct APK Download Link (HTTPS required)</label>
+                  <input id="apkUrlInput" class="input" type="url" maxlength="500" placeholder="https://github.com/sarkarlepika888-debug/Lumi-Sort-apk/releases/latest/download/app-debug.apk" required />
+                  <small style="color:var(--text-muted);font-size:11.5px;">Best for mobile Chrome: GitHub Release direct asset link or GitHub Pages <code>.apk</code> link.</small>
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="apkVersionNameInput">Version Name</label>
+                    <input id="apkVersionNameInput" class="input" type="text" maxlength="40" placeholder="1.0.1" required />
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="apkVersionCodeInput">Version Code</label>
+                    <input id="apkVersionCodeInput" class="input" type="number" min="1" max="1000000" step="1" placeholder="2" required />
+                  </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end;">
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="apkFileSizeInput">File Size</label>
+                    <input id="apkFileSizeInput" class="input" type="text" maxlength="40" placeholder="30 MB" required />
+                  </div>
+                  <div>
+                    <label class="btn btn-ghost btn-sm" style="cursor:pointer;width:100%;min-height:42px;display:flex;align-items:center;justify-content:center;" title="Reads file size locally on your device only — does NOT upload the APK">
+                      Read Size From APK File
+                      <input id="apkLocalSizePicker" type="file" accept=".apk,application/vnd.android.package-archive" style="display:none;" />
+                    </label>
+                  </div>
+                </div>
+
+                <div class="field" style="margin-bottom:0;">
+                  <label for="apkReleaseNotesInput">Release Notes (What's new — shown on website)</label>
+                  <textarea id="apkReleaseNotesInput" class="input" rows="4" maxlength="1000" placeholder="Bug fixes, smoother pouring animations, and faster loading."></textarea>
+                </div>
+
+                <div id="apkFormError" class="error-box hidden"></div>
+                <button id="publishApkBtn" class="btn btn-live" type="submit" style="width:100%;min-height:46px;font-weight:800;">PUBLISH APK LIVE</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>How to Get a Direct APK Link (4 Easy Steps)</h3>
+                  <small>Works reliably on mobile Chrome with zero "download failed" errors</small>
+                </div>
+              </div>
+              <ol style="margin:0;padding-left:18px;display:grid;gap:10px;font-size:13px;color:var(--text-secondary);line-height:1.55;">
+                <li><strong>Open GitHub Releases:</strong> Go to <code>github.com/sarkarlepika888-debug/Lumi-Sort-apk/releases</code> and tap <strong>Draft a new release</strong> (or <strong>Create a new release</strong>).</li>
+                <li><strong>Tag &amp; Upload:</strong> Enter tag like <code>v1.0.1</code>, attach your <code>.apk</code> file under <strong>Attach binaries</strong>, and tap <strong>Publish release</strong>.</li>
+                <li><strong>Copy Direct Asset Link:</strong> Long-press (or right-click) the uploaded <code>.apk</code> file under Assets and tap <strong>Copy link address</strong>.<br /><small style="color:var(--text-muted);">It should look like <code>https://github.com/.../releases/download/v1.0.1/LumiSort.apk</code></small></li>
+                <li><strong>Publish Here:</strong> Paste that link on the left, enter Version Name, Version Code, Size, and Release Notes, then tap <strong>PUBLISH APK LIVE</strong>. Your website updates immediately!</li>
+              </ol>
+              <div class="info-box-note" style="margin-top:14px;">
+                <strong>Important:</strong> Avoid pasting Google Drive <em>view/share</em> links — mobile Chrome downloads an HTML webpage instead of the APK file. Always use a <strong>GitHub Release asset link</strong> or direct <strong>GitHub Pages <code>.apk</code> link</strong>.
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. PREVIOUS RELEASE HISTORY -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Release History</h3>
+                <small>Previous versions are archived automatically whenever you publish a new APK</small>
+              </div>
+              <span class="tag" id="apkHistoryCountBadge">0 saved</span>
+            </div>
+            <div id="apkHistoryList" style="display:grid;gap:10px;">
+              <div class="empty-msg">No previous versions archived yet.</div>
             </div>
           </div>
         </section>
@@ -2506,6 +2639,8 @@
     let modalEditUid = null;
     let hasPrunedExpiredAdEvents = false;
     let cloudSetupConfigured = false;
+    let pendingUnlockSecret = "";
+    let pendingUnlockIsHint = false;
     let webRateSourceLabel = "saved rate";
     let webLiveRateFetched = false;
 
@@ -2517,6 +2652,8 @@
         website_ads_on: false,
         maintenance_message: "Website is under maintenance",
       },
+      publishedApk: null,
+      apkHistory: [],
       websiteEvents: [],
       websiteEarnings: [],
       players: [],
@@ -2643,8 +2780,9 @@
     }
 
     function showGate(gateId) {
-      ["loginGate", "deniedGate", "passwordGate", "adminApp"].forEach((id) => {
-        $(id).classList.toggle("hidden", id !== gateId);
+      ["authBootScreen", "loginGate", "deniedGate", "passwordGate", "adminApp"].forEach((id) => {
+        const el = $(id);
+        if (el) el.classList.toggle("hidden", id !== gateId);
       });
     }
 
@@ -3855,6 +3993,18 @@
         renderWebsiteAdminView();
       }, () => {}));
 
+      // SECTION A — Live Published APK & Release History
+      unsubscribers.push(onSnapshot(doc(db, "apk_releases", "latest"), (snap) => {
+        liveState.publishedApk = snap.exists() ? snap.data() : null;
+        renderPublishApkView();
+      }, () => {}));
+
+      unsubscribers.push(onSnapshot(collection(db, "apk_release_history"), (snap) => {
+        liveState.apkHistory = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => tsToMillis(b.archivedAt || b.publishedAt) - tsToMillis(a.archivedAt || a.publishedAt));
+        renderPublishApkView();
+      }, () => {}));
+
       if (!webLiveRateFetched) {
         webLiveRateFetched = true;
         fetchLiveUsdInrRate({ silent: true });
@@ -4320,6 +4470,142 @@
       }
     }
 
+    const REPO_PAGES_APK_URL = "https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/release-apk/app-debug.apk";
+    const GITHUB_LATEST_APK_URL = "https://github.com/sarkarlepika888-debug/Lumi-Sort-apk/releases/latest/download/app-debug.apk";
+
+    function isSafeHttpsUrl(raw) {
+      if (typeof raw !== "string") return false;
+      const trimmed = raw.trim();
+      if (trimmed.length < 10 || trimmed.length > 500) return false;
+      try {
+        const u = new URL(trimmed);
+        return u.protocol === "https:";
+      } catch {
+        return false;
+      }
+    }
+
+    function formatFileSizeBytes(bytes) {
+      const n = Number(bytes);
+      if (!Number.isFinite(n) || n <= 0) return "";
+      if (n >= 1024 * 1024 * 1024) return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+      if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+      return `${Math.max(1, Math.round(n / 1024))} KB`;
+    }
+
+    function formatDateNice(ts) {
+      const ms = tsToMillis(ts);
+      if (!ms) return "—";
+      return new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    }
+
+    function renderPublishApkView() {
+      const apk = liveState.publishedApk;
+      const summaryEl = $("apkCurrentSummaryBox");
+      const statusTag = $("apkSectionStatusTag");
+      const navBadge = $("navApkBadge");
+      const testBtn = $("apkTestDownloadBtn");
+      const unpubBtn = $("apkUnpublishBtn");
+
+      if (!apk || !isSafeHttpsUrl(apk.downloadUrl)) {
+        if (statusTag) { statusTag.textContent = "No APK published"; statusTag.className = "tag"; }
+        if (navBadge) navBadge.textContent = "—";
+        if (testBtn) testBtn.classList.add("hidden");
+        if (unpubBtn) unpubBtn.classList.add("hidden");
+        if (summaryEl) {
+          summaryEl.innerHTML = `<div class="empty-msg">No APK published yet — your website currently shows "APK coming soon" instead of a broken button.</div>`;
+        }
+      } else {
+        const verLabel = `v${String(apk.versionName || "").replace(/^v/i, "")}`;
+        if (statusTag) { statusTag.textContent = `Live: ${verLabel}`; statusTag.className = "tag live"; }
+        if (navBadge) navBadge.textContent = verLabel.slice(0, 8);
+        if (testBtn) {
+          testBtn.href = apk.downloadUrl;
+          testBtn.classList.remove("hidden");
+        }
+        if (unpubBtn) unpubBtn.classList.remove("hidden");
+        if (summaryEl) {
+          summaryEl.innerHTML = `
+            <div class="web-stat-strip" style="margin-bottom:12px;">
+              <div class="web-mini-stat">
+                <div class="label">Version</div>
+                <div class="val" style="font-size:18px;color:#059669;">${escHtml(verLabel)} <small style="font-size:12px;color:var(--text-muted);font-weight:600;">(Code ${escHtml(apk.versionCode)})</small></div>
+              </div>
+              <div class="web-mini-stat">
+                <div class="label">File Size</div>
+                <div class="val" style="font-size:18px;">${escHtml(apk.fileSize || "—")}</div>
+              </div>
+              <div class="web-mini-stat">
+                <div class="label">Published Date</div>
+                <div class="val" style="font-size:16px;">${escHtml(formatDateNice(apk.publishedAt))}</div>
+              </div>
+            </div>
+            <div style="font-size:12.5px;margin-bottom:8px;word-break:break-all;">
+              <strong>Download Link:</strong> <a href="${escHtml(apk.downloadUrl)}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;">${escHtml(apk.downloadUrl)}</a>
+            </div>
+            <div style="font-size:12.5px;color:var(--text-secondary);background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;padding:10px 12px;white-space:pre-line;">
+              <strong style="color:var(--text);">Release Notes:</strong> ${escHtml(apk.releaseNotes || "Official LumiSort Android release.")}
+            </div>
+          `;
+        }
+      }
+
+      const histEl = $("apkHistoryList");
+      const histBadge = $("apkHistoryCountBadge");
+      const history = liveState.apkHistory || [];
+      if (histBadge) histBadge.textContent = `${history.length} saved`;
+      if (histEl) {
+        if (!history.length) {
+          histEl.innerHTML = `<div class="empty-msg">No previous versions archived yet.</div>`;
+        } else {
+          histEl.innerHTML = history.map((item) => {
+            const vLabel = `v${String(item.versionName || "").replace(/^v/i, "")}`;
+            const safeLink = isSafeHttpsUrl(item.downloadUrl)
+              ? `<a href="${escHtml(item.downloadUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Download</a>`
+              : "";
+            return `
+              <div class="web-earn-item" style="align-items:flex-start;">
+                <div style="flex:1;min-width:200px;">
+                  <strong>${escHtml(vLabel)}</strong>
+                  <small style="color:var(--text-muted);margin-left:6px;">Code ${escHtml(item.versionCode)} • ${escHtml(item.fileSize || "—")} • Published ${escHtml(formatDateNice(item.publishedAt))}</small>
+                  ${item.releaseNotes ? `<div style="font-size:12px;color:var(--text-secondary);margin-top:4px;white-space:pre-line;">${escHtml(item.releaseNotes)}</div>` : ""}
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${safeLink}
+                  <button type="button" class="btn btn-ghost btn-sm js-restore-apk" data-id="${escHtml(item.id)}">Load</button>
+                  <button type="button" class="btn btn-ghost btn-sm js-del-apk-hist" data-id="${escHtml(item.id)}" style="color:#dc2626;">Delete</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+          histEl.querySelectorAll(".js-restore-apk").forEach((b) => {
+            b.addEventListener("click", () => {
+              const found = history.find((x) => x.id === b.dataset.id);
+              if (!found) return;
+              if ($("apkUrlInput")) $("apkUrlInput").value = found.downloadUrl || "";
+              if ($("apkVersionNameInput")) $("apkVersionNameInput").value = found.versionName || "";
+              if ($("apkVersionCodeInput")) $("apkVersionCodeInput").value = found.versionCode || "";
+              if ($("apkFileSizeInput")) $("apkFileSizeInput").value = found.fileSize || "";
+              if ($("apkReleaseNotesInput")) $("apkReleaseNotesInput").value = found.releaseNotes || "";
+              showToast("Loaded previous version into form — review and tap Publish to re-publish.");
+            });
+          });
+          histEl.querySelectorAll(".js-del-apk-hist").forEach((b) => {
+            b.addEventListener("click", async () => {
+              if (!b.dataset.id || !window.confirm("Remove this entry from release history?")) return;
+              try {
+                await deleteDoc(doc(db, "apk_release_history", b.dataset.id));
+                showToast("History entry removed.");
+              } catch (err) {
+                showToast(`Delete failed: ${err.message}`);
+              }
+            });
+          });
+        }
+      }
+    }
+
     async function saveWebsiteControlsLive() {
       const btn = $("saveWebsiteControlsBtn");
       if (btn) btn.disabled = true;
@@ -4412,6 +4698,140 @@
           showToast(`Earnings save failed: ${err.message}`);
         } finally {
           if (btn) { btn.disabled = false; btn.textContent = "Save Earnings"; }
+        }
+      });
+    }
+
+    // PUBLISH APK EVENT HANDLERS
+    if ($("useRepoPagesApkBtn")) {
+      $("useRepoPagesApkBtn").addEventListener("click", () => {
+        if ($("apkUrlInput")) $("apkUrlInput").value = REPO_PAGES_APK_URL;
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "1";
+        if ($("apkFileSizeInput")) $("apkFileSizeInput").value = "30 MB";
+        if ($("apkReleaseNotesInput") && !$("apkReleaseNotesInput").value) {
+          $("apkReleaseNotesInput").value = "Official LumiSort Android APK — 100 levels, daily rewards, coins leaderboard, themes, and collectible glasses.";
+        }
+        showToast("Filled current repo APK link (30 MB) — tap PUBLISH APK LIVE.");
+      });
+    }
+    if ($("useGithubLatestApkBtn")) {
+      $("useGithubLatestApkBtn").addEventListener("click", () => {
+        if ($("apkUrlInput")) $("apkUrlInput").value = GITHUB_LATEST_APK_URL;
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "1";
+        if ($("apkFileSizeInput") && !$("apkFileSizeInput").value) $("apkFileSizeInput").value = "30 MB";
+        showToast("Filled GitHub Releases latest link — verify release exists, then publish.");
+      });
+    }
+    if ($("apkLocalSizePicker")) {
+      $("apkLocalSizePicker").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const sizeStr = formatFileSizeBytes(file.size);
+        if (sizeStr && $("apkFileSizeInput")) {
+          $("apkFileSizeInput").value = sizeStr;
+          showToast(`Detected file size: ${sizeStr} (file was NOT uploaded — paste direct link above).`);
+        }
+        e.target.value = "";
+      });
+    }
+    if ($("apkUnpublishBtn")) {
+      $("apkUnpublishBtn").addEventListener("click", async () => {
+        if (!window.confirm("Unpublish the current APK? The website will show 'APK coming soon' until you publish again.")) return;
+        try {
+          if (liveState.publishedApk && isSafeHttpsUrl(liveState.publishedApk.downloadUrl)) {
+            const old = liveState.publishedApk;
+            await addDoc(collection(db, "apk_release_history"), {
+              downloadUrl: String(old.downloadUrl).slice(0, 500),
+              versionName: String(old.versionName || "1.0").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 1),
+              fileSize: String(old.fileSize || "—").slice(0, 40),
+              releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
+              publishedAt: old.publishedAt || serverTimestamp(),
+              archivedAt: serverTimestamp(),
+            }).catch(() => {});
+          }
+          await deleteDoc(doc(db, "apk_releases", "latest"));
+          showToast("APK unpublished — website now shows 'APK coming soon'.");
+        } catch (err) {
+          showToast(`Unpublish failed: ${err.message}`);
+        }
+      });
+    }
+    if ($("publishApkForm")) {
+      $("publishApkForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errBox = $("apkFormError");
+        if (errBox) errBox.classList.add("hidden");
+
+        const downloadUrl = String($("apkUrlInput")?.value || "").trim();
+        const versionName = String($("apkVersionNameInput")?.value || "").trim().slice(0, 40);
+        const versionCode = clampInt($("apkVersionCodeInput")?.value, 1, 1000000, 0);
+        const fileSize = String($("apkFileSizeInput")?.value || "").trim().slice(0, 40);
+        const releaseNotes = String($("apkReleaseNotesInput")?.value || "").trim().slice(0, 1000);
+
+        if (!isSafeHttpsUrl(downloadUrl)) {
+          if (errBox) {
+            errBox.textContent = "Please enter a valid direct HTTPS APK download link (starts with https://).";
+            errBox.classList.remove("hidden");
+          }
+          return;
+        }
+        if (/drive\.google\.com\/file\/d\//i.test(downloadUrl) || /drive\.google\.com\/open/i.test(downloadUrl)) {
+          if (errBox) {
+            errBox.textContent = "Google Drive preview links fail on mobile Chrome because they download an HTML page. Upload to GitHub Releases and paste the direct .apk asset link instead.";
+            errBox.classList.remove("hidden");
+          }
+          return;
+        }
+        if (!versionName || versionCode < 1 || !fileSize) {
+          if (errBox) {
+            errBox.textContent = "Version Name, Version Code (1+), and File Size are required.";
+            errBox.classList.remove("hidden");
+          }
+          return;
+        }
+
+        const btn = $("publishApkBtn");
+        if (btn) { btn.disabled = true; btn.textContent = "Publishing..."; }
+        try {
+          // Archive previous published APK cleanly into history
+          if (liveState.publishedApk && isSafeHttpsUrl(liveState.publishedApk.downloadUrl)) {
+            const old = liveState.publishedApk;
+            await addDoc(collection(db, "apk_release_history"), {
+              downloadUrl: String(old.downloadUrl).slice(0, 500),
+              versionName: String(old.versionName || "1.0").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 1),
+              fileSize: String(old.fileSize || "—").slice(0, 40),
+              releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
+              publishedAt: old.publishedAt || serverTimestamp(),
+              archivedAt: serverTimestamp(),
+            });
+          }
+
+          const payload = {
+            downloadUrl,
+            versionName,
+            versionCode,
+            fileSize,
+            publishedAt: serverTimestamp(),
+          };
+          if (releaseNotes) payload.releaseNotes = releaseNotes;
+          await setDoc(doc(db, "apk_releases", "latest"), payload);
+          showToast(`Published LumiSort v${versionName.replace(/^v/i, "")} live to website!`);
+          if ($("apkUrlInput")) $("apkUrlInput").value = "";
+          if ($("apkVersionNameInput")) $("apkVersionNameInput").value = "";
+          if ($("apkVersionCodeInput")) $("apkVersionCodeInput").value = "";
+          if ($("apkFileSizeInput")) $("apkFileSizeInput").value = "";
+          if ($("apkReleaseNotesInput")) $("apkReleaseNotesInput").value = "";
+        } catch (err) {
+          if (errBox) {
+            errBox.textContent = `Publish failed: ${err.message}`;
+            errBox.classList.remove("hidden");
+          }
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = "PUBLISH APK LIVE"; }
         }
       });
     }
@@ -4701,7 +5121,8 @@
     function hasLocalSetupFlag() {
       try {
         return localStorage.getItem(SETUP_DONE_KEY) === "1" ||
-          (localStorage.getItem(PW_HASH_CACHE_KEY) || "").length === 64;
+          (localStorage.getItem(PW_HASH_CACHE_KEY) || "").length === 64 ||
+          Boolean(localStorage.getItem(SAVED_EMAIL_KEY));
       } catch {
         return false;
       }
@@ -4900,13 +5321,24 @@
       $("hintUnlockForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         $("pwError").classList.add("hidden");
+        if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.add("hidden");
+        const entered = String($("hintUnlockInput")?.value || "").trim();
         if (!auth.currentUser) {
-          $("pwError").textContent = "Browser cache cleared your login session. Click below to verify your saved Gmail once.";
+          const cachedDoc = loadCachedSecurityFallback();
+          if (cachedDoc) {
+            const okLocal = await verifySecretAgainstDoc(entered, true);
+            if (!okLocal) {
+              showWrongHintState();
+              return;
+            }
+          }
+          pendingUnlockSecret = entered;
+          pendingUnlockIsHint = true;
+          $("pwError").textContent = "Session cleared by browser — verify your saved Gmail once to finish unlocking.";
           $("pwError").classList.remove("hidden");
           if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.remove("hidden");
           return;
         }
-        const entered = String($("hintUnlockInput")?.value || "").trim();
         let ok = await verifySecretAgainstDoc(entered, true);
         if (!ok) {
           try {
@@ -4946,6 +5378,10 @@
       if (errorBoxEl) errorBoxEl.classList.add("hidden");
       try {
         await persistenceReady;
+        const savedEmail = (() => {
+          try { return localStorage.getItem(SAVED_EMAIL_KEY) || OWNER_EMAIL; } catch { return OWNER_EMAIL; }
+        })();
+        if (savedEmail) provider.setCustomParameters({ login_hint: savedEmail });
         await signInWithPopup(auth, provider);
       } catch (err) {
         if (errorBoxEl) {
@@ -5058,8 +5494,25 @@
       const cleanPw = normalizePasswordUnicode(rawPw);
 
       // If browser cache/cookies were cleared so Firebase session is missing, NEVER show First-Time Setup!
+      // Verify locally if cached hash exists (never prompt Gmail on wrong password); otherwise remember secret in memory for seamless unlock right after 1-time Gmail verify.
       if (!auth.currentUser) {
-        $("pwError").textContent = "Browser cache cleared your login session. Verify your saved Gmail once to unlock your dashboard.";
+        const cachedDoc = loadCachedSecurityFallback();
+        if (cachedDoc) {
+          const okLocal = await verifySecretAgainstDoc(rawPw, false);
+          if (!okLocal) {
+            showWrongPasswordState(true);
+            return;
+          }
+          pendingUnlockSecret = rawPw;
+          pendingUnlockIsHint = false;
+          $("pwError").textContent = "Password verified — browser cleared your Gmail session, so verify your saved Gmail once to unlock.";
+          $("pwError").classList.remove("hidden");
+          if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.remove("hidden");
+          return;
+        }
+        pendingUnlockSecret = rawPw;
+        pendingUnlockIsHint = false;
+        $("pwError").textContent = "Browser cache cleared your login session. Verify your saved Gmail once below to unlock automatically.";
         $("pwError").classList.remove("hidden");
         if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.remove("hidden");
         return;
@@ -5259,48 +5712,98 @@
       }
     });
 
-    onAuthStateChanged(auth, async (user) => {
-      stopListeners();
-      closeRecovery();
-      if (!user) {
-        stopSecurityListener();
-        isPasswordUnlocked = false;
-        currentSecurityDoc = null;
-        // ALWAYS check local setup flag AND Firestore boolean setup flag BEFORE ever showing First-Time Setup!
-        const existsLocally = hasLocalSetupFlag();
-        const existsInCloud = existsLocally ? true : await checkCloudSetupConfigured();
-        if (existsLocally || existsInCloud) {
-          $("pwConfirmGroup").classList.add("hidden");
-          $("pwHintGroup").classList.add("hidden");
-          $("pwSubmitBtn").textContent = "Submit";
-          if ($("pwError")) $("pwError").classList.add("hidden");
-          if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.add("hidden");
-          if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
-          resetAllEyeToggles();
-          showGate("passwordGate");
+    async function bootAdminAuth() {
+      // Wait for persistent local auth restoration BEFORE deciding any screen — prevents ANY Google Sign-In flash!
+      await persistenceReady;
+      if (typeof auth.authStateReady === "function") {
+        try { await auth.authStateReady(); } catch {}
+      }
+
+      onAuthStateChanged(auth, async (user) => {
+        stopListeners();
+        closeRecovery();
+        if (!user) {
+          stopSecurityListener();
+          isPasswordUnlocked = false;
+          currentSecurityDoc = null;
+          // ALWAYS check local setup flag AND Firestore boolean setup flag BEFORE ever showing First-Time Setup!
+          const existsLocally = hasLocalSetupFlag();
+          const existsInCloud = existsLocally ? true : await checkCloudSetupConfigured();
+          if (existsLocally || existsInCloud) {
+            $("pwConfirmGroup").classList.add("hidden");
+            $("pwHintGroup").classList.add("hidden");
+            $("pwSubmitBtn").textContent = "Submit";
+            if ($("pwError")) $("pwError").classList.add("hidden");
+            if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.add("hidden");
+            if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
+            resetAllEyeToggles();
+            showGate("passwordGate");
+            return;
+          }
+          showGate("loginGate");
           return;
         }
-        showGate("loginGate");
-        return;
-      }
-      const allowed = await checkIsAdmin(user);
-      if (!allowed) {
-        stopSecurityListener();
-        $("deniedEmail").textContent = user.email || user.uid;
-        showGate("deniedGate");
-        return;
-      }
-      try {
-        if (user.email) localStorage.setItem(SAVED_EMAIL_KEY, user.email);
-      } catch {}
-      renderProfileView(user);
-      if (isPasswordUnlocked) {
-        startSecurityListener();
-        startDashboard();
-      } else {
-        await loadPasswordGate(user);
-      }
-    });
+        const allowed = await checkIsAdmin(user);
+        if (!allowed) {
+          stopSecurityListener();
+          pendingUnlockSecret = "";
+          $("deniedEmail").textContent = user.email || user.uid;
+          showGate("deniedGate");
+          return;
+        }
+        try {
+          if (user.email) localStorage.setItem(SAVED_EMAIL_KEY, user.email);
+        } catch {}
+        renderProfileView(user);
+
+        // If user already submitted password before 1-time cleared-cache Gmail verify, auto-finish unlock cleanly!
+        if (pendingUnlockSecret) {
+          const attempt = pendingUnlockSecret;
+          const isHintAttempt = pendingUnlockIsHint;
+          pendingUnlockSecret = "";
+          pendingUnlockIsHint = false;
+          try {
+            const fresh = await fetchSecurityFresh();
+            if (fresh) {
+              currentSecurityDoc = {
+                ...(currentSecurityDoc || {}),
+                ...fresh,
+                hint: (typeof fresh.hint === "string" && fresh.hint.trim()) ? fresh.hint.trim() : (currentSecurityDoc?.hint || ""),
+              };
+              cacheSecurityFields(currentSecurityDoc);
+              if (typeof fresh.passwordHash === "string" && fresh.passwordHash.length === 64) {
+                syncCloudSetupStatus(true);
+              }
+            }
+          } catch {}
+          startSecurityListener();
+          const ok = await verifySecretAgainstDoc(attempt, isHintAttempt);
+          if (ok) {
+            isPasswordUnlocked = true;
+            markLocalSetupDone();
+            if ($("pwInput")) $("pwInput").value = "";
+            if ($("hintUnlockInput")) $("hintUnlockInput").value = "";
+            if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.add("hidden");
+            if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
+            resetAllEyeToggles();
+            startDashboard();
+            return;
+          }
+          await loadPasswordGate(user);
+          if (isHintAttempt) showWrongHintState();
+          else showWrongPasswordState(true);
+          return;
+        }
+
+        if (isPasswordUnlocked) {
+          startSecurityListener();
+          startDashboard();
+        } else {
+          await loadPasswordGate(user);
+        }
+      });
+    }
+    bootAdminAuth();
   </script>
 </body>
 </html>

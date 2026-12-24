@@ -1343,7 +1343,7 @@
         <li><a href="#why-play">Why Play</a></li>
       </ul>
 
-      <a href="./release-apk/app-debug.apk" download="LumiSort.apk" class="nav-cta js-apk-download" data-dl-control="true">
+      <a href="./release-apk/app-debug.apk" download="LumiSort.apk" class="nav-cta js-apk-download" id="navDownloadBtn" data-dl-control="true">
         GET APK
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M8 5v14l11-7z"></path>
@@ -1431,16 +1431,28 @@
             </span>
             <span class="btn-dl-copy">
               <span class="btn-dl-title">DOWNLOAD APK NOW</span>
-              <span class="btn-dl-sub">Free Official Android APK • 30 MB</span>
+              <span class="btn-dl-sub" id="heroDlSub">Free Official Android APK • v1.0 • 30 MB</span>
             </span>
           </a>
 
-          <div class="install-hint">
+          <div id="apkComingSoonHero" style="display:none;max-width:420px;margin:0 auto 12px;padding:14px 18px;border-radius:16px;background:rgba(255,255,255,0.92);color:#334155;border:2px solid #e2e8f0;font-weight:800;font-size:15px;box-shadow:0 8px 24px rgba(15,23,42,0.08);">
+            APK coming soon — check back shortly!
+          </div>
+
+          <div class="install-hint" id="heroInstallHint">
             <span><strong>Step 1:</strong> Download APK</span>
             <span>•</span>
             <span><strong>Step 2:</strong> Tap File to Install</span>
             <span>•</span>
             <span><strong>Step 3:</strong> Allow &amp; Play</span>
+          </div>
+
+          <div id="liveReleaseNotesBox" style="display:none;max-width:520px;margin:12px auto 0;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,0.92);border:1px solid rgba(99,102,241,0.22);text-align:left;color:#1e293b;box-shadow:0 8px 20px rgba(15,23,42,0.08);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              <strong id="liveReleaseMetaTitle" style="font-size:13px;color:#4f46e5;">Latest Update</strong>
+              <span id="liveReleaseDate" style="font-size:11.5px;color:#64748b;font-weight:600;"></span>
+            </div>
+            <div id="liveReleaseNotesText" style="font-size:12.5px;line-height:1.45;color:#334155;white-space:pre-line;"></div>
           </div>
         </div>
 
@@ -1463,7 +1475,7 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
             </svg>
-            Fast 30 MB Install
+            <span id="heroSizeTrustPill">Fast 30 MB Install</span>
           </div>
         </div>
       </div>
@@ -1674,7 +1686,7 @@
           <span class="perk-chip">✦ Daily Leaderboard</span>
           <span class="perk-chip">✦ Store Themes</span>
           <span class="perk-chip">✦ Collectible Glasses</span>
-          <span class="perk-chip">✦ Compact 30 MB Android APK</span>
+          <span class="perk-chip" id="perkSizeChip">✦ Compact 30 MB Android APK</span>
         </div>
 
         <!-- Repeat Big Download CTA -->
@@ -1694,9 +1706,12 @@
             </span>
             <span class="btn-dl-copy">
               <span class="btn-dl-title">DOWNLOAD APK NOW</span>
-              <span class="btn-dl-sub">Direct Download • LumiSort.apk</span>
+              <span class="btn-dl-sub" id="footerDlSub">Direct Download • v1.0 • 30 MB</span>
             </span>
           </a>
+          <div id="apkComingSoonFooter" style="display:none;max-width:380px;margin:0 auto;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,0.92);color:#334155;border:2px solid #e2e8f0;font-weight:800;font-size:14.5px;">
+            APK coming soon — check back shortly!
+          </div>
         </div>
       </div>
     </section>
@@ -1747,7 +1762,7 @@
   <aside class="ad-sticky-bottom ad-slot-hidden" id="liveWebsiteAdBanner" aria-label="Sponsored banner">
     <div class="ad-sticky-inner">
       <span class="ad-sticky-text"><span class="ad-badge">Ad</span>LumiSort Official Android Game — 100 Levels • Daily Coins • No Login</span>
-      <a href="./release-apk/app-debug.apk" download="LumiSort.apk" class="ad-sticky-pill js-apk-download" data-dl-control="true">Get APK</a>
+      <a href="./release-apk/app-debug.apk" download="LumiSort.apk" class="ad-sticky-pill js-apk-download" id="stickyDownloadBtn" data-dl-control="true">Get APK</a>
     </div>
   </aside>
 
@@ -1948,11 +1963,99 @@
       const map = {
         screenshots: "Screenshots",
         "how-to-play": "How to Play",
+        winners: "Leaderboard",
+        "why-play": "Why Play",
         features: "Features",
         faq: "FAQ",
         download: "Download",
       };
       return map[h] || "Home";
+    }
+
+    function isSafeHttpsApkUrl(raw) {
+      if (typeof raw !== "string") return false;
+      try {
+        const u = new URL(raw.trim());
+        return u.protocol === "https:";
+      } catch {
+        return false;
+      }
+    }
+
+    function applyPublishedApk(apk) {
+      const dlButtons = document.querySelectorAll(".js-apk-download");
+      const heroComingSoon = document.getElementById("apkComingSoonHero");
+      const footerComingSoon = document.getElementById("apkComingSoonFooter");
+      const heroHint = document.getElementById("heroInstallHint");
+      const notesBox = document.getElementById("liveReleaseNotesBox");
+      const notesMetaTitle = document.getElementById("liveReleaseMetaTitle");
+      const notesDate = document.getElementById("liveReleaseDate");
+      const notesText = document.getElementById("liveReleaseNotesText");
+      const heroSub = document.getElementById("heroDlSub");
+      const footerSub = document.getElementById("footerDlSub");
+      const sizeTrust = document.getElementById("heroSizeTrustPill");
+      const perkSize = document.getElementById("perkSizeChip");
+
+      if (!apk || !isSafeHttpsApkUrl(apk.downloadUrl)) {
+        // NO APK published yet — show honest "APK coming soon" instead of a broken button
+        dlButtons.forEach((btn) => { btn.style.display = "none"; btn.dataset.apkVersion = ""; });
+        if (heroComingSoon) heroComingSoon.style.display = "block";
+        if (footerComingSoon) footerComingSoon.style.display = "block";
+        if (heroHint) heroHint.style.display = "none";
+        if (notesBox) notesBox.style.display = "none";
+        return;
+      }
+
+      const cleanUrl = apk.downloadUrl.trim();
+      const verLabel = `v${String(apk.versionName || "1.0").trim().replace(/^v/i, "")}`;
+      const sizeLabel = String(apk.fileSize || "30 MB").trim();
+      const updatedMs = apk.publishedAt && typeof apk.publishedAt.toMillis === "function"
+        ? apk.publishedAt.toMillis()
+        : (apk.publishedAt && typeof apk.publishedAt.seconds === "number" ? apk.publishedAt.seconds * 1000 : 0);
+      const updatedStr = updatedMs
+        ? new Date(updatedMs).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
+        : "";
+
+      let isSameOrigin = false;
+      try {
+        isSameOrigin = new URL(cleanUrl).origin === location.origin;
+      } catch {}
+
+      dlButtons.forEach((btn) => {
+        btn.style.display = "";
+        btn.href = cleanUrl;
+        btn.dataset.apkVersion = verLabel;
+        // Mobile Chrome handles cross-origin APK links cleanly via Content-Disposition: attachment without the download attr
+        if (isSameOrigin) {
+          btn.setAttribute("download", `LumiSort-${verLabel}.apk`);
+          btn.removeAttribute("target");
+          btn.removeAttribute("rel");
+        } else {
+          btn.removeAttribute("download");
+          btn.setAttribute("target", "_blank");
+          btn.setAttribute("rel", "noopener noreferrer");
+        }
+      });
+
+      if (heroComingSoon) heroComingSoon.style.display = "none";
+      if (footerComingSoon) footerComingSoon.style.display = "none";
+      if (heroHint) heroHint.style.display = "";
+      if (heroSub) heroSub.textContent = `Official Android APK • ${verLabel} • ${sizeLabel}${updatedStr ? ` • ${updatedStr}` : ""}`;
+      if (footerSub) footerSub.textContent = `Direct Download • ${verLabel} • ${sizeLabel}`;
+      if (sizeTrust) sizeTrust.textContent = `Fast ${sizeLabel} Install`;
+      if (perkSize) perkSize.textContent = `✦ Compact ${sizeLabel} Android APK`;
+
+      const notes = String(apk.releaseNotes || "").trim();
+      if (notesBox) {
+        if (notes || updatedStr) {
+          notesBox.style.display = "block";
+          if (notesMetaTitle) notesMetaTitle.textContent = `Latest Release: ${verLabel} (${sizeLabel})`;
+          if (notesDate) notesDate.textContent = updatedStr ? `Updated ${updatedStr}` : "";
+          if (notesText) notesText.textContent = notes || "Official LumiSort Android release.";
+        } else {
+          notesBox.style.display = "none";
+        }
+      }
     }
 
     function applyWebsiteControls(cfg) {
@@ -1991,6 +2094,15 @@
         () => {}
       );
 
+      // Listen live to Published APK managed from Section A → Publish APK in Admin Panel
+      onSnapshot(
+        doc(db, "apk_releases", "latest"),
+        (snap) => {
+          applyPublishedApk(snap.exists() ? snap.data() : null);
+        },
+        () => {}
+      );
+
       const logPageView = (pageLabel) => {
         const cleanPage = String(pageLabel || "Home").slice(0, 80);
         const sessKey = `lumisort_pv_${cleanPage}`;
@@ -2010,8 +2122,12 @@
         addDoc(collection(db, "website_events"), payload).catch(() => {});
       };
 
-      // Resolve non-PII country once, then log session visit + initial page view
-      detectVisitorCountry().then((country) => {
+      // Resolve non-PII country quickly (capped at 1.5s so mobile visits always record reliably)
+      const countryRace = Promise.race([
+        detectVisitorCountry(),
+        new Promise((resolve) => setTimeout(() => resolve(fallbackCountryFromTimezone()), 1500)),
+      ]);
+      countryRace.then((country) => {
         cachedCountry = country;
         try {
           if (!sessionStorage.getItem("lumisort_visit_logged")) {
@@ -2035,7 +2151,7 @@
         logPageView(pageNameFromHash(location.hash));
       });
 
-      // Track Download APK Button Clicks (zero PII, non-blocking, includes version)
+      // Track Download APK Button Clicks (zero PII, non-blocking, includes exact published version)
       document.querySelectorAll(".js-apk-download").forEach((btn) => {
         btn.addEventListener("click", () => {
           const ver = String(btn.dataset.apkVersion || APP_VERSION_LABEL).slice(0, 24);
