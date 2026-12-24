@@ -1839,10 +1839,120 @@
       appId: "1:186386684966:android:2355a2af7d82b562fc1ae7",
     };
     const DATABASE_ID = "ai-studio-android-lumisort-4101078d-7e60-4a86-8ca4-8057160ea376";
+    const APP_VERSION_LABEL = "v1.0";
+    // Optional: Paste your Google Analytics 4 Measurement ID (e.g. "G-XXXXXXXXXX") to also send hits to GA4.
+    const GA4_MEASUREMENT_ID = "";
 
-    function todayKey() {
+    if (GA4_MEASUREMENT_ID && /^G-[A-Z0-9]+$/i.test(GA4_MEASUREMENT_ID)) {
+      const gaScript = document.createElement("script");
+      gaScript.async = true;
+      gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA4_MEASUREMENT_ID)}`;
+      document.head.appendChild(gaScript);
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function gtag() { window.dataLayer.push(arguments); };
+      window.gtag("js", new Date());
+      window.gtag("config", GA4_MEASUREMENT_ID);
+    }
+
+    function isoTodayKey() {
       const d = new Date();
-      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function getAnonymousVisitorId() {
+      const key = "lumisort_anon_vid";
+      try {
+        let vid = localStorage.getItem(key);
+        if (vid && /^[a-zA-Z0-9_-]{8,36}$/.test(vid)) return vid;
+        const bytes = new Uint8Array(12);
+        crypto.getRandomValues(bytes);
+        vid = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+        localStorage.setItem(key, vid);
+        return vid;
+      } catch {
+        return "";
+      }
+    }
+
+    function detectTrafficSource() {
+      const ref = String(document.referrer || "").trim();
+      if (!ref) return "Direct";
+      try {
+        const u = new URL(ref);
+        const host = u.hostname.toLowerCase();
+        if (!host || host === location.hostname.toLowerCase()) return "Direct";
+        if (host.includes("google.")) return "Google Search";
+        if (host.includes("apkpure.")) return "APKPure";
+        if (host.includes("bing.") || host.includes("yahoo.") || host.includes("duckduckgo.")) return `Search: ${host.replace(/^www\./, "")}`.slice(0, 48);
+        return `Other: ${host.replace(/^www\./, "")}`.slice(0, 48);
+      } catch {
+        return "Direct";
+      }
+    }
+
+    function fallbackCountryFromTimezone() {
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+        const map = {
+          "Asia/Kolkata": "India",
+          "Asia/Calcutta": "India",
+          "Asia/Dhaka": "Bangladesh",
+          "Asia/Karachi": "Pakistan",
+          "Asia/Kathmandu": "Nepal",
+          "Asia/Colombo": "Sri Lanka",
+          "Asia/Jakarta": "Indonesia",
+          "Asia/Manila": "Philippines",
+          "Asia/Dubai": "UAE",
+          "Asia/Riyadh": "Saudi Arabia",
+          "Asia/Singapore": "Singapore",
+          "Asia/Kuala_Lumpur": "Malaysia",
+          "Europe/London": "United Kingdom",
+          "America/New_York": "United States",
+          "America/Chicago": "United States",
+          "America/Denver": "United States",
+          "America/Los_Angeles": "United States",
+          "America/Toronto": "Canada",
+          "Australia/Sydney": "Australia",
+        };
+        if (map[tz]) return map[tz];
+      } catch {}
+      return "Unknown";
+    }
+
+    async function detectVisitorCountry() {
+      const cacheKey = "lumisort_country_cache";
+      try {
+        const cached = sessionStorage.getItem(cacheKey);
+        if (cached) return cached;
+      } catch {}
+      let country = fallbackCountryFromTimezone();
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        const res = await fetch("https://ipapi.co/country_name/", { signal: controller.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          const text = (await res.text()).trim();
+          if (text && text.length >= 2 && text.length <= 60 && !text.toLowerCase().includes("error") && !text.includes("<")) {
+            country = text;
+          }
+        }
+      } catch {}
+      country = String(country || "Unknown").slice(0, 64);
+      try { sessionStorage.setItem(cacheKey, country); } catch {}
+      return country;
+    }
+
+    function pageNameFromHash(hash) {
+      const h = String(hash || "").toLowerCase().replace(/^#/, "");
+      const map = {
+        screenshots: "Screenshots",
+        "how-to-play": "How to Play",
+        features: "Features",
+        faq: "FAQ",
+        download: "Download",
+      };
+      return map[h] || "Home";
     }
 
     function applyWebsiteControls(cfg) {
@@ -1868,6 +1978,9 @@
     try {
       const app = initializeApp(firebaseConfig);
       const db = initializeFirestore(app, {}, DATABASE_ID);
+      const visitorHash = getAnonymousVisitorId();
+      const source = detectTrafficSource();
+      let cachedCountry = fallbackCountryFromTimezone();
 
       // Listen live to Website Controls managed from Merged Admin Panel
       onSnapshot(
@@ -1878,24 +1991,64 @@
         () => {}
       );
 
-      // Track 1 anonymous visit per browser session (zero PII)
-      if (!sessionStorage.getItem("lumisort_visit_logged")) {
-        sessionStorage.setItem("lumisort_visit_logged", "1");
-        addDoc(collection(db, "website_events"), {
-          eventType: "visit",
-          dayKey: todayKey(),
+      const logPageView = (pageLabel) => {
+        const cleanPage = String(pageLabel || "Home").slice(0, 80);
+        const sessKey = `lumisort_pv_${cleanPage}`;
+        try {
+          if (sessionStorage.getItem(sessKey)) return;
+          sessionStorage.setItem(sessKey, "1");
+        } catch {}
+        const payload = {
+          eventType: "pageview",
+          dayKey: isoTodayKey(),
+          page: cleanPage,
+          source,
+          country: cachedCountry,
           createdAt: serverTimestamp(),
-        }).catch(() => {});
-      }
+        };
+        if (visitorHash) payload.visitorHash = visitorHash;
+        addDoc(collection(db, "website_events"), payload).catch(() => {});
+      };
 
-      // Track Download APK Button Clicks (zero PII, non-blocking)
+      // Resolve non-PII country once, then log session visit + initial page view
+      detectVisitorCountry().then((country) => {
+        cachedCountry = country;
+        try {
+          if (!sessionStorage.getItem("lumisort_visit_logged")) {
+            sessionStorage.setItem("lumisort_visit_logged", "1");
+            const payload = {
+              eventType: "visit",
+              dayKey: isoTodayKey(),
+              source,
+              country: cachedCountry,
+              createdAt: serverTimestamp(),
+            };
+            if (visitorHash) payload.visitorHash = visitorHash;
+            addDoc(collection(db, "website_events"), payload).catch(() => {});
+          }
+        } catch {}
+        logPageView(pageNameFromHash(location.hash));
+      });
+
+      // Track section views when visitor jumps to Screenshots, How to Play, Features, FAQ, Download
+      window.addEventListener("hashchange", () => {
+        logPageView(pageNameFromHash(location.hash));
+      });
+
+      // Track Download APK Button Clicks (zero PII, non-blocking, includes version)
       document.querySelectorAll(".js-apk-download").forEach((btn) => {
         btn.addEventListener("click", () => {
-          addDoc(collection(db, "website_events"), {
+          const ver = String(btn.dataset.apkVersion || APP_VERSION_LABEL).slice(0, 24);
+          const payload = {
             eventType: "download_click",
-            dayKey: todayKey(),
+            dayKey: isoTodayKey(),
+            version: ver,
+            source,
+            country: cachedCountry,
             createdAt: serverTimestamp(),
-          }).catch(() => {});
+          };
+          if (visitorHash) payload.visitorHash = visitorHash;
+          addDoc(collection(db, "website_events"), payload).catch(() => {});
         });
       });
     } catch {}

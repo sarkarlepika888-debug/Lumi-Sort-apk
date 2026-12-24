@@ -871,6 +871,144 @@
       font-weight: 600;
       margin-bottom: 12px;
     }
+    /* Website Dashboard (Section A) responsive helpers */
+    .web-kpi-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .web-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .web-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .web-bar-row:last-child { border-bottom: 0; }
+    .web-bar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .web-bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      overflow: hidden;
+    }
+    .web-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb, #7c3aed);
+    }
+    .web-bar-fill.green { background: linear-gradient(90deg, #10b981, #059669); }
+    .web-bar-fill.amber { background: linear-gradient(90deg, #f59e0b, #ea580c); }
+    .web-bar-fill.teal { background: linear-gradient(90deg, #0d9488, #0ea5e9); }
+    .web-chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .web-chart-svg {
+      display: block;
+      width: 100%;
+      min-width: 460px;
+      height: auto;
+    }
+    .web-earn-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+      flex-wrap: wrap;
+    }
+    .web-note-warn {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .danger-zone-card {
+      margin-top: 16px;
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+    }
+    .web-stat-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .web-mini-stat {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .web-mini-stat .label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .web-mini-stat .val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 4px;
+      word-break: break-word;
+    }
+    .web-converter-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .web-calc-out {
+      font-size: 20px;
+      font-weight: 800;
+      color: #059669;
+      margin-top: 6px;
+    }
+    .web-top-page-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: linear-gradient(135deg, #eff6ff, #f5f3ff);
+      border: 1px solid #c7d2fe;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 1024px) {
+      .web-kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .web-grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .web-kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .web-stat-strip { grid-template-columns: 1fr; }
+      .kpi-value { font-size: 22px; }
+    }
   </style>
 </head>
 <body>
@@ -919,6 +1057,9 @@
         <button id="pwSubmitBtn" class="btn" style="width:100%;min-height:46px;background:#111827;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
       </form>
       <div id="pwError" style="color:#dc2626;font-size:13px;margin-top:12px;font-weight:600;" class="hidden"></div>
+      <div id="reverifySessionWrap" style="margin-top:12px;" class="hidden">
+        <button id="reverifySessionBtn" class="btn btn-primary" style="width:100%;min-height:44px;border-radius:10px;font-weight:700;" type="button">Verify Owner Gmail Once</button>
+      </div>
       <div id="openHintWrap" style="margin-top:10px;" class="hidden">
         <button id="openHintBtn" type="button" style="background:transparent;border:0;color:#64748b;font-size:12.5px;font-weight:600;cursor:pointer;padding:6px 10px;">Open Hint</button>
         <form id="hintUnlockForm" class="hidden" autocomplete="off" data-form-type="other" data-lpignore="true" style="margin-top:8px;">
@@ -945,7 +1086,7 @@
       <div id="loginError" class="error-box hidden"></div>
       <p style="font-size:12.5px;color:#64748b;margin-bottom:14px;">Owner recovery email: sarkarlepika888@gmail.com</p>
       <button id="googleSignInBtn" class="btn btn-primary" style="width:100%;min-height:44px;margin-bottom:8px;" type="button">Verify Owner Account</button>
-      <button id="pwSignOutBtn" class="btn btn-ghost" style="width:100%;margin-bottom:8px;" type="button">Sign Out</button>
+      <button id="pwSignOutBtn" class="btn btn-ghost" style="width:100%;margin-bottom:8px;" type="button">Lock Screen</button>
       <button id="closeRecoveryModalBtn" class="btn btn-ghost" style="width:100%;" type="button">Close</button>
     </div>
   </div>
@@ -970,7 +1111,7 @@
         <button class="nav-item" data-tab="website-admin" type="button">
           <span class="nav-left">
             <svg class="nav-svg" style="color: #8b5cf6;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            Website Admin
+            Website Dashboard
           </span>
           <span class="nav-pill-live" id="navWebsiteBadge">ON</span>
         </button>
@@ -1075,8 +1216,8 @@
 
         <button id="sidebarSignOutBtn" class="nav-item" type="button" style="margin-top: 8px; color: #64748b;">
           <span class="nav-left">
-            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            Sign Out
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Lock / Logout
           </span>
         </button>
       </nav>
@@ -1095,33 +1236,228 @@
 
       <main class="content">
         <!-- SECTION A TAB: WEBSITE ADMIN -->
+        <!-- SECTION A TAB: WEBSITE DASHBOARD & LIVE ADMIN -->
         <section id="tab-website-admin" class="tab-section hidden">
           <div class="page-head">
             <div>
-              <h1>Section A — Website Admin</h1>
-              <p>Control your public LumiSort website live in real time</p>
+              <h1>Section A — Website Dashboard</h1>
+              <p>Real-time visitors, page views, ad earnings, INR converter, downloads &amp; live controls</p>
             </div>
-            <span class="tag live" id="websiteLiveStatusTag">Website ON</span>
+            <div class="header-right" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="tag live" id="websiteLiveStatusTag">Website ON</span>
+              <a href="../" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Open Website</a>
+            </div>
           </div>
 
-          <div class="kpi-grid-8" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 18px;">
+          <!-- 1. TOP 4 BIG KPI CARDS -->
+          <div class="web-kpi-grid-4">
             <div class="kpi-card">
-              <div class="kpi-label-row"><span class="kpi-label">Website Visitors Today</span></div>
+              <div class="kpi-label-row"><span class="kpi-label">Today Visitors</span></div>
               <div class="kpi-value" id="webVisitorsTodayVal">0</div>
-              <div class="kpi-sub">People who visited today</div>
+              <div class="kpi-sub" id="webViewsTodaySub">Page views today: 0 • Total: 0</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label-row"><span class="kpi-label">Total Website Visitors</span></div>
-              <div class="kpi-value" id="webVisitorsTotalVal">0</div>
-              <div class="kpi-sub">All-time live website visits</div>
+              <div class="kpi-label-row"><span class="kpi-label">Today Earnings ($)</span></div>
+              <div class="kpi-value" id="webEarningsTodayUsdVal" style="color:#059669;">$0.00</div>
+              <div class="kpi-sub" id="webEarningsMonthSub">This month: $0.00</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label-row"><span class="kpi-label">Download Button Clicks</span></div>
-              <div class="kpi-value" id="webDownloadClicksVal">0</div>
-              <div class="kpi-sub">APK download taps from website</div>
+              <div class="kpi-label-row"><span class="kpi-label">Today Earnings (₹)</span></div>
+              <div class="kpi-value" id="webEarningsTodayInrVal" style="color:#2563eb;">₹0.00</div>
+              <div class="kpi-sub" id="webEarningsRateSub">Rate: 1 USD = ₹85.00</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label-row"><span class="kpi-label">Total Earnings ($)</span></div>
+              <div class="kpi-value" id="webEarningsTotalUsdVal" style="color:#7c3aed;">$0.00</div>
+              <div class="kpi-sub" id="webEarningsTotalInrSub">Total in ₹: ₹0.00</div>
             </div>
           </div>
 
+          <!-- 2. MOST VIEWED PAGE TODAY -->
+          <div class="card" style="margin-bottom: 16px;">
+            <div class="card-head">
+              <div>
+                <h3>Most Viewed Page Today</h3>
+                <small>Live counts tracked from real website visits &amp; section views</small>
+              </div>
+              <span class="tag live" id="webPageViewsTodayBadge">0 views today</span>
+            </div>
+            <div class="web-top-page-banner" id="webTopPageTodayBox">
+              <div>
+                <div style="font-size:11px;font-weight:700;color:#4f46e5;text-transform:uppercase;letter-spacing:0.04em;">Top Page Today</div>
+                <strong id="webTopPageName" style="font-size:18px;color:#0f172a;">No page views today yet</strong>
+              </div>
+              <div style="font-size:14px;font-weight:800;color:#2563eb;" id="webTopPageCount">0 views</div>
+            </div>
+            <div id="webTopPagesList">
+              <div class="empty-msg">No page view data yet.</div>
+            </div>
+          </div>
+
+          <!-- 3. RUPEE CONVERTER + MANUAL DAILY EARNINGS ENTRY -->
+          <div class="web-grid-2">
+            <!-- Rupee Converter Card -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Rupee Converter (USD → ₹)</h3>
+                  <small>Live exchange rate with manual edit fallback</small>
+                </div>
+                <span class="tag live" id="webRateBadge">1 USD = ₹85.00</span>
+              </div>
+
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px;">
+                <div class="field" style="flex:1;min-width:120px;margin-bottom:0;">
+                  <label for="webUsdInrRateInput">USD to INR Rate (₹)</label>
+                  <input id="webUsdInrRateInput" class="input" type="number" step="0.01" min="1" max="1000" value="85.00" />
+                </div>
+                <button id="webFetchRateBtn" class="btn btn-primary btn-sm" type="button" style="min-height:42px;">Fetch Live Rate</button>
+                <button id="webSaveRateBtn" class="btn btn-ghost btn-sm" type="button" style="min-height:42px;">Save Rate</button>
+              </div>
+              <div id="webRateSourceText" style="font-size:11.5px;color:var(--text-muted);margin-bottom:10px;">Using saved rate</div>
+
+              <div class="web-stat-strip" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px;">
+                <div class="web-mini-stat">
+                  <div class="label">Today in ₹</div>
+                  <div class="val" id="webConvTodayInr" style="font-size:17px;color:#059669;">₹0.00</div>
+                </div>
+                <div class="web-mini-stat">
+                  <div class="label">Total in ₹</div>
+                  <div class="val" id="webConvTotalInr" style="font-size:17px;color:#2563eb;">₹0.00</div>
+                </div>
+              </div>
+
+              <div class="web-converter-box">
+                <div class="field" style="margin-bottom:0;">
+                  <label for="webCalcUsdInput">Convert Any Dollar ($) Amount to Rupees (₹)</label>
+                  <input id="webCalcUsdInput" class="input" type="number" step="0.01" min="0" placeholder="Type $ amount e.g. 12.50" />
+                </div>
+                <div class="web-calc-out" id="webCalcInrOutput">₹0.00</div>
+              </div>
+            </div>
+
+            <!-- Manual Daily Dollar Earnings Entry Card -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Daily Ad Earnings ($)</h3>
+                  <small>Saved permanently in Firestore by date</small>
+                </div>
+              </div>
+              <div class="web-note-warn" style="margin-bottom:12px;">
+                <strong>Note:</strong> AdSense earnings cannot be fetched automatically without AdSense API approval. Enter your daily dollar ($) amount from AdSense below — Today, This Month, Total, 7-Day chart/table &amp; ₹ values all calculate from these real saved entries.
+              </div>
+              <form id="webEarningsForm" style="display:grid;gap:10px;margin-bottom:14px;">
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="webEarnDateInput">Date</label>
+                    <input id="webEarnDateInput" class="input" type="date" required />
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="webEarnUsdInput">Earnings ($ USD)</label>
+                    <input id="webEarnUsdInput" class="input" type="number" step="0.01" min="0" max="1000000" placeholder="0.00" required />
+                  </div>
+                </div>
+                <div class="field" style="margin-bottom:0;">
+                  <label for="webEarnNoteInput">Note (optional)</label>
+                  <input id="webEarnNoteInput" class="input" type="text" maxlength="160" placeholder="e.g. AdSense daily report" />
+                </div>
+                <button id="webSaveEarnBtn" class="btn btn-live" type="submit" style="width:100%;">Save Earnings</button>
+              </form>
+              <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">Saved Entries</div>
+              <div id="webEarnEntriesList" style="display:grid;gap:8px;max-height:220px;overflow-y:auto;">
+                <div class="empty-msg">No saved earnings entries yet.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. WHERE VISITORS COME FROM -->
+          <div class="web-grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Top Countries / Places</h3>
+                  <small>Where website visitors come from (non-PII)</small>
+                </div>
+              </div>
+              <div id="webCountriesList">
+                <div class="empty-msg">No country data yet.</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Traffic Sources</h3>
+                  <small>Google Search, Direct, APKPure &amp; other sites</small>
+                </div>
+              </div>
+              <div id="webSourcesList">
+                <div class="empty-msg">No traffic source data yet.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. APP DOWNLOADS FROM WEBSITE -->
+          <div class="card" style="margin-bottom: 16px;">
+            <div class="card-head">
+              <div>
+                <h3>App Downloads from Website</h3>
+                <small>Real APK download button clicks recorded live</small>
+              </div>
+            </div>
+            <div class="web-stat-strip">
+              <div class="web-mini-stat">
+                <div class="label">Total Downloads</div>
+                <div class="val" id="webDownloadClicksVal">0</div>
+              </div>
+              <div class="web-mini-stat">
+                <div class="label">Today's Downloads</div>
+                <div class="val" id="webDownloadsTodayVal">0</div>
+              </div>
+              <div class="web-mini-stat">
+                <div class="label">Most Downloaded Version</div>
+                <div class="val" id="webTopVersionVal" style="font-size:17px;">—</div>
+              </div>
+            </div>
+            <div id="webVersionsList">
+              <div class="empty-msg">No version download data yet.</div>
+            </div>
+          </div>
+
+          <!-- 6. LAST 7 DAYS CHART & TABLE -->
+          <div class="card" style="margin-bottom: 16px;">
+            <div class="card-head">
+              <div>
+                <h3>Last 7 Days Data</h3>
+                <small>Daily visitors, page views, and saved earnings ($ / ₹)</small>
+              </div>
+              <div style="display:flex;gap:12px;font-size:11.5px;color:var(--text-muted);flex-wrap:wrap;">
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#4f46e5;margin-right:4px;"></span>Visitors</span>
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#0ea5e9;margin-right:4px;"></span>Page Views</span>
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#10b981;margin-right:4px;"></span>Earnings ($)</span>
+              </div>
+            </div>
+            <div class="web-chart-wrap" id="web7DayChart"></div>
+            <div class="table-wrap" style="margin-top:12px;overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Visitors</th>
+                    <th>Page Views</th>
+                    <th>Earnings ($)</th>
+                    <th>Earnings (₹)</th>
+                  </tr>
+                </thead>
+                <tbody id="web7DayTableBody">
+                  <tr><td colspan="5" style="text-align:center;color:var(--text-muted);">No data yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 7. WEBSITE LIVE SWITCHES -->
           <div class="card">
             <div class="card-head">
               <div>
@@ -1952,7 +2288,39 @@
               </form>
             </div>
           </div>
+
+          <!-- DANGER ZONE: RESET SETUP (ONLY visible inside admin panel AFTER login) -->
+          <div class="card danger-zone-card">
+            <div class="card-head" style="margin-bottom:8px;">
+              <div>
+                <h3 style="color:#991b1b;">Reset Setup (Danger Zone)</h3>
+                <small style="color:#b91c1c;">Normal Logout only locks the panel and keeps your Gmail &amp; password saved.</small>
+              </div>
+            </div>
+            <p style="font-size:12.5px;color:#7f1d1d;line-height:1.5;margin:0 0 12px;">
+              Use this only if you want to sign out your saved Gmail account from this browser and show First-Time Setup again. Your saved password in Firestore stays safe unless you explicitly clear the cloud status flag.
+            </p>
+            <button id="openResetSetupModalBtn" class="btn" type="button" style="background:#dc2626;color:#ffffff;font-weight:700;">Reset Setup on This Browser</button>
+          </div>
         </section>
+
+        <!-- Reset Setup Confirmation Modal -->
+        <div id="resetSetupModal" class="modal-backdrop hidden">
+          <div class="modal-card" style="max-width:400px;">
+            <h3 style="color:#991b1b;font-size:17px;margin-bottom:8px;">Warning — Reset Admin Setup?</h3>
+            <p style="font-size:13px;color:#475569;line-height:1.5;margin:0 0 12px;">
+              This will sign out your saved Gmail account from this browser, clear local saved login data, and bring back First-Time Setup the next time you open this browser.
+            </p>
+            <label style="display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:#334155;margin-bottom:14px;cursor:pointer;">
+              <input id="resetCloudStatusCheckbox" type="checkbox" style="margin-top:2px;width:16px;height:16px;accent-color:#dc2626;" />
+              <span>Also clear cloud setup flag (only needed if moving to a brand-new owner setup).</span>
+            </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="confirmResetSetupBtn" class="btn" type="button" style="flex:1;background:#dc2626;color:#ffffff;font-weight:700;">Yes, Reset Setup</button>
+              <button id="cancelResetSetupBtn" class="btn btn-ghost" type="button">Cancel</button>
+            </div>
+          </div>
+        </div>
       </main>
     </div>
 
@@ -2085,6 +2453,7 @@
     const SAVED_EMAIL_KEY = "lumisort_admin_saved_email";
     const PW_HASH_CACHE_KEY = "lumisort_admin_pw_hash_cache";
     const HINT_CACHE_KEY = "lumisort_admin_hint_cache";
+    const SETUP_DONE_KEY = "lumisort_admin_setup_done";
     const PROFILE_KEY_PREFIX = "lumisort_admin_profile_";
 
     const EYE_OPEN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
@@ -2136,6 +2505,9 @@
     let activeTab = "dashboard";
     let modalEditUid = null;
     let hasPrunedExpiredAdEvents = false;
+    let cloudSetupConfigured = false;
+    let webRateSourceLabel = "saved rate";
+    let webLiveRateFetched = false;
 
     const liveState = {
       controls: { ...DEFAULT_CONTROLS },
@@ -2146,6 +2518,7 @@
         maintenance_message: "Website is under maintenance",
       },
       websiteEvents: [],
+      websiteEarnings: [],
       players: [],
       reports: [],
       chats: [],
@@ -3459,9 +3832,10 @@
         adEarningsExists = snap.exists();
         if (snap.exists()) liveState.adEarnings = { ...liveState.adEarnings, ...snap.data() };
         renderAdEarningsView();
+        renderWebsiteAdminView();
       }, () => {}));
 
-      // SECTION A — Website Controls & Live Website Analytics
+      // SECTION A — Website Controls, Live Website Analytics & Manual Daily Earnings
       unsubscribers.push(onSnapshot(doc(db, "website_controls", "global"), (snap) => {
         websiteControlsExists = snap.exists();
         if (snap.exists()) {
@@ -3474,6 +3848,223 @@
         liveState.websiteEvents = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
         renderWebsiteAdminView();
       }, () => {}));
+
+      unsubscribers.push(onSnapshot(collection(db, "website_earnings"), (snap) => {
+        liveState.websiteEarnings = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(b.dayKey || b.id).localeCompare(String(a.dayKey || a.id)));
+        renderWebsiteAdminView();
+      }, () => {}));
+
+      if (!webLiveRateFetched) {
+        webLiveRateFetched = true;
+        fetchLiveUsdInrRate({ silent: true });
+      }
+      if ($("webEarnDateInput") && !$("webEarnDateInput").value) {
+        $("webEarnDateInput").value = isoDateFromDate(new Date());
+      }
+    }
+
+    function isoDateFromDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function normalizeIsoDayKey(raw) {
+      if (!raw || typeof raw !== "string") return "";
+      const parts = raw.trim().split("-");
+      if (parts.length !== 3) return raw.trim();
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      const d = parseInt(parts[2], 10);
+      if (Number.isNaN(y) || Number.isNaN(m) || Number.isNaN(d)) return raw.trim();
+      return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+
+    function formatShortDateLabel(isoKey) {
+      const parts = String(isoKey || "").split("-");
+      if (parts.length !== 3) return isoKey;
+      const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (Number.isNaN(dt.getTime())) return isoKey;
+      return dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    }
+
+    function getActiveUsdToInrRate() {
+      const saved = Number(liveState.adEarnings?.usdToInrRate);
+      if (Number.isFinite(saved) && saved >= 1 && saved <= 1000) return saved;
+      return 85;
+    }
+
+    function formatUsd(val) {
+      const n = Number(val);
+      return `$${(Number.isFinite(n) ? n : 0).toFixed(2)}`;
+    }
+
+    function formatInr(val) {
+      const n = Number(val);
+      return `₹${(Number.isFinite(n) ? n : 0).toFixed(2)}`;
+    }
+
+    function renderBarList(containerEl, entries, colorClass = "", emptyText = "No data yet.") {
+      if (!containerEl) return;
+      if (!entries.length) {
+        containerEl.innerHTML = `<div class="empty-msg">${escHtml(emptyText)}</div>`;
+        return;
+      }
+      const maxVal = Math.max(1, ...entries.map((e) => e.count));
+      const total = entries.reduce((sum, e) => sum + e.count, 0);
+      containerEl.innerHTML = entries.map((e) => {
+        const pct = Math.round((e.count / maxVal) * 100);
+        const share = total > 0 ? Math.round((e.count / total) * 100) : 0;
+        return `
+          <div class="web-bar-row">
+            <div class="web-bar-top">
+              <strong style="color:var(--text);">${escHtml(e.label)}</strong>
+              <span style="color:var(--text-secondary);font-weight:700;">${e.count.toLocaleString()} <small style="color:var(--text-muted);font-weight:500;">(${share}%)</small></span>
+            </div>
+            <div class="web-bar-track">
+              <div class="web-bar-fill ${colorClass}" style="width:${pct}%;"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderWeb7DaySvgChart(rows) {
+      const container = $("web7DayChart");
+      if (!container) return;
+      const W = 640;
+      const H = 220;
+      const padL = 42;
+      const padR = 46;
+      const padT = 22;
+      const padB = 42;
+      const chartW = W - padL - padR;
+      const chartH = H - padT - padB;
+      const maxCount = Math.max(1, ...rows.map((r) => Math.max(r.visitors, r.pageViews)));
+      const maxEarn = Math.max(1, ...rows.map((r) => r.earningsUsd));
+      const stepX = chartW / Math.max(1, rows.length);
+      const barW = Math.min(20, Math.max(8, stepX * 0.24));
+
+      const gridLines = [0, 0.5, 1].map((t) => {
+        const y = padT + chartH * (1 - t);
+        const countLabel = Math.round(maxCount * t);
+        const earnLabel = `$${(maxEarn * t).toFixed(maxEarn < 10 ? 2 : 0)}`;
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="${t === 0 ? "0" : "4 4"}" />
+          <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="#64748b">${countLabel}</text>
+          <text x="${W - padR + 8}" y="${y + 4}" text-anchor="start" font-size="10.5" fill="#059669">${earnLabel}</text>
+        `;
+      }).join("");
+
+      const bars = rows.map((r, i) => {
+        const cx = padL + stepX * i + stepX / 2;
+        const vH = (r.visitors / maxCount) * chartH;
+        const pH = (r.pageViews / maxCount) * chartH;
+        const vY = padT + chartH - vH;
+        const pY = padT + chartH - pH;
+        return `
+          <rect x="${cx - barW - 2}" y="${vY}" width="${barW}" height="${Math.max(0, vH)}" rx="4" fill="#4f46e5"><title>${escHtml(r.label)} — Visitors: ${r.visitors}</title></rect>
+          <rect x="${cx + 2}" y="${pY}" width="${barW}" height="${Math.max(0, pH)}" rx="4" fill="#0ea5e9"><title>${escHtml(r.label)} — Page Views: ${r.pageViews}</title></rect>
+          <text x="${cx}" y="${H - 16}" text-anchor="middle" font-size="11" fill="#475569" font-weight="600">${escHtml(r.label)}</text>
+        `;
+      }).join("");
+
+      const pts = rows.map((r, i) => {
+        const cx = padL + stepX * i + stepX / 2;
+        const ey = padT + chartH - (r.earningsUsd / maxEarn) * chartH;
+        return { cx, ey, earn: r.earningsUsd, label: r.label };
+      });
+      const poly = pts.map((p) => `${p.cx.toFixed(1)},${p.ey.toFixed(1)}`).join(" ");
+      const dots = pts.map((p) =>
+        `<circle cx="${p.cx.toFixed(1)}" cy="${p.ey.toFixed(1)}" r="4" fill="#10b981" stroke="#ffffff" stroke-width="1.5"><title>${escHtml(p.label)} — Earnings: ${formatUsd(p.earn)}</title></circle>`
+      ).join("");
+
+      const hasAnyData = rows.some((r) => r.visitors > 0 || r.pageViews > 0 || r.earningsUsd > 0);
+      const emptyOverlay = hasAnyData
+        ? ""
+        : `<text x="${W / 2}" y="${padT + chartH / 2}" text-anchor="middle" font-size="12.5" fill="#94a3b8" font-weight="600">No activity recorded in the last 7 days yet</text>`;
+
+      container.innerHTML = `
+        <svg class="web-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Last 7 days visitors, page views, and earnings chart">
+          ${gridLines}
+          ${bars}
+          <polyline fill="none" stroke="#10b981" stroke-width="2.5" points="${poly}" />
+          ${dots}
+          ${emptyOverlay}
+        </svg>
+      `;
+    }
+
+    function updateWebCalcPreview() {
+      const rate = getActiveUsdToInrRate();
+      const inputUsd = clampNum($("webCalcUsdInput")?.value, 0, 10000000, 0);
+      if ($("webCalcInrOutput")) $("webCalcInrOutput").textContent = formatInr(inputUsd * rate);
+    }
+
+    async function fetchLiveUsdInrRate({ silent = false } = {}) {
+      const btn = $("webFetchRateBtn");
+      if (btn && !silent) { btn.disabled = true; btn.textContent = "Fetching..."; }
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 6000);
+        const res = await fetch("https://open.er-api.com/v6/latest/USD", { signal: controller.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          const data = await res.json();
+          const liveRate = Number(data?.rates?.INR);
+          if (Number.isFinite(liveRate) && liveRate >= 1 && liveRate <= 1000) {
+            liveState.adEarnings = { ...liveState.adEarnings, usdToInrRate: liveRate };
+            webRateSourceLabel = "live exchange rate";
+            if ($("webUsdInrRateInput") && document.activeElement !== $("webUsdInrRateInput")) {
+              $("webUsdInrRateInput").value = liveRate.toFixed(2);
+            }
+            renderWebsiteAdminView();
+            if (!silent) showToast(`Live rate updated: 1 USD = ₹${liveRate.toFixed(2)}`);
+            return liveRate;
+          }
+        }
+        if (!silent) showToast("Could not fetch live rate — using saved rate.");
+      } catch {
+        if (!silent) showToast("Rate lookup failed — edit manually or retry.");
+      } finally {
+        if (btn && !silent) { btn.disabled = false; btn.textContent = "Fetch Live Rate"; }
+      }
+      return getActiveUsdToInrRate();
+    }
+
+    async function saveManualUsdInrRate() {
+      const rate = clampNum($("webUsdInrRateInput")?.value, 1, 1000, 85);
+      const btn = $("webSaveRateBtn");
+      if (btn) btn.disabled = true;
+      try {
+        const existing = liveState.adEarnings || {};
+        const payload = {
+          admobRevenueUsd: clampNum(existing.admobRevenueUsd, 0, 10000000, 0),
+          admobImpressions: clampInt(existing.admobImpressions, 0, 1000000000, 0),
+          monetagRevenueUsd: clampNum(existing.monetagRevenueUsd, 0, 10000000, 0),
+          monetagImpressions: clampInt(existing.monetagImpressions, 0, 1000000000, 0),
+          adsterraRevenueUsd: clampNum(existing.adsterraRevenueUsd, 0, 10000000, 0),
+          adsterraImpressions: clampInt(existing.adsterraImpressions, 0, 1000000000, 0),
+          bannerRevenueUsd: clampNum(existing.bannerRevenueUsd, 0, 10000000, 0),
+          interstitialRevenueUsd: clampNum(existing.interstitialRevenueUsd, 0, 10000000, 0),
+          rewardedRevenueUsd: clampNum(existing.rewardedRevenueUsd, 0, 10000000, 0),
+          usdToInrRate: rate,
+          updatedAt: serverTimestamp(),
+        };
+        const ref = doc(db, "ad_earnings", "summary");
+        if (adEarningsExists) await updateDoc(ref, payload);
+        else { await setDoc(ref, payload); adEarningsExists = true; }
+        liveState.adEarnings = { ...existing, usdToInrRate: rate };
+        webRateSourceLabel = "saved manual rate";
+        renderWebsiteAdminView();
+        showToast(`Saved rate: 1 USD = ₹${rate.toFixed(2)}`);
+      } catch (err) {
+        showToast(`Rate save failed: ${err.message}`);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     function renderWebsiteAdminView() {
@@ -3497,26 +4088,235 @@
         $("navWebsiteBadge").textContent = websiteOn ? "ON" : "OFF";
       }
 
-      const tKey = normalizeDayKey(dayKeyFromDate(new Date()));
-      let visitorsToday = 0;
+      const now = new Date();
+      const todayIso = isoDateFromDate(now);
+      const thisMonthPrefix = todayIso.slice(0, 7);
+      const rate = getActiveUsdToInrRate();
+
+      // Build last 7 days map (oldest -> newest)
+      const dayBuckets = [];
+      const dayMap = new Map();
+      for (let i = 6; i >= 0; i -= 1) {
+        const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const iso = isoDateFromDate(dt);
+        const row = {
+          iso,
+          label: formatShortDateLabel(iso),
+          visitorsSet: new Set(),
+          visitEvents: 0,
+          pageViews: 0,
+          earningsUsd: 0,
+        };
+        dayBuckets.push(row);
+        dayMap.set(iso, row);
+      }
+
+      const todayVisitorSet = new Set();
+      let todayVisitEvents = 0;
       let totalVisitors = 0;
-      let downloadClicks = 0;
+      let pageViewsToday = 0;
+      let totalPageViews = 0;
+      let downloadClicksTotal = 0;
+      let downloadClicksToday = 0;
+
+      const pageCountsToday = new Map();
+      const pageCountsAll = new Map();
+      const countryCounts = new Map();
+      const sourceCounts = new Map();
+      const versionCounts = new Map();
+
       liveState.websiteEvents.forEach((ev) => {
         const type = ev.eventType;
+        const iso = normalizeIsoDayKey(ev.dayKey);
+        const isToday = iso === todayIso;
+        const bucket = dayMap.get(iso);
+        const vHash = typeof ev.visitorHash === "string" && ev.visitorHash.trim() ? ev.visitorHash.trim() : "";
+
         if (type === "visit") {
           totalVisitors += 1;
-          if (normalizeDayKey(ev.dayKey) === tKey) visitorsToday += 1;
+          if (isToday) {
+            todayVisitEvents += 1;
+            if (vHash) todayVisitorSet.add(vHash);
+          }
+          if (bucket) {
+            bucket.visitEvents += 1;
+            if (vHash) bucket.visitorsSet.add(vHash);
+          }
+          if (typeof ev.country === "string" && ev.country.trim()) {
+            const c = ev.country.trim();
+            countryCounts.set(c, (countryCounts.get(c) || 0) + 1);
+          }
+          if (typeof ev.source === "string" && ev.source.trim()) {
+            const s = ev.source.trim();
+            sourceCounts.set(s, (sourceCounts.get(s) || 0) + 1);
+          }
+        } else if (type === "pageview") {
+          totalPageViews += 1;
+          const pg = (typeof ev.page === "string" && ev.page.trim()) ? ev.page.trim() : "Home";
+          pageCountsAll.set(pg, (pageCountsAll.get(pg) || 0) + 1);
+          if (isToday) {
+            pageViewsToday += 1;
+            pageCountsToday.set(pg, (pageCountsToday.get(pg) || 0) + 1);
+          }
+          if (bucket) bucket.pageViews += 1;
         } else if (type === "download_click") {
-          downloadClicks += 1;
+          downloadClicksTotal += 1;
+          if (isToday) downloadClicksToday += 1;
+          const ver = (typeof ev.version === "string" && ev.version.trim()) ? ev.version.trim() : "Unspecified";
+          versionCounts.set(ver, (versionCounts.get(ver) || 0) + 1);
         }
       });
 
+      const visitorsToday = todayVisitorSet.size > 0 ? todayVisitorSet.size : todayVisitEvents;
+      const chartRows = dayBuckets.map((b) => ({
+        iso: b.iso,
+        label: b.label,
+        visitors: b.visitorsSet.size > 0 ? b.visitorsSet.size : b.visitEvents,
+        pageViews: b.pageViews,
+        earningsUsd: 0,
+      }));
+      const chartRowMap = new Map(chartRows.map((r) => [r.iso, r]));
+
+      // Compute REAL Earnings from saved website_earnings entries
+      let todayEarningsUsd = 0;
+      let monthEarningsUsd = 0;
+      let totalEarningsUsd = 0;
+      liveState.websiteEarnings.forEach((entry) => {
+        const iso = normalizeIsoDayKey(entry.dayKey || entry.id);
+        const amt = clampNum(entry.revenueUsd, 0, 1000000, 0);
+        totalEarningsUsd += amt;
+        if (iso === todayIso) todayEarningsUsd += amt;
+        if (iso.startsWith(thisMonthPrefix)) monthEarningsUsd += amt;
+        const cr = chartRowMap.get(iso);
+        if (cr) cr.earningsUsd += amt;
+      });
+
+      // Top KPI cards
       if ($("webVisitorsTodayVal")) $("webVisitorsTodayVal").textContent = visitorsToday.toLocaleString();
-      if ($("webVisitorsTotalVal")) $("webVisitorsTotalVal").textContent = totalVisitors.toLocaleString();
-      if ($("webDownloadClicksVal")) $("webDownloadClicksVal").textContent = downloadClicks.toLocaleString();
+      if ($("webViewsTodaySub")) {
+        $("webViewsTodaySub").textContent = `Page views today: ${pageViewsToday.toLocaleString()} • Total visitors: ${totalVisitors.toLocaleString()}`;
+      }
+      if ($("webEarningsTodayUsdVal")) $("webEarningsTodayUsdVal").textContent = formatUsd(todayEarningsUsd);
+      if ($("webEarningsMonthSub")) $("webEarningsMonthSub").textContent = `This month: ${formatUsd(monthEarningsUsd)}`;
+      if ($("webEarningsTodayInrVal")) $("webEarningsTodayInrVal").textContent = formatInr(todayEarningsUsd * rate);
+      if ($("webEarningsRateSub")) $("webEarningsRateSub").textContent = `Rate: 1 USD = ₹${rate.toFixed(2)}`;
+      if ($("webEarningsTotalUsdVal")) $("webEarningsTotalUsdVal").textContent = formatUsd(totalEarningsUsd);
+      if ($("webEarningsTotalInrSub")) $("webEarningsTotalInrSub").textContent = `Total in ₹: ${formatInr(totalEarningsUsd * rate)}`;
+
+      // Converter Card sync
+      if ($("webRateBadge")) $("webRateBadge").textContent = `1 USD = ₹${rate.toFixed(2)}`;
+      if ($("webRateSourceText")) $("webRateSourceText").textContent = `Using ${webRateSourceLabel}`;
+      if ($("webUsdInrRateInput") && document.activeElement !== $("webUsdInrRateInput")) {
+        $("webUsdInrRateInput").value = rate.toFixed(2);
+      }
+      if ($("webConvTodayInr")) $("webConvTodayInr").textContent = formatInr(todayEarningsUsd * rate);
+      if ($("webConvTotalInr")) $("webConvTotalInr").textContent = formatInr(totalEarningsUsd * rate);
+      updateWebCalcPreview();
+
+      // Most Viewed Page Today & Top Pages List
+      const sortedPagesToday = Array.from(pageCountsToday.entries()).map(([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count);
+      const sortedPagesAll = Array.from(pageCountsAll.entries()).map(([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count);
+      if ($("webPageViewsTodayBadge")) $("webPageViewsTodayBadge").textContent = `${pageViewsToday.toLocaleString()} views today`;
+      if (sortedPagesToday.length > 0) {
+        if ($("webTopPageName")) $("webTopPageName").textContent = sortedPagesToday[0].label;
+        if ($("webTopPageCount")) $("webTopPageCount").textContent = `${sortedPagesToday[0].count.toLocaleString()} views today`;
+      } else {
+        if ($("webTopPageName")) $("webTopPageName").textContent = "No page views today yet";
+        if ($("webTopPageCount")) $("webTopPageCount").textContent = "0 views";
+      }
+      renderBarList(
+        $("webTopPagesList"),
+        sortedPagesToday.length > 0 ? sortedPagesToday : sortedPagesAll,
+        "",
+        "No page view data yet. Real views appear automatically when visitors browse the website."
+      );
+
+      // Saved Earnings Entries List
+      const earnListEl = $("webEarnEntriesList");
+      if (earnListEl) {
+        if (!liveState.websiteEarnings.length) {
+          earnListEl.innerHTML = `<div class="empty-msg">No saved earnings entries yet.</div>`;
+        } else {
+          earnListEl.innerHTML = liveState.websiteEarnings.slice(0, 30).map((entry) => {
+            const iso = normalizeIsoDayKey(entry.dayKey || entry.id);
+            const amt = clampNum(entry.revenueUsd, 0, 1000000, 0);
+            const noteText = entry.note ? `<div style="font-size:11.5px;color:var(--text-muted);">${escHtml(entry.note)}</div>` : "";
+            return `
+              <div class="web-earn-item">
+                <div>
+                  <strong style="font-size:13px;">${escHtml(iso)}</strong>
+                  <span style="margin-left:8px;font-weight:800;color:#059669;">${formatUsd(amt)}</span>
+                  <span style="margin-left:6px;font-size:11.5px;color:var(--text-muted);">(${formatInr(amt * rate)})</span>
+                  ${noteText}
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-ghost btn-sm js-edit-web-earn" data-day="${escHtml(iso)}" data-usd="${amt.toFixed(2)}" data-note="${escHtml(entry.note || "")}">Edit</button>
+                  <button type="button" class="btn btn-ghost btn-sm js-del-web-earn" data-day="${escHtml(iso)}" style="color:#dc2626;">Delete</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+          earnListEl.querySelectorAll(".js-edit-web-earn").forEach((b) => {
+            b.addEventListener("click", () => {
+              if ($("webEarnDateInput")) $("webEarnDateInput").value = b.dataset.day;
+              if ($("webEarnUsdInput")) $("webEarnUsdInput").value = b.dataset.usd;
+              if ($("webEarnNoteInput")) $("webEarnNoteInput").value = b.dataset.note || "";
+              $("webEarnUsdInput")?.focus();
+            });
+          });
+          earnListEl.querySelectorAll(".js-del-web-earn").forEach((b) => {
+            b.addEventListener("click", async () => {
+              const day = b.dataset.day;
+              if (!day || !window.confirm(`Delete saved earnings entry for ${day}?`)) return;
+              try {
+                await deleteDoc(doc(db, "website_earnings", day));
+                showToast(`Deleted earnings for ${day}`);
+              } catch (err) {
+                showToast(`Delete failed: ${err.message}`);
+              }
+            });
+          });
+        }
+      }
+
+      // Countries & Traffic Sources
+      const sortedCountries = Array.from(countryCounts.entries()).map(([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count).slice(0, 10);
+      const sortedSources = Array.from(sourceCounts.entries()).map(([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count).slice(0, 10);
+      renderBarList($("webCountriesList"), sortedCountries, "teal", "No country data yet. New visits will record visitor country automatically.");
+      renderBarList($("webSourcesList"), sortedSources, "amber", "No traffic source data yet. New visits will record Google, Direct, APKPure & other sites.");
+
+      // App Downloads from Website
+      const sortedVersions = Array.from(versionCounts.entries()).map(([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count);
+      if ($("webDownloadClicksVal")) $("webDownloadClicksVal").textContent = downloadClicksTotal.toLocaleString();
+      if ($("webDownloadsTodayVal")) $("webDownloadsTodayVal").textContent = downloadClicksToday.toLocaleString();
+      if ($("webTopVersionVal")) {
+        $("webTopVersionVal").textContent = sortedVersions.length > 0 ? sortedVersions[0].label : "—";
+      }
+      renderBarList($("webVersionsList"), sortedVersions, "green", "No download clicks recorded yet.");
+
+      // Last 7 Days Chart & Table
+      renderWeb7DaySvgChart(chartRows);
+      const tb = $("web7DayTableBody");
+      if (tb) {
+        tb.innerHTML = chartRows.slice().reverse().map((r) => `
+          <tr>
+            <td><strong>${escHtml(r.iso)}</strong> <small style="color:var(--text-muted);">(${escHtml(r.label)})</small></td>
+            <td>${r.visitors.toLocaleString()}</td>
+            <td>${r.pageViews.toLocaleString()}</td>
+            <td style="font-weight:700;color:#059669;">${formatUsd(r.earningsUsd)}</td>
+            <td style="font-weight:700;color:#2563eb;">${formatInr(r.earningsUsd * rate)}</td>
+          </tr>
+        `).join("");
+      }
+
       if ($("dashWebsiteQuickText")) {
         $("dashWebsiteQuickText").textContent =
-          `Website: ${websiteOn ? "ON" : "MAINTENANCE"} • Ads: ${adsOn ? "ON" : "OFF"} • Visitors Today: ${visitorsToday.toLocaleString()} • Total Visitors: ${totalVisitors.toLocaleString()} • Download Clicks: ${downloadClicks.toLocaleString()}`;
+          `Website: ${websiteOn ? "ON" : "MAINTENANCE"} • Ads: ${adsOn ? "ON" : "OFF"} • Visitors Today: ${visitorsToday.toLocaleString()} • Earnings Today: ${formatUsd(todayEarningsUsd)} (${formatInr(todayEarningsUsd * rate)}) • Downloads: ${downloadClicksTotal.toLocaleString()}`;
       }
     }
 
@@ -3586,6 +4386,35 @@
       const el = $(id);
       if (el) el.addEventListener("change", saveWebsiteControlsLive);
     });
+    if ($("webFetchRateBtn")) $("webFetchRateBtn").addEventListener("click", () => fetchLiveUsdInrRate({ silent: false }));
+    if ($("webSaveRateBtn")) $("webSaveRateBtn").addEventListener("click", saveManualUsdInrRate);
+    if ($("webCalcUsdInput")) $("webCalcUsdInput").addEventListener("input", updateWebCalcPreview);
+    if ($("webEarningsForm")) {
+      $("webEarningsForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const dayKey = normalizeIsoDayKey($("webEarnDateInput")?.value || isoDateFromDate(new Date()));
+        const revenueUsd = clampNum($("webEarnUsdInput")?.value, 0, 1000000, 0);
+        const note = String($("webEarnNoteInput")?.value || "").trim().slice(0, 160);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) {
+          showToast("Please pick a valid date.");
+          return;
+        }
+        const btn = $("webSaveEarnBtn");
+        if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
+        try {
+          const payload = { dayKey, revenueUsd, updatedAt: serverTimestamp() };
+          if (note) payload.note = note;
+          await setDoc(doc(db, "website_earnings", dayKey), payload);
+          if ($("webEarnUsdInput")) $("webEarnUsdInput").value = "";
+          if ($("webEarnNoteInput")) $("webEarnNoteInput").value = "";
+          showToast(`Saved ${formatUsd(revenueUsd)} for ${dayKey}`);
+        } catch (err) {
+          showToast(`Earnings save failed: ${err.message}`);
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = "Save Earnings"; }
+        }
+      });
+    }
 
     [$("stickyPublishBtn"), $("coinsPublishBtn"), $("controlsPublishBtn")].forEach((b) => {
       if (b) b.addEventListener("click", publishAllControlsLive);
@@ -3869,11 +4698,60 @@
       });
     }
 
+    function hasLocalSetupFlag() {
+      try {
+        return localStorage.getItem(SETUP_DONE_KEY) === "1" ||
+          (localStorage.getItem(PW_HASH_CACHE_KEY) || "").length === 64;
+      } catch {
+        return false;
+      }
+    }
+
+    function markLocalSetupDone() {
+      try { localStorage.setItem(SETUP_DONE_KEY, "1"); } catch {}
+    }
+
+    async function syncCloudSetupStatus(configured) {
+      cloudSetupConfigured = Boolean(configured);
+      try {
+        if (configured) {
+          await setDoc(doc(db, "admin_setup_status", "global"), {
+            configured: true,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          await deleteDoc(doc(db, "admin_setup_status", "global"));
+        }
+      } catch {}
+    }
+
+    async function checkCloudSetupConfigured() {
+      try {
+        const snap = await getDocFromServer(doc(db, "admin_setup_status", "global"));
+        if (snap.exists() && snap.data()?.configured === true) {
+          cloudSetupConfigured = true;
+          markLocalSetupDone();
+          return true;
+        }
+      } catch {
+        try {
+          const snap = await getDoc(doc(db, "admin_setup_status", "global"));
+          if (snap.exists() && snap.data()?.configured === true) {
+            cloudSetupConfigured = true;
+            markLocalSetupDone();
+            return true;
+          }
+        } catch {}
+      }
+      return false;
+    }
+
     function cacheSecurityFields(secDoc) {
       if (!secDoc) return;
       try {
         if (typeof secDoc.passwordHash === "string" && secDoc.passwordHash.length === 64) {
           localStorage.setItem(PW_HASH_CACHE_KEY, secDoc.passwordHash);
+          localStorage.setItem(SETUP_DONE_KEY, "1");
         }
         if (typeof secDoc.hint === "string" && secDoc.hint.trim().length > 0) {
           localStorage.setItem(HINT_CACHE_KEY, secDoc.hint.trim());
@@ -3893,6 +4771,7 @@
     function showWrongPasswordState(showHintOnGate) {
       $("pwError").textContent = "Wrong Password";
       $("pwError").classList.remove("hidden");
+      if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.add("hidden");
       if (showHintOnGate && $("openHintWrap")) {
         $("openHintWrap").classList.remove("hidden");
       }
@@ -3901,6 +4780,7 @@
     function showWrongHintState() {
       $("pwError").textContent = "Wrong Hint";
       $("pwError").classList.remove("hidden");
+      if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.add("hidden");
       if ($("openHintWrap")) $("openHintWrap").classList.remove("hidden");
       if ($("hintUnlockForm")) $("hintUnlockForm").classList.remove("hidden");
     }
@@ -3952,6 +4832,7 @@
 
     async function loadPasswordGate(user) {
       $("pwError").classList.add("hidden");
+      if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.add("hidden");
       if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
       if ($("hintUnlockForm")) $("hintUnlockForm").classList.add("hidden");
       if ($("hintUnlockInput")) $("hintUnlockInput").value = "";
@@ -3963,25 +4844,34 @@
       const cached = loadCachedSecurityFallback();
       if (cached && !currentSecurityDoc) currentSecurityDoc = cached;
 
-      try {
-        const fresh = await fetchSecurityFresh();
-        if (fresh) {
-          currentSecurityDoc = {
-            ...(currentSecurityDoc || {}),
-            ...fresh,
-            hint: (typeof fresh.hint === "string" && fresh.hint.trim()) ? fresh.hint.trim() : (currentSecurityDoc?.hint || ""),
-          };
-          cacheSecurityFields(currentSecurityDoc);
-        }
-        startSecurityListener();
-      } catch (err) {
-        if (!currentSecurityDoc) {
-          $("pwError").textContent = `Security check failed: ${err.message}`;
-          $("pwError").classList.remove("hidden");
+      if (user) {
+        try {
+          const fresh = await fetchSecurityFresh();
+          if (fresh) {
+            currentSecurityDoc = {
+              ...(currentSecurityDoc || {}),
+              ...fresh,
+              hint: (typeof fresh.hint === "string" && fresh.hint.trim()) ? fresh.hint.trim() : (currentSecurityDoc?.hint || ""),
+            };
+            cacheSecurityFields(currentSecurityDoc);
+            if (typeof fresh.passwordHash === "string" && fresh.passwordHash.length === 64) {
+              syncCloudSetupStatus(true);
+            }
+          }
+          startSecurityListener();
+        } catch (err) {
+          if (!currentSecurityDoc) {
+            $("pwError").textContent = `Security check failed: ${err.message}`;
+            $("pwError").classList.remove("hidden");
+          }
         }
       }
 
-      const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
+      const configured = Boolean(
+        (currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64) ||
+        cloudSetupConfigured ||
+        hasLocalSetupFlag()
+      );
       if (!configured) {
         $("pwConfirmGroup").classList.remove("hidden");
         $("pwHintGroup").classList.remove("hidden");
@@ -4010,6 +4900,12 @@
       $("hintUnlockForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         $("pwError").classList.add("hidden");
+        if (!auth.currentUser) {
+          $("pwError").textContent = "Browser cache cleared your login session. Click below to verify your saved Gmail once.";
+          $("pwError").classList.remove("hidden");
+          if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.remove("hidden");
+          return;
+        }
         const entered = String($("hintUnlockInput")?.value || "").trim();
         let ok = await verifySecretAgainstDoc(entered, true);
         if (!ok) {
@@ -4046,33 +4942,29 @@
     if ($("openRecoveryDot2")) $("openRecoveryDot2").addEventListener("click", openRecovery);
     if ($("closeRecoveryModalBtn")) $("closeRecoveryModalBtn").addEventListener("click", closeRecovery);
 
-    if ($("firstTimeGmailBtn")) {
-      $("firstTimeGmailBtn").addEventListener("click", async () => {
-        $("firstTimeAuthError").classList.add("hidden");
-        try {
-          await persistenceReady;
-          await signInWithPopup(auth, provider);
-        } catch (err) {
-          $("firstTimeAuthError").textContent = err.code === "auth/unauthorized-domain"
-            ? `Unauthorized Domain (${location.hostname}): Add "${location.hostname}" in Firebase Authentication → Authorized domains.`
-            : err.message;
-          $("firstTimeAuthError").classList.remove("hidden");
-        }
-      });
-    }
-
-    $("googleSignInBtn").addEventListener("click", async () => {
-      $("loginError").classList.add("hidden");
+    async function triggerOwnerGmailSignIn(errorBoxEl) {
+      if (errorBoxEl) errorBoxEl.classList.add("hidden");
       try {
         await persistenceReady;
         await signInWithPopup(auth, provider);
       } catch (err) {
-        $("loginError").textContent = err.code === "auth/unauthorized-domain"
-          ? `Unauthorized Domain (${location.hostname}): Add "${location.hostname}" in Firebase Authentication → Authorized domains.`
-          : err.message;
-        $("loginError").classList.remove("hidden");
+        if (errorBoxEl) {
+          errorBoxEl.textContent = err.code === "auth/unauthorized-domain"
+            ? `Unauthorized Domain (${location.hostname}): Add "${location.hostname}" in Firebase Authentication → Authorized domains.`
+            : err.message;
+          errorBoxEl.classList.remove("hidden");
+        }
       }
-    });
+    }
+
+    if ($("firstTimeGmailBtn")) {
+      $("firstTimeGmailBtn").addEventListener("click", () => triggerOwnerGmailSignIn($("firstTimeAuthError")));
+    }
+    if ($("reverifySessionBtn")) {
+      $("reverifySessionBtn").addEventListener("click", () => triggerOwnerGmailSignIn($("pwError")));
+    }
+
+    $("googleSignInBtn").addEventListener("click", () => triggerOwnerGmailSignIn($("loginError")));
 
     $("switchAccountBtn").addEventListener("click", async () => {
       await signOut(auth);
@@ -4081,28 +4973,97 @@
       provider.setCustomParameters({});
     });
 
-    async function handleSignOut() {
+    // LOGOUT = LOCK PANEL ONLY (NEVER deletes saved Gmail, password cache, or setup flag!)
+    function lockAdminPanel() {
+      isPasswordUnlocked = false;
+      passwordChangeVerifiedUntil = 0;
+      stopListeners();
+      closeRecovery();
+      resetChangePwFlow();
+      if ($("pwError")) $("pwError").classList.add("hidden");
+      if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.add("hidden");
+      if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
+      if ($("hintUnlockForm")) $("hintUnlockForm").classList.add("hidden");
+      if ($("pwInput")) $("pwInput").value = "";
+      if ($("hintUnlockInput")) $("hintUnlockInput").value = "";
+      if ($("pwConfirmGroup")) $("pwConfirmGroup").classList.add("hidden");
+      if ($("pwHintGroup")) $("pwHintGroup").classList.add("hidden");
+      if ($("pwSubmitBtn")) $("pwSubmitBtn").textContent = "Submit";
+      resetAllEyeToggles();
+      showGate("passwordGate");
+      showToast("Panel locked. Enter password to unlock.");
+    }
+
+    async function handleWrongAccountSignOut() {
       isPasswordUnlocked = false;
       passwordChangeVerifiedUntil = 0;
       stopListeners();
       stopSecurityListener();
-      try {
-        localStorage.removeItem(SAVED_EMAIL_KEY);
-        localStorage.removeItem(PW_HASH_CACHE_KEY);
-        localStorage.removeItem(HINT_CACHE_KEY);
-      } catch {}
       await signOut(auth);
-      showToast("Signed out.");
+      showToast("Signed out of wrong account.");
     }
-    $("sidebarSignOutBtn").addEventListener("click", handleSignOut);
-    $("deniedSignOutBtn").addEventListener("click", handleSignOut);
-    $("pwSignOutBtn").addEventListener("click", handleSignOut);
+
+    $("sidebarSignOutBtn").addEventListener("click", lockAdminPanel);
+    $("pwSignOutBtn").addEventListener("click", lockAdminPanel);
+    $("deniedSignOutBtn").addEventListener("click", handleWrongAccountSignOut);
+
+    // Explicit Reset Setup (ONLY inside #tab-profile AFTER password login!)
+    const closeResetSetupModal = () => {
+      if ($("resetSetupModal")) $("resetSetupModal").classList.add("hidden");
+      if ($("resetCloudStatusCheckbox")) $("resetCloudStatusCheckbox").checked = false;
+    };
+    if ($("openResetSetupModalBtn")) {
+      $("openResetSetupModalBtn").addEventListener("click", () => {
+        if ($("resetSetupModal")) $("resetSetupModal").classList.remove("hidden");
+      });
+    }
+    if ($("cancelResetSetupBtn")) $("cancelResetSetupBtn").addEventListener("click", closeResetSetupModal);
+    if ($("confirmResetSetupBtn")) {
+      $("confirmResetSetupBtn").addEventListener("click", async () => {
+        const alsoResetCloud = Boolean($("resetCloudStatusCheckbox")?.checked);
+        const btn = $("confirmResetSetupBtn");
+        btn.disabled = true;
+        btn.textContent = "Resetting...";
+        try {
+          if (alsoResetCloud) await syncCloudSetupStatus(false);
+          isPasswordUnlocked = false;
+          passwordChangeVerifiedUntil = 0;
+          currentSecurityDoc = null;
+          stopListeners();
+          stopSecurityListener();
+          try {
+            localStorage.removeItem(SAVED_EMAIL_KEY);
+            localStorage.removeItem(PW_HASH_CACHE_KEY);
+            localStorage.removeItem(HINT_CACHE_KEY);
+            localStorage.removeItem(SETUP_DONE_KEY);
+          } catch {}
+          if (alsoResetCloud) cloudSetupConfigured = false;
+          closeResetSetupModal();
+          await signOut(auth);
+          showToast("Setup reset on this browser.");
+        } catch (err) {
+          showToast(`Reset failed: ${err.message}`);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Yes, Reset Setup";
+        }
+      });
+    }
 
     $("pwForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       $("pwError").classList.add("hidden");
+      if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.add("hidden");
       const rawPw = String($("pwInput").value || "");
       const cleanPw = normalizePasswordUnicode(rawPw);
+
+      // If browser cache/cookies were cleared so Firebase session is missing, NEVER show First-Time Setup!
+      if (!auth.currentUser) {
+        $("pwError").textContent = "Browser cache cleared your login session. Verify your saved Gmail once to unlock your dashboard.";
+        $("pwError").classList.remove("hidden");
+        if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.remove("hidden");
+        return;
+      }
 
       if (!currentSecurityDoc) {
         currentSecurityDoc = loadCachedSecurityFallback();
@@ -4119,6 +5080,11 @@
 
       const configured = Boolean(currentSecurityDoc && typeof currentSecurityDoc.passwordHash === "string" && currentSecurityDoc.passwordHash.length === 64);
       if (!configured) {
+        if (cloudSetupConfigured || hasLocalSetupFlag()) {
+          $("pwError").textContent = "Could not load saved password from Firestore. Check internet connection and try again.";
+          $("pwError").classList.remove("hidden");
+          return;
+        }
         if ([...cleanPw].length < 4) {
           $("pwError").textContent = "Password must be at least 4 characters.";
           $("pwError").classList.remove("hidden");
@@ -4135,6 +5101,7 @@
         const payload = { passwordHash: hash, updatedAt: serverTimestamp() };
         if (hint) payload.hint = hint;
         await setDoc(doc(db, "admin_private", "security"), payload);
+        await syncCloudSetupStatus(true);
         currentSecurityDoc = { passwordHash: hash, hint };
         cacheSecurityFields(currentSecurityDoc);
         isPasswordUnlocked = true;
@@ -4164,6 +5131,7 @@
         }
         if (ok) {
           isPasswordUnlocked = true;
+          markLocalSetupDone();
           $("pwInput").value = "";
           if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
           resetAllEyeToggles();
@@ -4271,6 +5239,7 @@
         const payload = { passwordHash: hash, updatedAt: serverTimestamp() };
         if (preservedHint) payload.hint = preservedHint;
         await setDoc(doc(db, "admin_private", "security"), payload);
+        await syncCloudSetupStatus(true);
         currentSecurityDoc = { passwordHash: hash, hint: preservedHint };
         cacheSecurityFields(currentSecurityDoc);
 
@@ -4297,6 +5266,20 @@
         stopSecurityListener();
         isPasswordUnlocked = false;
         currentSecurityDoc = null;
+        // ALWAYS check local setup flag AND Firestore boolean setup flag BEFORE ever showing First-Time Setup!
+        const existsLocally = hasLocalSetupFlag();
+        const existsInCloud = existsLocally ? true : await checkCloudSetupConfigured();
+        if (existsLocally || existsInCloud) {
+          $("pwConfirmGroup").classList.add("hidden");
+          $("pwHintGroup").classList.add("hidden");
+          $("pwSubmitBtn").textContent = "Submit";
+          if ($("pwError")) $("pwError").classList.add("hidden");
+          if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.add("hidden");
+          if ($("openHintWrap")) $("openHintWrap").classList.add("hidden");
+          resetAllEyeToggles();
+          showGate("passwordGate");
+          return;
+        }
         showGate("loginGate");
         return;
       }

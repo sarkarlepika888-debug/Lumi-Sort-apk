@@ -268,9 +268,27 @@ service cloud.firestore {
     }
 
     function isValidWebsiteEvent(data) {
-      return data.eventType is string && data.eventType in ['visit', 'download_click'] &&
+      return data.eventType is string && data.eventType in ['visit', 'pageview', 'download_click'] &&
              data.dayKey is string && data.dayKey.size() >= 8 && data.dayKey.size() <= 20 &&
+             (!('page' in data) || (data.page is string && data.page.size() <= 80)) &&
+             (!('country' in data) || (data.country is string && data.country.size() <= 64)) &&
+             (!('source' in data) || (data.source is string && data.source.size() <= 48)) &&
+             (!('version' in data) || (data.version is string && data.version.size() <= 24)) &&
+             (!('visitorHash' in data) || (data.visitorHash is string && data.visitorHash.size() <= 40)) &&
              data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidWebsiteEarning(data, docId) {
+      return data.dayKey is string && data.dayKey == docId &&
+             data.dayKey.size() >= 8 && data.dayKey.size() <= 20 &&
+             (data.revenueUsd is number) && data.revenueUsd >= 0 && data.revenueUsd <= 1000000 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 160)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminSetupStatus(data) {
+      return data.configured is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
     // --- COLLECTION RULES ---
@@ -731,18 +749,60 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 16. Public Non-PII Website Analytics Events (Visits & APK Download Clicks)
+    // 16. Public Non-PII Website Analytics Events (Visits, Page Views & APK Download Clicks)
     match /website_events/{eventId} {
       allow get: if isAdmin() && isValidId(eventId);
       allow list: if isAdmin();
 
       allow create: if isValidId(eventId) &&
                        incoming().keys().hasAll(['eventType', 'dayKey', 'createdAt']) &&
-                       incoming().keys().hasOnly(['eventType', 'dayKey', 'createdAt']) &&
+                       incoming().keys().hasOnly([
+                         'eventType', 'dayKey', 'page', 'country',
+                         'source', 'version', 'visitorHash', 'createdAt'
+                       ]) &&
                        isValidWebsiteEvent(incoming());
 
       allow update: if false;
       allow delete: if isAdmin() && isValidId(eventId);
+    }
+
+    // 17. Admin-Only Daily Website Ad Earnings Log (Manual Entry in USD)
+    match /website_earnings/{dayKey} {
+      allow get: if isAdmin() && isValidId(dayKey);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(dayKey) &&
+                       incoming().keys().hasAll(['dayKey', 'revenueUsd', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['dayKey', 'revenueUsd', 'note', 'updatedAt']) &&
+                       isValidWebsiteEarning(incoming(), dayKey);
+
+      allow update: if isAdmin() &&
+                       isValidId(dayKey) &&
+                       incoming().dayKey == existing().dayKey &&
+                       isValidWebsiteEarning(incoming(), dayKey) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['revenueUsd', 'note', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(dayKey);
+    }
+
+    // 18. Non-Secret Admin Setup Status Flag (Boolean only — zero PII, zero password hash, zero hint)
+    match /admin_setup_status/{docId} {
+      allow get: if docId == 'global' && isValidId(docId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       docId == 'global' &&
+                       incoming().keys().hasAll(['configured', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['configured', 'updatedAt']) &&
+                       isValidAdminSetupStatus(incoming());
+
+      allow update: if isAdmin() &&
+                       docId == 'global' &&
+                       incoming().keys().hasOnly(['configured', 'updatedAt']) &&
+                       isValidAdminSetupStatus(incoming());
+
+      allow delete: if isAdmin() && docId == 'global';
     }
   }
 }
