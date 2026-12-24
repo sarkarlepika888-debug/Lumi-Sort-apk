@@ -136,8 +136,6 @@ class MainActivity : ComponentActivity() {
         MobileAds.initialize(applicationContext, config) {
           runOnUiThread {
             sdkInitializedState.value = true
-            loadInterstitialAd(currentInterstitialId)
-            loadRewardedAd(currentRewardedId)
           }
         }
       }.onFailure { err ->
@@ -153,7 +151,7 @@ class MainActivity : ComponentActivity() {
           isSdkReady = isSdkReady,
           isRewardedReady = { rewardedAd != null },
           onSetAdTelemetry = { cb -> adTelemetryCallback = cb },
-          onReloadAllAds = { interId, rewId ->
+          onReloadAllAds = { interId, rewId, shouldLoadInter, shouldLoadRew ->
             if (currentInterstitialId != interId) {
               currentInterstitialId = interId
               interstitialAd = null
@@ -162,8 +160,8 @@ class MainActivity : ComponentActivity() {
               currentRewardedId = rewId
               rewardedAd = null
             }
-            loadInterstitialAd(interId)
-            loadRewardedAd(rewId)
+            if (shouldLoadInter) loadInterstitialAd(interId) else interstitialAd = null
+            if (shouldLoadRew) loadRewardedAd(rewId) else rewardedAd = null
           },
           onShowInterstitial = { interId ->
             currentInterstitialId = interId
@@ -316,7 +314,7 @@ fun LumiSortApp(
   isSdkReady: Boolean,
   isRewardedReady: () -> Boolean,
   onSetAdTelemetry: ((adType: String, status: String) -> Unit) -> Unit,
-  onReloadAllAds: (interstitialId: String, rewardedId: String) -> Unit,
+  onReloadAllAds: (interstitialId: String, rewardedId: String, loadInterstitial: Boolean, loadRewarded: Boolean) -> Unit,
   onShowInterstitial: (interstitialId: String) -> Unit,
   onShowRewarded: (rewardedId: String, onEarned: () -> Unit, onDismissed: () -> Unit) -> Boolean,
   viewModel: GameViewModel = viewModel(),
@@ -421,9 +419,25 @@ fun LumiSortApp(
     }
   }
 
-  LaunchedEffect(isSdkReady, uiState.networkStatus, admin.adsEnabled, effectiveInterstitialId, effectiveRewardedId) {
-    if (isSdkReady && uiState.networkStatus != NetworkStatus.OFFLINE && admin.adsEnabled) {
-      onReloadAllAds(effectiveInterstitialId, effectiveRewardedId)
+  LaunchedEffect(
+    isSdkReady,
+    uiState.networkStatus,
+    admin.adsEnabled,
+    admin.admobEnabled,
+    admin.interstitialEnabled,
+    admin.rewardedEnabled,
+    effectiveInterstitialId,
+    effectiveRewardedId,
+  ) {
+    if (isSdkReady && uiState.networkStatus != NetworkStatus.OFFLINE && admin.adsEnabled && admin.admobEnabled) {
+      onReloadAllAds(
+        effectiveInterstitialId,
+        effectiveRewardedId,
+        admin.interstitialEnabled,
+        admin.rewardedEnabled,
+      )
+    } else if (isSdkReady) {
+      onReloadAllAds(effectiveInterstitialId, effectiveRewardedId, false, false)
     }
   }
 
@@ -622,6 +636,7 @@ fun LumiSortApp(
               // Exact repeating pattern persisted across restarts: 1 Ad, 2 No Ad, 1 Ad, 2 No Ad...
               if (shouldShowAd &&
                   admin.adsEnabled &&
+                  admin.admobEnabled &&
                   admin.interstitialEnabled &&
                   uiState.networkStatus != NetworkStatus.OFFLINE) {
                 onShowInterstitial(effectiveInterstitialId)
