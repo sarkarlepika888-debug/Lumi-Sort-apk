@@ -1553,7 +1553,7 @@
               </div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0 • 30 MB)</button>
+                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.1 • 30 MB)</button>
                 <button id="useGithubLatestApkBtn" class="btn btn-ghost btn-sm" type="button">Use GitHub Release Latest Link</button>
               </div>
 
@@ -4706,8 +4706,8 @@
     if ($("useRepoPagesApkBtn")) {
       $("useRepoPagesApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = REPO_PAGES_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "1";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.1";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "2";
         if ($("apkFileSizeInput")) $("apkFileSizeInput").value = "30 MB";
         if ($("apkReleaseNotesInput") && !$("apkReleaseNotesInput").value) {
           $("apkReleaseNotesInput").value = "Official LumiSort Android APK — 100 levels, daily rewards, coins leaderboard, themes, and collectible glasses.";
@@ -4718,8 +4718,8 @@
     if ($("useGithubLatestApkBtn")) {
       $("useGithubLatestApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = GITHUB_LATEST_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "1";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.1";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "2";
         if ($("apkFileSizeInput") && !$("apkFileSizeInput").value) $("apkFileSizeInput").value = "30 MB";
         showToast("Filled GitHub Releases latest link — verify release exists, then publish.");
       });
@@ -4744,8 +4744,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 1),
+              versionName: String(old.versionName || "1.0.1").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 2),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -4801,8 +4801,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 1),
+              versionName: String(old.versionName || "1.0.1").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 2),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
