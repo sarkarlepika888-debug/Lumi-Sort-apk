@@ -787,23 +787,45 @@ fun NoInternetModal(
 fun SlowInternetRetryModal(
   onRetry: () -> Unit,
   onDismiss: () -> Unit,
+  errorCode: Int? = null,
+  errorMessage: String = "",
 ) {
+  val isNetworkOrTimeout = errorCode == null || errorCode == 2
+  val titleText =
+    if (isNetworkOrTimeout) "Slow Internet Connection"
+    else "Ad Failed to Load (Code $errorCode)"
+  val bodyText =
+    when {
+      isNetworkOrTimeout ->
+        "The ad could not finish loading due to a slow network. Please try again."
+      errorCode == 3 ->
+        "AdMob returned No Fill (Code 3). Real ads may not fill while your app is under review. Enable Test Ads for your device ID in Admin to verify."
+      errorCode == 1 ->
+        "AdMob returned Invalid Request (Code 1). Check that the Ad Unit ID matches the ad format."
+      errorCode == 0 ->
+        "AdMob returned Internal Error (Code 0). ${errorMessage.ifBlank { "Please try again shortly." }}"
+      errorCode == 8 ->
+        "AdMob App ID is missing or invalid (Code 8)."
+      else ->
+        errorMessage.ifBlank { "AdMob error code $errorCode. Please try again later." }
+    }
+
   ModalContainer(onDismiss = onDismiss, showCloseButton = true) {
     Icon(
-      imageVector = Icons.Filled.Speed,
-      contentDescription = "Slow internet connection",
+      imageVector = if (isNetworkOrTimeout) Icons.Filled.Speed else Icons.Filled.CloudOff,
+      contentDescription = titleText,
       tint = GoldAccent,
       modifier = Modifier.size(48.dp),
     )
     Text(
-      text = "Slow Internet Connection",
+      text = titleText,
       color = GoldAccent,
       style = MaterialTheme.typography.titleLarge,
       fontWeight = FontWeight.Black,
       textAlign = TextAlign.Center,
     )
     Text(
-      text = "The ad could not finish loading due to a slow network. Please try again.",
+      text = bodyText,
       color = TextMuted,
       style = MaterialTheme.typography.bodyMedium,
       textAlign = TextAlign.Center,

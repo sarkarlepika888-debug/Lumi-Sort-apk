@@ -246,6 +246,10 @@ service cloud.firestore {
              data.status is string && data.status in ['request', 'loaded', 'failed', 'watched'] &&
              data.level is int && data.level >= 1 && data.level <= 100 &&
              data.dayKey is string && data.dayKey.size() >= 8 && data.dayKey.size() <= 20 &&
+             (!('errorCode' in data) || (data.errorCode is int && data.errorCode >= -100 && data.errorCode <= 10000)) &&
+             (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 200)) &&
+             (!('isTestAd' in data) || data.isTestAd is bool) &&
+             (!('deviceId' in data) || (data.deviceId is string && data.deviceId.size() <= 120)) &&
              data.createdAt is timestamp && data.createdAt <= request.time;
     }
 
@@ -713,7 +717,8 @@ service cloud.firestore {
                          'userId', 'adType', 'status', 'level', 'dayKey', 'createdAt'
                        ]) &&
                        incoming().keys().hasOnly([
-                         'userId', 'adType', 'status', 'level', 'dayKey', 'createdAt'
+                         'userId', 'adType', 'status', 'level', 'dayKey',
+                         'errorCode', 'errorMessage', 'isTestAd', 'deviceId', 'createdAt'
                        ]) &&
                        isValidAdEvent(incoming());
 

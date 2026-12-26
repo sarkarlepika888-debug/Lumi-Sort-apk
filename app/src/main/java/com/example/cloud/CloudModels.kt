@@ -163,7 +163,7 @@ data class CloudPlayerAnalyticsDoc(
   val countryName: String = "Unknown",
   val timeZoneRegion: String = "UTC",
   val installSource: String = "Unknown",
-  val appVersion: String = "1.0.2",
+  val appVersion: String = "1.0.3",
   val activeDayKey: String = "",
   val firstActiveDayKey: String = "",
   val sessionsCount: Long = 1L,

@@ -438,8 +438,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val state = _uiState.value
     val cfg = state.progress.adminConfig
     if (!cfg.testAdsEnabled) return false
+    val normalizedDeviceId = deviceId.trim()
+    val allowedIds =
+      cfg.testAdsDeviceId
+        .split(',', ';', '\n', ' ')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
     val matchesDevice =
-      cfg.testAdsDeviceId.isNotBlank() && deviceId.isNotBlank() && deviceId == cfg.testAdsDeviceId.trim()
+      normalizedDeviceId.isNotEmpty() &&
+        allowedIds.any { it.equals(normalizedDeviceId, ignoreCase = true) }
     val matchesVerifiedAdmin =
       currentUserEmailVerified &&
         state.signedInEmail?.equals(GameConstants.OWNER_ADMIN_EMAIL, ignoreCase = true) == true
@@ -447,24 +454,31 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun resolveBannerAdId(deviceId: String): String =
-    if (isTestAdsForThisDevice(deviceId)) GameConstants.DEFAULT_BANNER_ID
+    if (isTestAdsForThisDevice(deviceId)) GameConstants.TEST_BANNER_ID
     else _uiState.value.progress.adminConfig.bannerAdUnitId.ifBlank { GameConstants.DEFAULT_BANNER_ID }
 
   fun resolveInterstitialAdId(deviceId: String): String =
-    if (isTestAdsForThisDevice(deviceId)) GameConstants.DEFAULT_INTERSTITIAL_ID
+    if (isTestAdsForThisDevice(deviceId)) GameConstants.TEST_INTERSTITIAL_ID
     else _uiState.value.progress.adminConfig.interstitialAdUnitId.ifBlank { GameConstants.DEFAULT_INTERSTITIAL_ID }
 
   fun resolveRewardedAdId(deviceId: String): String =
-    if (isTestAdsForThisDevice(deviceId)) GameConstants.DEFAULT_REWARDED_ID
+    if (isTestAdsForThisDevice(deviceId)) GameConstants.TEST_REWARDED_ID
     else _uiState.value.progress.adminConfig.rewardedAdUnitId.ifBlank { GameConstants.DEFAULT_REWARDED_ID }
 
-  fun logAdEvent(adType: String, status: String) {
+  fun logAdEvent(
+    adType: String,
+    status: String,
+    errorCode: Int? = null,
+    errorMessage: String = "",
+    isTestAd: Boolean = false,
+    deviceId: String = "",
+  ) {
     val repo = cloudRepo ?: return
     if (_uiState.value.signedInUid == null) return
     val lvl = _uiState.value.progress.currentLevel
     val day = todayKey()
     viewModelScope.launch {
-      runCatching { repo.logAdEvent(adType, status, lvl, day) }
+      runCatching { repo.logAdEvent(adType, status, lvl, day, errorCode, errorMessage, isTestAd, deviceId) }
     }
   }
 
@@ -1096,11 +1110,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  fun markSlowInternetRetry() {
+  fun markSlowInternetRetry(errorCode: Int? = null, errorMessage: String = "") {
     _uiState.update {
       it.copy(
         pendingReward = null,
         adPromptState = AdPromptState.SLOW_INTERNET_RETRY,
+        lastAdErrorCode = errorCode,
+        lastAdErrorMessage = errorMessage.take(200),
       )
     }
   }
@@ -1110,6 +1126,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       it.copy(
         pendingReward = null,
         adPromptState = AdPromptState.NO_INTERNET,
+        lastAdErrorCode = null,
+        lastAdErrorMessage = "",
       )
     }
   }
@@ -1120,6 +1138,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         adPromptState = AdPromptState.NONE,
         pendingReward = null,
         lastFailedReward = null,
+        lastAdErrorCode = null,
+        lastAdErrorMessage = "",
       )
     }
   }

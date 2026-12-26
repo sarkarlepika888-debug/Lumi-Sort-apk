@@ -1553,7 +1553,7 @@
               </div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.2 • 30 MB)</button>
+                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.3 • 30 MB)</button>
                 <button id="useGithubLatestApkBtn" class="btn btn-ghost btn-sm" type="button">Use GitHub Release Latest Link</button>
               </div>
 
@@ -1854,6 +1854,7 @@
               </div>
               <div class="kpi-value" id="bannerLoadedCount">0</div>
               <div class="kpi-sub" id="bannerStatsLine">Req: 0 • Loaded: 0 • Failed: 0 • Watched: 0</div>
+              <div class="kpi-sub" id="bannerErrorLine" style="margin-top:4px;color:#b91c1c;"></div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label-row">
@@ -1862,6 +1863,7 @@
               </div>
               <div class="kpi-value" id="interstitialLoadedCount">0</div>
               <div class="kpi-sub" id="interstitialStatsLine">Req: 0 • Loaded: 0 • Failed: 0 • Watched: 0</div>
+              <div class="kpi-sub" id="interstitialErrorLine" style="margin-top:4px;color:#b91c1c;"></div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label-row">
@@ -1870,7 +1872,19 @@
               </div>
               <div class="kpi-value" id="rewardedLoadedCount">0</div>
               <div class="kpi-sub" id="rewardedStatsLine">Req: 0 • Loaded: 0 • Failed: 0 • Watched: 0</div>
+              <div class="kpi-sub" id="rewardedErrorLine" style="margin-top:4px;color:#b91c1c;"></div>
             </div>
+          </div>
+
+          <div class="card" id="adDiagnosticsCard" style="margin-bottom: 16px;">
+            <div class="card-head">
+              <div>
+                <h3>Latest AdMob Error &amp; Device Diagnostics</h3>
+                <small>Shows real AdMob failure codes (0, 1, 2, 3, 8...) and device ID from v1.0.3+ app builds</small>
+              </div>
+              <button id="useLatestTestDeviceBtn" class="btn btn-ghost btn-sm hidden" type="button">Use as Test Device</button>
+            </div>
+            <div class="kpi-sub" id="adDiagSummary" style="line-height:1.5;">No ad failure error codes recorded yet.</div>
           </div>
 
           <!-- LAST 7 DAYS AD REPORT (ROLLING 7 DAYS) -->
@@ -2268,8 +2282,9 @@
               <div class="toggle-row"><div><div class="toggle-title">Master Ads ON / OFF</div><div class="toggle-sub">Controls all ads across LumiSort</div></div><label class="switch"><input id="ads_on" type="checkbox" checked /><span class="slider"></span></label></div>
               <div class="toggle-row"><div><div class="toggle-title">Test Ads ON / OFF (Admin Device Only)</div><div class="toggle-sub">When ON, ONLY Admin device shows Test Ads. Other users keep Real Ads.</div></div><label class="switch"><input id="test_ads_enabled" type="checkbox" /><span class="slider"></span></label></div>
               <div class="field" style="margin: 8px 0 10px;">
-                <label for="test_ads_device_id">Admin Test Device ID (Android ID)</label>
-                <input id="test_ads_device_id" class="input" type="text" maxlength="120" placeholder="Optional — owner email also gets Test Ads when ON" />
+                <label for="test_ads_device_id">Admin Test Device ID (Android ID — no game login needed)</label>
+                <input id="test_ads_device_id" class="input" type="text" maxlength="120" placeholder="Comma-separated Android IDs or use Ad Report button" />
+                <small style="color:var(--text-muted);font-size:11.5px;">Works without game login when Android ID matches. Owner email also gets Test Ads when logged in.</small>
               </div>
               <div class="toggle-row"><div><div class="toggle-title">Banner Ads</div></div><label class="switch"><input id="banner_ads_on" type="checkbox" checked /><span class="slider"></span></label></div>
               <div class="toggle-row"><div><div class="toggle-title">Interstitial Ads</div></div><label class="switch"><input id="interstitial_ads_on" type="checkbox" checked /><span class="slider"></span></label></div>
@@ -3777,11 +3792,55 @@
       $("adLiveStatusBadge").textContent = statusText;
       $("adLiveStatusBadge").className = statusCls;
 
+      const adMobCodeLabel = (code) => {
+        const map = {
+          0: "Internal Error",
+          1: "Invalid Request (check Unit ID)",
+          2: "Network Error",
+          3: "No Fill (inventory / under review)",
+          4: "Timeout",
+          5: "Cancelled",
+          6: "Not Found",
+          8: "App ID Missing",
+        };
+        return map[code] || "AdMob Error";
+      };
+
+      const latestFailByFmt = { banner: null, interstitial: null, rewarded: null };
+      let latestFailAny = null;
+      let latestDeviceId = "";
+      let latestDeviceMs = 0;
+
+      rollingEvents.forEach((ev) => {
+        const evMs = tsToMillis(ev.createdAt);
+        if (ev.deviceId && evMs >= latestDeviceMs) {
+          latestDeviceMs = evMs;
+          latestDeviceId = String(ev.deviceId).trim();
+        }
+        const t = String(ev.adType || "").toLowerCase();
+        const s = String(ev.status || "").toLowerCase();
+        if (s === "failed" && t in latestFailByFmt) {
+          if (!latestFailByFmt[t] || evMs >= latestFailByFmt[t].ms) {
+            latestFailByFmt[t] = {
+              ms: evMs,
+              adType: t,
+              errorCode: typeof ev.errorCode === "number" ? ev.errorCode : null,
+              errorMessage: String(ev.errorMessage || "").trim(),
+              isTestAd: ev.isTestAd === true,
+              deviceId: String(ev.deviceId || "").trim(),
+            };
+          }
+          if (!latestFailAny || evMs >= latestFailAny.ms) {
+            latestFailAny = latestFailByFmt[t];
+          }
+        }
+      });
+
       // Update per-format live cards
       const fmtList = [
-        { key: "banner", on: masterOn && Boolean(c.banner_ads_on), badge: "bannerFmtBadge", val: "bannerLoadedCount", line: "bannerStatsLine" },
-        { key: "interstitial", on: masterOn && Boolean(c.interstitial_ads_on), badge: "interstitialFmtBadge", val: "interstitialLoadedCount", line: "interstitialStatsLine" },
-        { key: "rewarded", on: masterOn && Boolean(c.rewarded_ads_on), badge: "rewardedFmtBadge", val: "rewardedLoadedCount", line: "rewardedStatsLine" },
+        { key: "banner", on: masterOn && Boolean(c.banner_ads_on), badge: "bannerFmtBadge", val: "bannerLoadedCount", line: "bannerStatsLine", errLine: "bannerErrorLine" },
+        { key: "interstitial", on: masterOn && Boolean(c.interstitial_ads_on), badge: "interstitialFmtBadge", val: "interstitialLoadedCount", line: "interstitialStatsLine", errLine: "interstitialErrorLine" },
+        { key: "rewarded", on: masterOn && Boolean(c.rewarded_ads_on), badge: "rewardedFmtBadge", val: "rewardedLoadedCount", line: "rewardedStatsLine", errLine: "rewardedErrorLine" },
       ];
       fmtList.forEach((f) => {
         const st = fmtStats[f.key];
@@ -3789,7 +3848,44 @@
         $(f.badge).className = `tag ${f.on ? "live" : "off"}`;
         $(f.val).textContent = st.loaded.toLocaleString();
         $(f.line).textContent = `Req: ${st.request} • Loaded: ${st.loaded} • Failed: ${st.failed} • Watched: ${st.watched}`;
+        const errEl = $(f.errLine);
+        if (errEl) {
+          const lf = latestFailByFmt[f.key];
+          if (lf && lf.errorCode !== null) {
+            const modeLabel = lf.isTestAd ? "TEST" : "REAL";
+            errEl.textContent = `Last Error (${modeLabel}): Code ${lf.errorCode} — ${adMobCodeLabel(lf.errorCode)}`;
+          } else {
+            errEl.textContent = "";
+          }
+        }
       });
+
+      const diagEl = $("adDiagSummary");
+      const diagBtn = $("useLatestTestDeviceBtn");
+      if (diagEl) {
+        if (latestFailAny) {
+          const modeLabel = latestFailAny.isTestAd ? "TEST ID" : "REAL ID";
+          const codePart = latestFailAny.errorCode !== null
+            ? `Code ${latestFailAny.errorCode} (${adMobCodeLabel(latestFailAny.errorCode)})`
+            : "No code logged (older APK before v1.0.3)";
+          const msgPart = latestFailAny.errorMessage ? ` • ${escHtml(latestFailAny.errorMessage)}` : "";
+          const devPart = latestDeviceId ? `<br/>Latest Device ID: <code>${escHtml(latestDeviceId)}</code>` : "";
+          diagEl.innerHTML = `<strong>${escHtml(latestFailAny.adType.toUpperCase())}</strong> • ${modeLabel} • <strong>${escHtml(codePart)}</strong>${msgPart}${devPart}`;
+        } else if (latestDeviceId) {
+          diagEl.innerHTML = `No ad errors recorded. Latest Device ID: <code>${escHtml(latestDeviceId)}</code>`;
+        } else {
+          diagEl.textContent = "No ad failure error codes recorded yet. Install v1.0.3 APK to see exact AdMob error codes and your Device ID here.";
+        }
+      }
+      if (diagBtn) {
+        if (latestDeviceId) {
+          diagBtn.classList.remove("hidden");
+          diagBtn.dataset.deviceId = latestDeviceId;
+        } else {
+          diagBtn.classList.add("hidden");
+          diagBtn.dataset.deviceId = "";
+        }
+      }
 
       // Today's Top Performing Ad
       const totalWatched7d = fmtStats.rewarded.watched + fmtStats.interstitial.watched + fmtStats.banner.watched;
@@ -4706,8 +4802,8 @@
     if ($("useRepoPagesApkBtn")) {
       $("useRepoPagesApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = REPO_PAGES_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.2";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "3";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.3";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "4";
         if ($("apkFileSizeInput")) $("apkFileSizeInput").value = "30 MB";
         if ($("apkReleaseNotesInput") && !$("apkReleaseNotesInput").value) {
           $("apkReleaseNotesInput").value = "Official LumiSort Android APK — 100 levels, daily rewards, coins leaderboard, themes, and collectible glasses.";
@@ -4718,8 +4814,8 @@
     if ($("useGithubLatestApkBtn")) {
       $("useGithubLatestApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = GITHUB_LATEST_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.2";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "3";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.3";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "4";
         if ($("apkFileSizeInput") && !$("apkFileSizeInput").value) $("apkFileSizeInput").value = "30 MB";
         showToast("Filled GitHub Releases latest link — verify release exists, then publish.");
       });
@@ -4744,8 +4840,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.2").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 3),
+              versionName: String(old.versionName || "1.0.3").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 4),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -4801,8 +4897,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.2").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 3),
+              versionName: String(old.versionName || "1.0.3").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 4),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -4847,6 +4943,18 @@
       markDirty(true);
       showToast("Test Ad IDs filled — click Publish.");
     });
+
+    if ($("useLatestTestDeviceBtn")) {
+      $("useLatestTestDeviceBtn").addEventListener("click", async () => {
+        const devId = ($("useLatestTestDeviceBtn").dataset.deviceId || "").trim();
+        if (!devId) return;
+        $("test_ads_device_id").value = devId;
+        $("test_ads_enabled").checked = true;
+        markDirty(true);
+        await publishAllControlsLive();
+        showToast(`Test Ads enabled for device ${devId}`);
+      });
+    }
 
     $("playerSearchInput").addEventListener("input", () => renderPlayersTable(liveState.players));
     $("coinPlayerSelect").addEventListener("change", (e) => {

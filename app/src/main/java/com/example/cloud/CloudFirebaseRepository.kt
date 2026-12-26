@@ -530,6 +530,10 @@ class CloudFirebaseRepository(
     status: String,
     level: Int,
     dayKey: String,
+    errorCode: Int? = null,
+    errorMessage: String = "",
+    isTestAd: Boolean = false,
+    deviceId: String = "",
   ): Result<Unit> {
     val uid = auth.currentUser?.uid ?: return Result.success(Unit)
     val safeType = adType.lowercase(Locale.US)
@@ -542,14 +546,26 @@ class CloudFirebaseRepository(
 
     return try {
       val eventDoc =
-        mapOf(
+        mutableMapOf<String, Any>(
           "userId" to uid,
           "adType" to safeType,
           "status" to safeStatus,
           "level" to safeLevel,
           "dayKey" to safeDay,
+          "isTestAd" to isTestAd,
           "createdAt" to FieldValue.serverTimestamp(),
         )
+      if (errorCode != null) {
+        eventDoc["errorCode"] = errorCode
+      }
+      val cleanMsg = errorMessage.trim().take(200)
+      if (cleanMsg.isNotEmpty()) {
+        eventDoc["errorMessage"] = cleanMsg
+      }
+      val cleanDeviceId = deviceId.trim().take(120)
+      if (cleanDeviceId.isNotEmpty()) {
+        eventDoc["deviceId"] = cleanDeviceId
+      }
       db.collection("ad_events").add(eventDoc).await()
       Result.success(Unit)
     } catch (e: CancellationException) {

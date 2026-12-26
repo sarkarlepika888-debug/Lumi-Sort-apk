@@ -18,6 +18,11 @@ object GameConstants {
   const val DEFAULT_INTERSTITIAL_ID = "ca-app-pub-6686907987632310/4729263558"
   const val DEFAULT_REWARDED_ID = "ca-app-pub-6686907987632310/9761419762"
 
+  // Official Google AdMob test unit IDs — used ONLY when Admin enables Test Ads for Admin device
+  const val TEST_BANNER_ID = "ca-app-pub-3940256099942544/6300978111"
+  const val TEST_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
+  const val TEST_REWARDED_ID = "ca-app-pub-3940256099942544/5224354917"
+
   val LIQUID_COLORS =
     listOf(
       Color(0xFFEF4444), // Red
@@ -349,6 +354,8 @@ data class GameUiState(
   val splashProgress: Float = 0f,
   val networkStatus: NetworkStatus = NetworkStatus.ONLINE,
   val adPromptState: AdPromptState = AdPromptState.NONE,
+  val lastAdErrorCode: Int? = null,
+  val lastAdErrorMessage: String = "",
   val lastFailedReward: PendingReward? = null,
   val progress: SavedProgress = SavedProgress(),
   val tubes: List<TubeState> = emptyList(),

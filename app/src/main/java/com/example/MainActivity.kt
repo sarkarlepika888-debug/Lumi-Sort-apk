@@ -122,7 +122,13 @@ class MainActivity : ComponentActivity() {
   private var currentRewardedId = GameConstants.DEFAULT_REWARDED_ID
   private var rewardedEarnedThisShow = false
   private var onRewardedDismissedCallback: (() -> Unit)? = null
-  private var adTelemetryCallback: ((adType: String, status: String) -> Unit)? = null
+  @Volatile private var lastRewardedErrorCode: Int? = null
+  @Volatile private var lastRewardedErrorMessage: String = ""
+  @Volatile private var rewardedLoadFailed = false
+  @Volatile private var interstitialAllowed = true
+  @Volatile private var rewardedAllowed = true
+  private var adTelemetryCallback:
+    ((adType: String, status: String, errorCode: Int?, errorMessage: String) -> Unit)? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -150,8 +156,13 @@ class MainActivity : ComponentActivity() {
           activity = this,
           isSdkReady = isSdkReady,
           isRewardedReady = { rewardedAd != null },
+          getRewardedLoadFailure = {
+            if (rewardedLoadFailed) (lastRewardedErrorCode to lastRewardedErrorMessage) else null
+          },
           onSetAdTelemetry = { cb -> adTelemetryCallback = cb },
           onReloadAllAds = { interId, rewId, shouldLoadInter, shouldLoadRew ->
+            interstitialAllowed = shouldLoadInter
+            rewardedAllowed = shouldLoadRew
             if (currentInterstitialId != interId) {
               currentInterstitialId = interId
               interstitialAd = null
@@ -159,6 +170,9 @@ class MainActivity : ComponentActivity() {
             if (currentRewardedId != rewId) {
               currentRewardedId = rewId
               rewardedAd = null
+              rewardedLoadFailed = false
+              lastRewardedErrorCode = null
+              lastRewardedErrorMessage = ""
             }
             if (shouldLoadInter) loadInterstitialAd(interId) else interstitialAd = null
             if (shouldLoadRew) loadRewardedAd(rewId) else rewardedAd = null
@@ -177,11 +191,11 @@ class MainActivity : ComponentActivity() {
   }
 
   private fun loadInterstitialAd(adUnitId: String) {
-    if (!sdkInitializedState.value || interstitialAd != null || isLoadingInterstitial || adUnitId.isBlank()) {
+    if (!interstitialAllowed || !sdkInitializedState.value || interstitialAd != null || isLoadingInterstitial || adUnitId.isBlank()) {
       return
     }
     isLoadingInterstitial = true
-    adTelemetryCallback?.invoke("interstitial", "request")
+    adTelemetryCallback?.invoke("interstitial", "request", null, "")
     val adRequest = AdRequest.Builder(adUnitId).build()
     InterstitialAd.load(
       adRequest,
@@ -189,13 +203,13 @@ class MainActivity : ComponentActivity() {
         override fun onAdLoaded(ad: InterstitialAd) {
           isLoadingInterstitial = false
           interstitialAd = ad
-          adTelemetryCallback?.invoke("interstitial", "loaded")
+          adTelemetryCallback?.invoke("interstitial", "loaded", null, "")
           ad.adEventCallback =
             object : InterstitialAdEventCallback {
               override fun onAdDismissedFullScreenContent() {
                 runOnUiThread {
                   interstitialAd = null
-                  loadInterstitialAd(currentInterstitialId)
+                  if (interstitialAllowed) loadInterstitialAd(currentInterstitialId)
                 }
               }
 
@@ -203,7 +217,7 @@ class MainActivity : ComponentActivity() {
                 Log.w(TAG, "Interstitial failed to show: $fullScreenContentError")
                 runOnUiThread {
                   interstitialAd = null
-                  loadInterstitialAd(currentInterstitialId)
+                  if (interstitialAllowed) loadInterstitialAd(currentInterstitialId)
                 }
               }
             }
@@ -211,8 +225,10 @@ class MainActivity : ComponentActivity() {
 
         override fun onAdFailedToLoad(adError: LoadAdError) {
           isLoadingInterstitial = false
-          Log.w(TAG, "Interstitial failed to load: $adError")
-          adTelemetryCallback?.invoke("interstitial", "failed")
+          val code = adError.code.value
+          val msg = adError.message
+          Log.w(TAG, "Interstitial failed to load (code=$code): $msg")
+          adTelemetryCallback?.invoke("interstitial", "failed", code, msg)
           interstitialAd = null
         }
       },
@@ -223,27 +239,33 @@ class MainActivity : ComponentActivity() {
     val ad = interstitialAd
     if (ad != null) {
       interstitialAd = null
-      adTelemetryCallback?.invoke("interstitial", "watched")
+      adTelemetryCallback?.invoke("interstitial", "watched", null, "")
       ad.show(this)
-    } else {
+    } else if (interstitialAllowed) {
       loadInterstitialAd(adUnitId)
     }
   }
 
   private fun loadRewardedAd(adUnitId: String) {
-    if (!sdkInitializedState.value || rewardedAd != null || isLoadingRewarded || adUnitId.isBlank()) {
+    if (!rewardedAllowed || !sdkInitializedState.value || rewardedAd != null || isLoadingRewarded || adUnitId.isBlank()) {
       return
     }
     isLoadingRewarded = true
-    adTelemetryCallback?.invoke("rewarded", "request")
+    rewardedLoadFailed = false
+    lastRewardedErrorCode = null
+    lastRewardedErrorMessage = ""
+    adTelemetryCallback?.invoke("rewarded", "request", null, "")
     val adRequest = AdRequest.Builder(adUnitId).build()
     RewardedAd.load(
       adRequest,
       object : AdLoadCallback<RewardedAd> {
         override fun onAdLoaded(ad: RewardedAd) {
           isLoadingRewarded = false
+          rewardedLoadFailed = false
+          lastRewardedErrorCode = null
+          lastRewardedErrorMessage = ""
           rewardedAd = ad
-          adTelemetryCallback?.invoke("rewarded", "loaded")
+          adTelemetryCallback?.invoke("rewarded", "loaded", null, "")
           ad.adEventCallback =
             object : RewardedAdEventCallback {
               override fun onAdDismissedFullScreenContent() {
@@ -254,7 +276,7 @@ class MainActivity : ComponentActivity() {
                   onRewardedDismissedCallback = null
                   rewardedEarnedThisShow = false
                   rewardedAd = null
-                  loadRewardedAd(currentRewardedId)
+                  if (rewardedAllowed) loadRewardedAd(currentRewardedId)
                 }
               }
 
@@ -267,7 +289,7 @@ class MainActivity : ComponentActivity() {
                   onRewardedDismissedCallback = null
                   rewardedEarnedThisShow = false
                   rewardedAd = null
-                  loadRewardedAd(currentRewardedId)
+                  if (rewardedAllowed) loadRewardedAd(currentRewardedId)
                 }
               }
             }
@@ -275,8 +297,13 @@ class MainActivity : ComponentActivity() {
 
         override fun onAdFailedToLoad(adError: LoadAdError) {
           isLoadingRewarded = false
-          Log.w(TAG, "Rewarded failed to load: $adError")
-          adTelemetryCallback?.invoke("rewarded", "failed")
+          val code = adError.code.value
+          val msg = adError.message
+          lastRewardedErrorCode = code
+          lastRewardedErrorMessage = msg
+          rewardedLoadFailed = true
+          Log.w(TAG, "Rewarded failed to load (code=$code): $msg")
+          adTelemetryCallback?.invoke("rewarded", "failed", code, msg)
           rewardedAd = null
         }
       },
@@ -296,13 +323,13 @@ class MainActivity : ComponentActivity() {
       ad.show(this) {
         runOnUiThread {
           rewardedEarnedThisShow = true
-          adTelemetryCallback?.invoke("rewarded", "watched")
+          adTelemetryCallback?.invoke("rewarded", "watched", null, "")
           onEarned()
         }
       }
       true
     } else {
-      loadRewardedAd(adUnitId)
+      if (rewardedAllowed) loadRewardedAd(adUnitId)
       false
     }
   }
@@ -313,7 +340,8 @@ fun LumiSortApp(
   activity: Activity,
   isSdkReady: Boolean,
   isRewardedReady: () -> Boolean,
-  onSetAdTelemetry: ((adType: String, status: String) -> Unit) -> Unit,
+  getRewardedLoadFailure: () -> Pair<Int?, String>?,
+  onSetAdTelemetry: ((adType: String, status: String, errorCode: Int?, errorMessage: String) -> Unit) -> Unit,
   onReloadAllAds: (interstitialId: String, rewardedId: String, loadInterstitial: Boolean, loadRewarded: Boolean) -> Unit,
   onShowInterstitial: (interstitialId: String) -> Unit,
   onShowRewarded: (rewardedId: String, onEarned: () -> Unit, onDismissed: () -> Unit) -> Boolean,
@@ -358,12 +386,16 @@ fun LumiSortApp(
         Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
       }.getOrDefault("")
     }
+  val isTestModeForDevice =
+    admin.testAdsEnabled && viewModel.isTestAdsForThisDevice(deviceId)
   val effectiveBannerId = viewModel.resolveBannerAdId(deviceId)
   val effectiveInterstitialId = viewModel.resolveInterstitialAdId(deviceId)
   val effectiveRewardedId = viewModel.resolveRewardedAdId(deviceId)
 
-  LaunchedEffect(viewModel) {
-    onSetAdTelemetry { adType, status -> viewModel.logAdEvent(adType, status) }
+  LaunchedEffect(viewModel, deviceId, isTestModeForDevice) {
+    onSetAdTelemetry { adType, status, errorCode, errorMessage ->
+      viewModel.logAdEvent(adType, status, errorCode, errorMessage, isTestModeForDevice, deviceId)
+    }
   }
 
   LaunchedEffect(currentUser?.uid, currentUser?.email) {
@@ -460,11 +492,17 @@ fun LumiSortApp(
 
       viewModel.markAdLoading()
       var shown = false
-      for (attempt in 0 until 15) {
-        delay(160)
+      var failureInfo: Pair<Int?, String>? = null
+      for (attempt in 0 until 25) {
+        delay(200)
         if (viewModel.refreshNetworkStatus() == NetworkStatus.OFFLINE) {
           viewModel.markNoInternetPrompt()
           return@LaunchedEffect
+        }
+        val latestFailure = getRewardedLoadFailure()
+        if (latestFailure != null) {
+          failureInfo = latestFailure
+          break
         }
         if (isRewardedReady()) {
           // Dismiss the Compose loading dialog before opening AdActivity to avoid window sync lag
@@ -481,7 +519,10 @@ fun LumiSortApp(
         }
       }
       if (!shown) {
-        viewModel.markSlowInternetRetry()
+        viewModel.markSlowInternetRetry(
+          errorCode = failureInfo?.first,
+          errorMessage = failureInfo?.second.orEmpty(),
+        )
       }
     }
   }
@@ -745,6 +786,8 @@ fun LumiSortApp(
           SlowInternetRetryModal(
             onRetry = { viewModel.retryFailedReward() },
             onDismiss = { viewModel.dismissAdPrompt() },
+            errorCode = uiState.lastAdErrorCode,
+            errorMessage = uiState.lastAdErrorMessage,
           )
         }
         AdPromptState.AD_LOADING -> {
@@ -804,19 +847,21 @@ fun LumiSortApp(
                   val adSize =
                     AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, 360)
                   val request = BannerAdRequest.Builder(effectiveBannerId, adSize).build()
-                  viewModel.logAdEvent("banner", "request")
+                  viewModel.logAdEvent("banner", "request", isTestAd = isTestModeForDevice, deviceId = deviceId)
                   loadAd(
                     request,
                     object : AdLoadCallback<BannerAd> {
                       override fun onAdLoaded(ad: BannerAd) {
                         Log.d(TAG, "Banner ad loaded.")
-                        viewModel.logAdEvent("banner", "loaded")
-                        viewModel.logAdEvent("banner", "watched")
+                        viewModel.logAdEvent("banner", "loaded", isTestAd = isTestModeForDevice, deviceId = deviceId)
+                        viewModel.logAdEvent("banner", "watched", isTestAd = isTestModeForDevice, deviceId = deviceId)
                       }
 
                       override fun onAdFailedToLoad(adError: LoadAdError) {
-                        Log.w(TAG, "Banner ad failed to load: $adError")
-                        viewModel.logAdEvent("banner", "failed")
+                        val code = adError.code.value
+                        val msg = adError.message
+                        Log.w(TAG, "Banner ad failed to load (code=$code): $msg")
+                        viewModel.logAdEvent("banner", "failed", code, msg, isTestModeForDevice, deviceId)
                       }
                     },
                   )
