@@ -31,6 +31,7 @@ data class NotificationItemRow(
   val fcmStatus: String,
   val fcmError: String,
   val expiresAtMs: Long,
+  val createdAtMs: Long = 0L,
 )
 
 data class AdFormatStats(
@@ -110,9 +111,9 @@ data class GameAdControlsState(
   val testAdsEnabled: Boolean = false,
   val testAdsDeviceId: String = "",
   val newUpdateEnabled: Boolean = false,
-  val updateVersion: String = "1.0.6",
+  val updateVersion: String = "1.0.7",
   val updateMessage: String = "",
-  val updateLink: String = "",
+  val updateLink: String = "https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/",
   val existsInDb: Boolean = false,
 )
 

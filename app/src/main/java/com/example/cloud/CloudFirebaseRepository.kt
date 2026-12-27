@@ -219,6 +219,44 @@ class CloudFirebaseRepository(
   }
 
   /**
+   * Streams all active notifications from `notifications` (where `active == true`)
+   * in real time for both signed-in and signed-out players.
+   * When Admin deletes a notification, it immediately disappears from this stream.
+   */
+  fun observeActiveNotifications(): Flow<List<CloudNotificationDoc>> = flow {
+    val query = db.collection("notifications").whereEqualTo("active", true)
+    val path = "notifications"
+    emitAll(
+      query
+        .snapshots()
+        .map { snapshot ->
+          snapshot.documents.mapNotNull { docSnap ->
+            val raw =
+              runCatching {
+                docSnap.toObject(
+                  CloudNotificationDoc::class.java,
+                  DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+                )
+              }.getOrNull() ?: return@mapNotNull null
+            if (raw.id.isBlank()) raw.copy(id = docSnap.id) else raw
+          }
+        }
+        .catch { error ->
+          val firestoreError =
+            generateSequence(error) { it.cause }
+              .filterIsInstance<FirebaseFirestoreException>()
+              .firstOrNull()
+          if (firestoreError == null && error is CancellationException) throw error
+          val exceptionToLog = firestoreError ?: (error as? Exception)
+          if (exceptionToLog != null) {
+            handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+          }
+          throw error
+        }
+    )
+  }
+
+  /**
    * Registers this device's real FCM push token in `fcm_tokens/{sha256(token)}`
    * so Admin Panel can see registered devices and send targeted/broadcast pushes.
    */

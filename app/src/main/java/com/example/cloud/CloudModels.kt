@@ -252,3 +252,17 @@ data class CloudAdminLevelOverrideDoc(
   val syncId: Long = 0L,
   @ServerTimestamp val updatedAt: Timestamp? = null,
 )
+
+@Keep
+@IgnoreExtraProperties
+data class CloudNotificationDoc(
+  @DocumentId val id: String = "",
+  val title: String = "",
+  val message: String = "",
+  val target: String = "all",
+  val active: Boolean = false,
+  val autoSent: Boolean = false,
+  val expiresAt: Timestamp? = null,
+  val createdAt: Timestamp? = null,
+)
+

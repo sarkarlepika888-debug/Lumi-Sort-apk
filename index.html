@@ -1343,12 +1343,15 @@
         <li><a href="#why-play">Why Play</a></li>
       </ul>
 
-      <a href="./release-apk/app-debug.apk?v=1.0.6" download="LumiSort-v1.0.6.apk" class="nav-cta js-apk-download" id="navDownloadBtn" data-dl-control="true">
-        GET APK
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M8 5v14l11-7z"></path>
-        </svg>
-      </a>
+      <div data-dl-control="true" style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;">
+        <a href="./release-apk/app-debug.apk?v=1.0.7" download="LumiSort-v1.0.7.apk" class="nav-cta js-apk-download" id="navDownloadBtn" data-dl-control="true">
+          GET APK
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5v14l11-7z"></path>
+          </svg>
+        </a>
+        <span id="navApkVersionText" style="font-size:10.5px;font-weight:800;color:#475569;line-height:1;">Version 1.0.7</span>
+      </div>
     </div>
   </header>
 
@@ -1421,7 +1424,7 @@
 
         <!-- GIANT GLOSSY GREEN-TO-YELLOW DIRECT APK BUTTON -->
         <div class="download-wrap" data-dl-control="true">
-          <a href="./release-apk/app-debug.apk?v=1.0.6" download="LumiSort-v1.0.6.apk" class="btn-download-big js-apk-download" id="heroDownloadBtn">
+          <a href="./release-apk/app-debug.apk?v=1.0.7" download="LumiSort-v1.0.7.apk" class="btn-download-big js-apk-download" id="heroDownloadBtn">
             <span class="btn-dl-icon" aria-hidden="true">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 4v12"></path>
@@ -1431,9 +1434,10 @@
             </span>
             <span class="btn-dl-copy">
               <span class="btn-dl-title">DOWNLOAD APK NOW</span>
-              <span class="btn-dl-sub" id="heroDlSub">Free Official Android APK • v1.0.6 • 30 MB</span>
+              <span class="btn-dl-sub" id="heroDlSub">Free Official Android APK • v1.0.7 • 30 MB</span>
             </span>
           </a>
+          <div id="heroApkVersionText" style="margin:8px auto 0;font-size:14px;font-weight:900;color:#0f172a;letter-spacing:0.01em;">Version 1.0.7</div>
 
           <div id="apkComingSoonHero" style="display:none;max-width:420px;margin:0 auto 12px;padding:14px 18px;border-radius:16px;background:rgba(255,255,255,0.92);color:#334155;border:2px solid #e2e8f0;font-weight:800;font-size:15px;box-shadow:0 8px 24px rgba(15,23,42,0.08);">
             APK coming soon — check back shortly!
@@ -1696,7 +1700,7 @@
           </div>
           <h2>Ready to Sort &amp; Win?</h2>
           <p>Grab the official LumiSort APK directly from this page and start playing in seconds.</p>
-          <a href="./release-apk/app-debug.apk?v=1.0.6" download="LumiSort-v1.0.6.apk" class="btn-download-big js-apk-download" id="footerDownloadBtn" data-dl-control="true">
+          <a href="./release-apk/app-debug.apk?v=1.0.7" download="LumiSort-v1.0.7.apk" class="btn-download-big js-apk-download" id="footerDownloadBtn" data-dl-control="true">
             <span class="btn-dl-icon" aria-hidden="true">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 4v12"></path>
@@ -1706,9 +1710,10 @@
             </span>
             <span class="btn-dl-copy">
               <span class="btn-dl-title">DOWNLOAD APK NOW</span>
-              <span class="btn-dl-sub" id="footerDlSub">Direct Download • v1.0.6 • 30 MB</span>
+              <span class="btn-dl-sub" id="footerDlSub">Direct Download • v1.0.7 • 30 MB</span>
             </span>
           </a>
+          <div id="footerApkVersionText" data-dl-control="true" style="margin:8px auto 0;font-size:13.5px;font-weight:900;color:#ffffff;letter-spacing:0.01em;">Version 1.0.7</div>
           <div id="apkComingSoonFooter" style="display:none;max-width:380px;margin:0 auto;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,0.92);color:#334155;border:2px solid #e2e8f0;font-weight:800;font-size:14.5px;">
             APK coming soon — check back shortly!
           </div>
@@ -1735,19 +1740,6 @@
     </section>
   </main>
 
-  <!-- LIVE UPDATE NOTIFICATION BANNER (Controlled by Admin Panel → New Update Popup) -->
-  <div id="liveUpdateBanner" role="dialog" aria-live="polite" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(94vw,540px);z-index:9990;background:linear-gradient(135deg,#0f172a,#1e293b);color:#ffffff;border:1.5px solid rgba(52,211,153,0.55);border-radius:18px;padding:14px 16px;box-shadow:0 18px 40px rgba(2,6,23,0.38);">
-    <div style="display:flex;align-items:flex-start;gap:12px;">
-      <div style="flex:1;min-width:0;">
-        <div id="liveUpdateBannerTitle" style="font-weight:900;font-size:15px;color:#34d399;margin-bottom:3px;">New Update Available</div>
-        <div id="liveUpdateBannerMsg" style="font-size:13px;color:#e2e8f0;line-height:1.45;"></div>
-      </div>
-      <button id="liveUpdateBannerClose" type="button" aria-label="Dismiss update notification" style="background:rgba(255,255,255,0.12);border:none;color:#fff;width:30px;height:30px;border-radius:999px;font-size:18px;line-height:1;cursor:pointer;">×</button>
-    </div>
-    <div id="liveUpdateBannerActionWrap" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-      <a id="liveUpdateBannerLink" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border-radius:10px;background:#10b981;color:#fff;font-weight:800;font-size:13px;text-decoration:none;">Update Now</a>
-    </div>
-  </div>
 
   <!-- 6. FOOTER -->
   <footer>
@@ -1794,7 +1786,7 @@
   <aside class="ad-sticky-bottom ad-slot-hidden" id="liveWebsiteAdBanner" aria-label="Sponsored banner">
     <div class="ad-sticky-inner">
       <span class="ad-sticky-text"><span class="ad-badge">Ad</span>LumiSort Official Android Game — 100 Levels • Daily Coins • No Login</span>
-      <a href="./release-apk/app-debug.apk?v=1.0.6" download="LumiSort-v1.0.6.apk" class="ad-sticky-pill js-apk-download" id="stickyDownloadBtn" data-dl-control="true">Get APK</a>
+      <a href="./release-apk/app-debug.apk?v=1.0.7" download="LumiSort-v1.0.7.apk" class="ad-sticky-pill js-apk-download" id="stickyDownloadBtn" data-dl-control="true">Get APK</a>
     </div>
   </aside>
 
@@ -1887,7 +1879,7 @@
       appId: "1:186386684966:android:2355a2af7d82b562fc1ae7",
     };
     const DATABASE_ID = "ai-studio-android-lumisort-4101078d-7e60-4a86-8ca4-8057160ea376";
-    const APP_VERSION_LABEL = "v1.0.6";
+    const APP_VERSION_LABEL = "v1.0.7";
     // Optional: Paste your Google Analytics 4 Measurement ID (e.g. "G-XXXXXXXXXX") to also send hits to GA4.
     const GA4_MEASUREMENT_ID = "";
 
@@ -2020,6 +2012,9 @@
       const notesText = document.getElementById("liveReleaseNotesText");
       const heroSub = document.getElementById("heroDlSub");
       const footerSub = document.getElementById("footerDlSub");
+      const navVerText = document.getElementById("navApkVersionText");
+      const heroVerText = document.getElementById("heroApkVersionText");
+      const footerVerText = document.getElementById("footerApkVersionText");
       const sizeTrust = document.getElementById("heroSizeTrustPill");
       const perkSize = document.getElementById("perkSizeChip");
 
@@ -2028,13 +2023,17 @@
         dlButtons.forEach((btn) => { btn.style.display = "none"; btn.dataset.apkVersion = ""; });
         if (heroComingSoon) heroComingSoon.style.display = "block";
         if (footerComingSoon) footerComingSoon.style.display = "block";
+        if (navVerText) navVerText.style.display = "none";
+        if (heroVerText) heroVerText.style.display = "none";
+        if (footerVerText) footerVerText.style.display = "none";
         if (heroHint) heroHint.style.display = "none";
         if (notesBox) notesBox.style.display = "none";
         return;
       }
 
       const cleanUrl = apk.downloadUrl.trim();
-      const verLabel = `v${String(apk.versionName || "1.0").trim().replace(/^v/i, "")}`;
+      const rawVer = String(apk.versionName || "1.0.7").trim().replace(/^v/i, "");
+      const verLabel = `v${rawVer}`;
       const sizeLabel = String(apk.fileSize || "30 MB").trim();
       const updatedMs = apk.publishedAt && typeof apk.publishedAt.toMillis === "function"
         ? apk.publishedAt.toMillis()
@@ -2067,6 +2066,9 @@
       if (heroComingSoon) heroComingSoon.style.display = "none";
       if (footerComingSoon) footerComingSoon.style.display = "none";
       if (heroHint) heroHint.style.display = "";
+      if (navVerText) { navVerText.style.display = ""; navVerText.textContent = `Version ${rawVer}`; }
+      if (heroVerText) { heroVerText.style.display = ""; heroVerText.textContent = `Version ${rawVer}`; }
+      if (footerVerText) { footerVerText.style.display = ""; footerVerText.textContent = `Version ${rawVer}`; }
       if (heroSub) heroSub.textContent = `Official Android APK • ${verLabel} • ${sizeLabel}${updatedStr ? ` • ${updatedStr}` : ""}`;
       if (footerSub) footerSub.textContent = `Direct Download • ${verLabel} • ${sizeLabel}`;
       if (sizeTrust) sizeTrust.textContent = `Fast ${sizeLabel} Install`;
@@ -2130,38 +2132,6 @@
       `).join("");
     }
 
-    function applyLiveUpdateNotification(ctrl) {
-      const banner = document.getElementById("liveUpdateBanner");
-      if (!banner) return;
-      const enabled = Boolean(ctrl && ctrl.new_update_enabled === true);
-      const ver = String(ctrl?.update_version || "").trim();
-      if (!enabled) {
-        banner.style.display = "none";
-        return;
-      }
-      const titleEl = document.getElementById("liveUpdateBannerTitle");
-      const msgEl = document.getElementById("liveUpdateBannerMsg");
-      const linkWrap = document.getElementById("liveUpdateBannerActionWrap");
-      const linkEl = document.getElementById("liveUpdateBannerLink");
-      const closeBtn = document.getElementById("liveUpdateBannerClose");
-      if (titleEl) titleEl.textContent = ver ? `New Update Available (${ver})` : "New Update Available";
-      if (msgEl) msgEl.textContent = String(ctrl.update_message || "A newer version of LumiSort is ready to download!").trim();
-      const rawLink = String(ctrl.update_link || "").trim();
-      if (isSafeHttpsApkUrl(rawLink) && linkEl && linkWrap) {
-        linkEl.href = rawLink;
-        linkWrap.style.display = "flex";
-      } else if (linkWrap) {
-        linkWrap.style.display = "none";
-      }
-      if (closeBtn) {
-        // Close for this page view only — returns on next visit while Admin keeps update ON.
-        closeBtn.onclick = () => {
-          banner.style.display = "none";
-        };
-      }
-      banner.style.display = "block";
-    }
-
     try {
       const app = initializeApp(firebaseConfig);
       const db = initializeFirestore(app, {}, DATABASE_ID);
@@ -2174,15 +2144,6 @@
         doc(db, "website_controls", "global"),
         (snap) => {
           if (snap.exists()) applyWebsiteControls(snap.data());
-        },
-        () => {}
-      );
-
-      // Listen live to Admin Controls for Website Update Notification banner
-      onSnapshot(
-        doc(db, "adminControls", "global"),
-        (snap) => {
-          applyLiveUpdateNotification(snap.exists() ? snap.data() : null);
         },
         () => {}
       );

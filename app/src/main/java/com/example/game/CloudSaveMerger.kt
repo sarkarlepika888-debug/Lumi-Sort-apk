@@ -141,16 +141,16 @@ object CloudSaveMerger {
 
   /**
    * Compares installedVersion against targetVersion numerically by dot-separated segments.
-   * Returns true if targetVersion is blank (admin forced notice without version) or strictly greater
-   * than installedVersion; returns false once installedVersion >= targetVersion.
+   * Returns true only when targetVersion is non-blank and strictly greater than installedVersion;
+   * returns false when targetVersion is blank or installedVersion >= targetVersion.
    */
   fun isUpdateAvailable(installedVersion: String, targetVersion: String): Boolean {
     val targetClean = targetVersion.trim().removePrefix("v").removePrefix("V").trim()
-    if (targetClean.isEmpty()) return true
+    if (targetClean.isEmpty()) return false
     val installedClean = installedVersion.trim().removePrefix("v").removePrefix("V").trim()
     val installedParts = parseVersionSegments(installedClean)
     val targetParts = parseVersionSegments(targetClean)
-    if (targetParts.isEmpty()) return !installedClean.equals(targetClean, ignoreCase = true)
+    if (targetParts.isEmpty()) return false
     val maxLen = maxOf(installedParts.size, targetParts.size)
     for (i in 0 until maxLen) {
       val instSeg = installedParts.getOrElse(i) { 0 }

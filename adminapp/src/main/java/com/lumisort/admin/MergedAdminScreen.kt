@@ -58,8 +58,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private const val DEFAULT_REPO_APK_URL =
-  "https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/release-apk/app-debug.apk"
+private const val WEBSITE_DOWNLOAD_PAGE_URL =
+  "https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/"
 
 @Composable
 fun MergedAdminScreen(
@@ -103,7 +103,7 @@ fun MergedAdminScreen(
               color = Color(0xFF0F172A),
             )
             Text(
-              "Website + App Merged Panel (v1.1.0)",
+              "Website + App Merged Panel (v1.2.0)",
               style = MaterialTheme.typography.labelMedium,
               color = Color(0xFF64748B),
             )
@@ -366,7 +366,7 @@ private fun AppAdminSection(
         OutlinedTextField(
           value = updVersion,
           onValueChange = { updVersion = it },
-          label = { Text("Update Version (e.g. 1.0.6)") },
+          label = { Text("Update Version (e.g. 1.0.7)") },
           singleLine = true,
           modifier = Modifier.fillMaxWidth().testTag("update_version_input"),
         )
@@ -385,11 +385,11 @@ private fun AppAdminSection(
         )
         OutlinedButton(
           onClick = {
-            updLink = DEFAULT_REPO_APK_URL
-            if (updVersion.isBlank()) updVersion = "1.0.6"
+            updLink = WEBSITE_DOWNLOAD_PAGE_URL
+            if (updVersion.isBlank()) updVersion = "1.0.7"
           },
           modifier = Modifier.fillMaxWidth().height(48.dp),
-        ) { Text("Use Current Game APK Link") }
+        ) { Text("Use Website Download Page Link") }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           Button(
             onClick = { onPublishNewUpdate(true, updVersion, updMessage, updLink) },

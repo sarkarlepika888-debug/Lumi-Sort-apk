@@ -649,10 +649,10 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(chatId);
     }
 
-    // 9. Admin Notifications Log (active broadcasts readable by signed-in users; admin manages all)
+    // 9. Admin Notifications Log (active broadcasts readable by all app users in real time; admin manages all)
     match /notifications/{notifId} {
-      allow get: if isValidId(notifId) && (isAdmin() || (isSignedIn() && existing().active == true));
-      allow list: if isAdmin() || (isSignedIn() && resource.data.active == true);
+      allow get: if isValidId(notifId) && (isAdmin() || existing().active == true);
+      allow list: if isAdmin() || resource.data.active == true;
 
       allow create: if isAdmin() &&
                        isValidId(notifId) &&

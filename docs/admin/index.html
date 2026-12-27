@@ -1561,7 +1561,7 @@
               </div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.6 • 30 MB)</button>
+                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.7 • 30 MB)</button>
                 <button id="useGithubLatestApkBtn" class="btn btn-ghost btn-sm" type="button">Use GitHub Release Latest Link</button>
               </div>
 
@@ -2192,14 +2192,14 @@
               <div class="toggle-row" style="margin-bottom: 14px;">
                 <div>
                   <div class="toggle-title">Popup Status (ON / OFF)</div>
-                  <div class="toggle-sub">Turn OFF to hide the popup in the app and the banner on the website.</div>
+                  <div class="toggle-sub">Shows inside the LumiSort app until players install this version or you turn it OFF. (Never shown on website.)</div>
                 </div>
                 <label class="switch"><input id="new_update_enabled" type="checkbox" /><span class="slider"></span></label>
               </div>
 
               <div class="field">
                 <label for="update_version">Version</label>
-                <input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.6" />
+                <input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.7" />
               </div>
 
               <div class="field">
@@ -2209,10 +2209,10 @@
 
               <div class="field">
                 <label for="update_link">Update Link (must start with https://)</label>
-                <input id="update_link" class="input" type="url" maxlength="500" placeholder="https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/release-apk/app-debug.apk" />
+                <input id="update_link" class="input" type="url" maxlength="500" placeholder="https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/" />
               </div>
 
-              <button id="fillUpdateApkLinkBtn" class="btn btn-ghost btn-sm" type="button" style="width:100%; margin-bottom:12px;">Use Current APK Download Link</button>
+              <button id="fillUpdateApkLinkBtn" class="btn btn-ghost btn-sm" type="button" style="width:100%; margin-bottom:12px;">Use Website Download Page Link</button>
 
               <div style="display:grid; gap:10px;">
                 <button id="publishNewUpdateBtn" class="btn btn-primary" style="width:100%; padding:13px 16px; font-size:14.5px;" type="button">Send / Publish Update</button>
@@ -2230,9 +2230,9 @@
               <div id="newUpdatePreviewBox" style="background:#0f172a; color:#f8fafc; border-radius:16px; padding:22px; text-align:center; border:1px solid #334155;">
                 <div style="font-size:12px; font-weight:800; color:#34d399; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;" id="previewUpdateState">Currently OFF (Hidden)</div>
                 <div style="font-size:19px; font-weight:900; margin-bottom:4px;">New Update Available</div>
-                <div style="font-size:13px; font-weight:800; color:#fbbf24; margin-bottom:10px;" id="previewUpdateVersion">Version 1.0.6</div>
+                <div style="font-size:13px; font-weight:800; color:#fbbf24; margin-bottom:10px;" id="previewUpdateVersion">Version 1.0.7</div>
                 <div style="font-size:13.5px; color:#cbd5e1; margin-bottom:16px;" id="previewUpdateMessage">A newer version of LumiSort is ready with improvements and fixes.</div>
-                <div style="display:inline-block; background:#10b981; color:#fff; font-weight:800; padding:10px 22px; border-radius:10px; font-size:13.5px;">Update Now</div>
+                <div style="display:inline-block; background:#10b981; color:#fff; font-weight:800; padding:10px 22px; border-radius:10px; font-size:13.5px;">Get It</div>
               </div>
             </div>
           </div>
@@ -3083,7 +3083,7 @@
 
     function renderNewUpdateStatusUI() {
       const enabled = Boolean($("new_update_enabled")?.checked);
-      const version = ($("update_version")?.value || "").trim() || "1.0.6";
+      const version = ($("update_version")?.value || "").trim() || "1.0.7";
       const message = ($("update_message")?.value || "").trim() || "A newer version of LumiSort is ready with improvements and fixes.";
       if ($("newUpdateStatusBadge")) {
         $("newUpdateStatusBadge").textContent = enabled ? "ON — LIVE" : "OFF — HIDDEN";
@@ -3100,8 +3100,8 @@
       }
       if ($("dashNewUpdateQuickText")) {
         $("dashNewUpdateQuickText").textContent = enabled
-          ? `LIVE right now: Version ${version} — "${message.slice(0, 70)}${message.length > 70 ? "..." : ""}"`
-          : "Currently OFF. Open to turn ON, write your message, and publish to app & website.";
+          ? `LIVE right now in app: Version ${version} — "${message.slice(0, 70)}${message.length > 70 ? "..." : ""}"`
+          : "Currently OFF. Open to turn ON, write your message, and publish to app users.";
       }
       if ($("previewUpdateState")) {
         $("previewUpdateState").textContent = enabled ? "Currently ON (Showing to Users)" : "Currently OFF (Hidden)";
@@ -4863,6 +4863,7 @@
       }
     }
 
+    const WEBSITE_DOWNLOAD_PAGE_URL = "https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/";
     const REPO_PAGES_APK_URL = "https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/release-apk/app-debug.apk";
     const GITHUB_LATEST_APK_URL = "https://github.com/sarkarlepika888-debug/Lumi-Sort-apk/releases/latest/download/app-debug.apk";
 
@@ -5101,8 +5102,8 @@
     if ($("useRepoPagesApkBtn")) {
       $("useRepoPagesApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = REPO_PAGES_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.6";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "7";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.7";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "8";
         if ($("apkFileSizeInput")) $("apkFileSizeInput").value = "30 MB";
         if ($("apkReleaseNotesInput") && !$("apkReleaseNotesInput").value) {
           $("apkReleaseNotesInput").value = "Official LumiSort Android APK — 100 levels, daily rewards, coins leaderboard, themes, and collectible glasses.";
@@ -5113,8 +5114,8 @@
     if ($("useGithubLatestApkBtn")) {
       $("useGithubLatestApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = GITHUB_LATEST_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.6";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "7";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.7";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "8";
         if ($("apkFileSizeInput") && !$("apkFileSizeInput").value) $("apkFileSizeInput").value = "30 MB";
         showToast("Filled GitHub Releases latest link — verify release exists, then publish.");
       });
@@ -5139,8 +5140,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.6").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 7),
+              versionName: String(old.versionName || "1.0.7").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 8),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -5196,8 +5197,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.6").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 7),
+              versionName: String(old.versionName || "1.0.7").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 8),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -5463,11 +5464,11 @@
 
     if ($("fillUpdateApkLinkBtn")) {
       $("fillUpdateApkLinkBtn").addEventListener("click", () => {
-        if ($("update_link")) $("update_link").value = REPO_PAGES_APK_URL;
-        if ($("update_version") && !$("update_version").value) $("update_version").value = "1.0.6";
+        if ($("update_link")) $("update_link").value = WEBSITE_DOWNLOAD_PAGE_URL;
+        if ($("update_version") && !$("update_version").value) $("update_version").value = "1.0.7";
         renderNewUpdateStatusUI();
         markDirty(true);
-        showToast("Filled APK link — tap Send / Publish Update to notify users.");
+        showToast("Filled website download page link — tap Send / Publish Update to notify app users.");
       });
     }
 

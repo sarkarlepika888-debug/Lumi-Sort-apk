@@ -252,18 +252,22 @@ class LumiSortMessagingService : FirebaseMessagingService() {
       }
     }
 
-    fun clearAllIfDeleted(context: Context, activeNotifId: String?) {
+    fun clearAllIfDeleted(context: Context, activeNotifIds: Set<String>) {
       val shown = readIdSet(context, KEY_SHOWN_IDS)
       val deleted = readIdSet(context, KEY_DELETED_IDS)
       val manager = context.getSystemService(NotificationManager::class.java) ?: return
       for (id in shown) {
-        if (id in deleted || (activeNotifId != null && id != activeNotifId)) {
+        if (id in deleted || id !in activeNotifIds) {
           runCatching {
             manager.cancel(id, id.hashCode())
             manager.cancel(id.hashCode())
           }
         }
       }
+    }
+
+    fun clearAllIfDeleted(context: Context, activeNotifId: String?) {
+      clearAllIfDeleted(context, if (activeNotifId.isNullOrBlank()) emptySet() else setOf(activeNotifId))
     }
 
     suspend fun subscribeAndSyncToken(

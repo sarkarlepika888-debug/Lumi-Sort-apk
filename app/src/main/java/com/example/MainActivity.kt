@@ -87,6 +87,7 @@ import com.example.ui.components.DailyBonusModal
 import com.example.ui.components.LeaderboardModal
 import com.example.ui.components.NewUpdateModal
 import com.example.ui.components.NoInternetModal
+import com.example.ui.components.NotificationBannerStack
 import com.example.ui.components.SettingsModal
 import com.example.ui.components.SlowInternetRetryModal
 import com.example.ui.components.SpecialOfferModal
@@ -812,17 +813,20 @@ fun LumiSortApp(
       }
 
       if (uiState.showUpdateModal) {
-        val safeUrl = admin.updateLink.trim()
-        val canOpen = CloudSaveMerger.isSafeUpdateUrl(safeUrl)
+        val rawUrl = admin.updateLink.trim()
+        val pointsToRawApk =
+          rawUrl.endsWith(".apk", ignoreCase = true) ||
+            rawUrl.contains("/release-apk/", ignoreCase = true)
+        val targetUrl =
+          if (CloudSaveMerger.isSafeUpdateUrl(rawUrl) && !pointsToRawApk) rawUrl
+          else GameConstants.DEFAULT_UPDATE_PAGE_URL
         NewUpdateModal(
           versionLabel = admin.updateVersion,
           message = admin.updateMessage,
-          canOpenLink = canOpen,
+          canOpenLink = true,
           onUpdateNow = {
-            if (canOpen) {
-              runCatching {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
-              }
+            runCatching {
+              context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)))
             }
             viewModel.dismissUpdateModal()
           },
@@ -850,6 +854,15 @@ fun LumiSortApp(
           AdLoadingModal(onCancel = { viewModel.cancelPendingReward() })
         }
         AdPromptState.NONE -> Unit
+      }
+
+      // Top real-time dismissible notification banners (unlimited, never blocks gameplay)
+      if (uiState.screen != ScreenRoute.SPLASH && uiState.activeNotifications.isNotEmpty()) {
+        NotificationBannerStack(
+          notifications = uiState.activeNotifications,
+          onDismiss = { notifId -> viewModel.dismissNotification(notifId) },
+          modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding(),
+        )
       }
 
       // Floating Toast Banner

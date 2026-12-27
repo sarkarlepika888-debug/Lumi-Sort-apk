@@ -50,6 +50,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   @Volatile private var updatePopupDismissedForEntry: Boolean = false
   @Volatile private var lastAppliedAdminLevelSyncId: Int = 0
   @Volatile private var pendingAdminLevelToLoad: Int? = null
+  @Volatile private var dismissedNotifIds: Set<String> = emptySet()
+  @Volatile private var lastSeenActiveNotifIds: Set<String> = emptySet()
 
   init {
     viewModelScope.launch {
@@ -72,6 +74,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       val persistedPending = runCatching { repository.getPendingCloudSync() }.getOrDefault(false)
       val persistedSyncMs = runCatching { repository.getLastCloudSyncMs() }.getOrDefault(0L)
       lastAppliedAdminLevelSyncId = runCatching { repository.getLastAdminLevelSyncId() }.getOrDefault(0)
+      dismissedNotifIds = runCatching { repository.getDismissedNotifIds() }.getOrDefault(emptySet())
       isProgressLoaded = true
       if (needsSave) {
         runCatching { repository.saveProgress(initialProgress) }
@@ -235,30 +238,89 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     broadcastJob?.cancel()
     broadcastJob =
       viewModelScope.launch {
-        repo
-          .observeLatestBroadcast()
-          .catch { error ->
-            val firestoreError =
-              generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-          }
-          .collect { doc ->
-            val appCtx = getApplication<Application>()
-            if (doc == null || !doc.active || doc.notifId.isBlank()) {
-              // Deleted or disabled in Admin Panel -> cancel from notification bar and block forever.
-              val deletedId = doc?.notifId.orEmpty()
-              if (deletedId.isNotBlank()) {
-                LumiSortMessagingService.cancelAndBlockNotification(appCtx, deletedId)
-              }
-              LumiSortMessagingService.clearAllIfDeleted(appCtx, activeNotifId = null)
-            } else {
-              // Keep notification bar clean by removing any previously deleted notifications.
-              LumiSortMessagingService.clearAllIfDeleted(appCtx, activeNotifId = doc.notifId)
+        while (true) {
+          var shouldRetry = false
+          repo
+            .observeActiveNotifications()
+            .catch { error ->
+              val firestoreError =
+                generateSequence(error) { it.cause }
+                  .filterIsInstance<FirebaseFirestoreException>()
+                  .firstOrNull()
+              if (firestoreError == null && error is CancellationException) throw error
+              shouldRetry = true
             }
-          }
+            .collect { docs ->
+              val appCtx = getApplication<Application>()
+              val nowMs = System.currentTimeMillis()
+              val activeItems =
+                docs
+                  .filter { doc ->
+                    doc.active &&
+                      doc.id.isNotBlank() &&
+                      (doc.title.isNotBlank() || doc.message.isNotBlank()) &&
+                      run {
+                        val expMs = doc.expiresAt?.toDate()?.time ?: 0L
+                        expMs == 0L || nowMs <= expMs
+                      }
+                  }
+                  .map { doc ->
+                    val createdMs = doc.createdAt?.toDate()?.time ?: 0L
+                    val expiresMs = doc.expiresAt?.toDate()?.time ?: 0L
+                    InAppNotificationItem(
+                      id = doc.id,
+                      title = doc.title.trim().ifBlank { "LumiSort" },
+                      message = doc.message.trim(),
+                      createdAtMs = createdMs,
+                      expiresAtMs = expiresMs,
+                    )
+                  }
+                  .sortedWith(
+                    compareByDescending<InAppNotificationItem> { it.createdAtMs }
+                      .thenByDescending { it.id }
+                  )
+
+              val activeIds = activeItems.map { it.id }.toSet()
+              val removedIds = lastSeenActiveNotifIds - activeIds
+              for (removedId in removedIds) {
+                LumiSortMessagingService.cancelAndBlockNotification(appCtx, removedId)
+              }
+              LumiSortMessagingService.clearAllIfDeleted(appCtx, activeIds)
+              lastSeenActiveNotifIds = activeIds
+
+              val currentDismissed = dismissedNotifIds
+              for (item in activeItems) {
+                if (item.id !in currentDismissed) {
+                  LumiSortMessagingService.showSystemPushNotification(
+                    context = appCtx,
+                    notifId = item.id,
+                    title = item.title,
+                    message = item.message,
+                    expiresAtMs = item.expiresAtMs,
+                  )
+                }
+              }
+
+              val visibleItems = activeItems.filter { it.id !in currentDismissed }
+              _uiState.update { it.copy(activeNotifications = visibleItems) }
+            }
+          if (!shouldRetry) break
+          delay(4_000L)
+        }
       }
+  }
+
+  fun dismissNotification(notifId: String) {
+    val cleanId = notifId.trim()
+    if (cleanId.isEmpty()) return
+    dismissedNotifIds = dismissedNotifIds + cleanId
+    _uiState.update { state ->
+      state.copy(activeNotifications = state.activeNotifications.filterNot { it.id == cleanId })
+    }
+    LumiSortMessagingService.cancelAndBlockNotification(getApplication(), cleanId)
+    viewModelScope.launch {
+      runCatching { repository.addDismissedNotifId(cleanId) }
+    }
   }
 
   private fun startAdminLevelOverrideListener() {

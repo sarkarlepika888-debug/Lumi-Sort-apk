@@ -62,8 +62,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.IconButton
 import com.example.R
 import com.example.game.GameConstants
+import com.example.game.InAppNotificationItem
 import com.example.ui.theme.EmeraldAccent
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.ModalBgBottom
@@ -942,7 +946,7 @@ fun NewUpdateModal(
     )
     if (canOpenLink) {
       ModalPrimaryButton(
-        text = "Update Now",
+        text = "Get It",
         testTag = "update_now_button",
         onClick = onUpdateNow,
       )
@@ -954,4 +958,80 @@ fun NewUpdateModal(
     )
   }
 }
+
+@Composable
+fun NotificationBannerStack(
+  notifications: List<InAppNotificationItem>,
+  onDismiss: (String) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  if (notifications.isEmpty()) return
+  Column(
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .widthIn(max = 420.dp)
+        .heightIn(max = 220.dp)
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = 12.dp, vertical = 8.dp),
+  ) {
+    notifications.forEach { notif ->
+      Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier =
+          Modifier.testTag("in_app_notif_banner_${notif.id}")
+            .fillMaxWidth()
+            .shadow(14.dp, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+              Brush.horizontalGradient(
+                listOf(Color(0xF5111B33), Color(0xF50B1224))
+              )
+            )
+            .border(1.dp, SkyAccent.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+            .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+      ) {
+        Icon(
+          imageVector = Icons.Filled.NotificationsActive,
+          contentDescription = "Notification",
+          tint = GoldAccent,
+          modifier = Modifier.padding(top = 2.dp).size(22.dp),
+        )
+        Column(
+          verticalArrangement = Arrangement.spacedBy(2.dp),
+          modifier = Modifier.weight(1f),
+        ) {
+          Text(
+            text = notif.title.ifBlank { "LumiSort" },
+            color = Color.White,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.ExtraBold,
+          )
+          if (notif.message.isNotBlank()) {
+            Text(
+              text = notif.message,
+              color = TextMuted,
+              style = MaterialTheme.typography.bodySmall,
+              fontSize = 12.sp,
+            )
+          }
+        }
+        IconButton(
+          onClick = { onDismiss(notif.id) },
+          modifier = Modifier.testTag("in_app_notif_close_${notif.id}"),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Close,
+            contentDescription = "Close notification",
+            tint = Color.White,
+            modifier = Modifier.size(18.dp),
+          )
+        }
+      }
+    }
+  }
+}
+
 

@@ -414,7 +414,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                   testAdsEnabled = d["test_ads_enabled"] as? Boolean ?: false,
                   testAdsDeviceId = d["test_ads_device_id"] as? String ?: "",
                   newUpdateEnabled = d["new_update_enabled"] as? Boolean ?: false,
-                  updateVersion = d["update_version"] as? String ?: "1.0.6",
+                  updateVersion = d["update_version"] as? String ?: "1.0.7",
                   updateMessage = d["update_message"] as? String ?: "",
                   updateLink = d["update_link"] as? String ?: "",
                   existsInDb = true,
@@ -475,6 +475,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           snap?.documents?.map { doc ->
             val d = doc.data.orEmpty()
             val expMs = (d["expiresAt"] as? Timestamp)?.toDate()?.time ?: 0L
+            val createdMs = (d["createdAt"] as? Timestamp)?.toDate()?.time ?: 0L
             NotificationItemRow(
               id = doc.id,
               title = (d["title"] as? String).orEmpty(),
@@ -483,8 +484,9 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
               fcmStatus = (d["fcmStatus"] as? String).orEmpty().ifBlank { "queued" },
               fcmError = (d["fcmError"] as? String).orEmpty(),
               expiresAtMs = expMs,
+              createdAtMs = createdMs,
             )
-          }?.sortedByDescending { it.expiresAtMs }
+          }?.sortedWith(compareByDescending<NotificationItemRow> { it.createdAtMs }.thenByDescending { it.expiresAtMs })
             .orEmpty()
         _ui.update { it.copy(notifications = rows) }
       }

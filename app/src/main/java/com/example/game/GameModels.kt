@@ -66,6 +66,7 @@ object GameConstants {
     }
 
   const val OWNER_ADMIN_EMAIL = "sarkarlepika888@gmail.com"
+  const val DEFAULT_UPDATE_PAGE_URL = "https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/"
 }
 
 enum class PlayerAvatar(
@@ -388,8 +389,17 @@ data class GameUiState(
   val banReason: String = "",
   val cloudLeaderboardPlayers: List<CloudLeaderboardPlayer> = emptyList(),
   val showUpdateModal: Boolean = false,
+  val activeNotifications: List<InAppNotificationItem> = emptyList(),
   val pendingCloudSync: Boolean = false,
   val lastCloudSyncMs: Long = 0L,
   val isCloudSyncing: Boolean = false,
   val isAdminVerified: Boolean = false,
+)
+
+data class InAppNotificationItem(
+  val id: String,
+  val title: String,
+  val message: String,
+  val createdAtMs: Long = 0L,
+  val expiresAtMs: Long = 0L,
 )
