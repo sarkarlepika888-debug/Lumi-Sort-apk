@@ -90,7 +90,6 @@ class ProgressRepository(private val context: Context) {
     val PENDING_CLOUD_SYNC = booleanPreferencesKey("pending_cloud_sync")
     val LAST_CLOUD_SYNC_MS = longPreferencesKey("last_cloud_sync_ms")
     val LAST_SEEN_NOTIF_ID = stringPreferencesKey("last_seen_notif_id")
-    val DISMISSED_UPDATE_VERSION = stringPreferencesKey("dismissed_update_version")
     val LAST_ADMIN_LEVEL_SYNC_ID = intPreferencesKey("last_admin_level_sync_id")
   }
 
@@ -199,13 +198,6 @@ class ProgressRepository(private val context: Context) {
 
   suspend fun setLastSeenNotifId(notifId: String) {
     context.dataStore.edit { prefs -> prefs[Keys.LAST_SEEN_NOTIF_ID] = notifId }
-  }
-
-  suspend fun getDismissedUpdateVersion(): String =
-    context.dataStore.data.first()[Keys.DISMISSED_UPDATE_VERSION] ?: ""
-
-  suspend fun setDismissedUpdateVersion(version: String) {
-    context.dataStore.edit { prefs -> prefs[Keys.DISMISSED_UPDATE_VERSION] = version }
   }
 
   suspend fun getLastAdminLevelSyncId(): Int =

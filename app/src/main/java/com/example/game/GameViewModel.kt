@@ -47,10 +47,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   @Volatile private var isProgressLoaded = false
   @Volatile private var currentUserEmailVerified = false
   @Volatile private var hasRestoredCloudSaveForUid: String? = null
-  @Volatile private var dismissedUpdateVersion: String = ""
+  @Volatile private var updatePopupDismissedForEntry: Boolean = false
   @Volatile private var lastAppliedAdminLevelSyncId: Int = 0
   @Volatile private var pendingAdminLevelToLoad: Int? = null
-  @Volatile private var wasNewUpdateEnabled: Boolean? = null
 
   init {
     viewModelScope.launch {
@@ -72,7 +71,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       }
       val persistedPending = runCatching { repository.getPendingCloudSync() }.getOrDefault(false)
       val persistedSyncMs = runCatching { repository.getLastCloudSyncMs() }.getOrDefault(0L)
-      dismissedUpdateVersion = runCatching { repository.getDismissedUpdateVersion() }.getOrDefault("")
       lastAppliedAdminLevelSyncId = runCatching { repository.getLastAdminLevelSyncId() }.getOrDefault(0)
       isProgressLoaded = true
       if (needsSave) {
@@ -132,26 +130,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  private fun updateSignature(config: AdminConfig): String {
-    val v = config.updateVersion.trim().ifBlank { "latest" }
-    val m = config.updateMessage.trim().hashCode()
-    return "${v}_$m"
-  }
-
   private fun shouldShowUpdateModal(config: AdminConfig, screen: ScreenRoute): Boolean {
     if (screen == ScreenRoute.SPLASH) return false
     if (!config.newUpdateEnabled) return false
-    return updateSignature(config) != dismissedUpdateVersion
+    if (!CloudSaveMerger.isUpdateAvailable(BuildConfig.VERSION_NAME, config.updateVersion)) {
+      return false
+    }
+    return !updatePopupDismissedForEntry
   }
 
   private fun applyRemoteConfig(remoteConfig: AdminConfig) {
-    val prevEnabled = wasNewUpdateEnabled
-    wasNewUpdateEnabled = remoteConfig.newUpdateEnabled
-    // If Admin turned update popup OFF and later turns it ON again, clear local dismiss flag so users see it immediately.
-    if (prevEnabled == false && remoteConfig.newUpdateEnabled) {
-      dismissedUpdateVersion = ""
-      viewModelScope.launch { runCatching { repository.setDismissedUpdateVersion("") } }
-    }
     var updatedToPersist: SavedProgress? = null
     _uiState.update { state ->
       val nextProgress = state.progress.copy(adminConfig = remoteConfig)
@@ -333,9 +321,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun dismissUpdateModal() {
-    val versionKey = updateSignature(_uiState.value.progress.adminConfig)
-    dismissedUpdateVersion = versionKey
-    viewModelScope.launch { runCatching { repository.setDismissedUpdateVersion(versionKey) } }
+    // Only closes for this app entry — never persists permanently so it returns next time the user enters.
+    updatePopupDismissedForEntry = true
     _uiState.update { it.copy(showUpdateModal = false) }
   }
 
@@ -421,6 +408,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   fun onAppForeground() {
     refreshRemoteConfigNow()
     checkAndSettleTournament()
+    _uiState.update { state ->
+      state.copy(showUpdateModal = shouldShowUpdateModal(state.progress.adminConfig, state.screen))
+    }
     if (broadcastJob?.isActive != true) {
       startBroadcastSync()
     }
@@ -432,6 +422,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun onAppBackground() {
+    // Reset transient dismiss flag when leaving the app so the update popup returns on next entry.
+    updatePopupDismissedForEntry = false
     val repo = cloudRepo ?: return
     if (_uiState.value.signedInUid != null) {
       val snapshot = _uiState.value.progress

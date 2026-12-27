@@ -288,4 +288,19 @@ class CloudSaveAndAdsTest {
     assertTrue(id1.matches(Regex("^[a-f0-9]{64}$")))
     assertFalse(id1 == id3)
   }
+
+  @Test
+  fun isUpdateAvailableComparesVersionsNumerically() {
+    assertTrue(CloudSaveMerger.isUpdateAvailable("1.0.5", "1.0.6"))
+    assertTrue(CloudSaveMerger.isUpdateAvailable("1.0.9", "1.0.10"))
+    assertTrue(CloudSaveMerger.isUpdateAvailable("1.0.5", "v1.0.6"))
+    assertTrue(CloudSaveMerger.isUpdateAvailable("1.0", "1.0.1"))
+    assertTrue(CloudSaveMerger.isUpdateAvailable("1.0.6", ""))
+    assertTrue(CloudSaveMerger.isUpdateAvailable("1.0.6", "   "))
+    assertFalse(CloudSaveMerger.isUpdateAvailable("1.0.6", "1.0.6"))
+    assertFalse(CloudSaveMerger.isUpdateAvailable("1.0.6", "v1.0.6"))
+    assertFalse(CloudSaveMerger.isUpdateAvailable("1.0.7", "1.0.6"))
+    assertFalse(CloudSaveMerger.isUpdateAvailable("1.1.0", "1.0.9"))
+    assertFalse(CloudSaveMerger.isUpdateAvailable("2.0", "1.9.9"))
+  }
 }

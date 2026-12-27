@@ -138,4 +138,34 @@ object CloudSaveMerger {
     val clean = url.trim()
     return clean.startsWith("https://", ignoreCase = true) && clean.length >= 10
   }
+
+  /**
+   * Compares installedVersion against targetVersion numerically by dot-separated segments.
+   * Returns true if targetVersion is blank (admin forced notice without version) or strictly greater
+   * than installedVersion; returns false once installedVersion >= targetVersion.
+   */
+  fun isUpdateAvailable(installedVersion: String, targetVersion: String): Boolean {
+    val targetClean = targetVersion.trim().removePrefix("v").removePrefix("V").trim()
+    if (targetClean.isEmpty()) return true
+    val installedClean = installedVersion.trim().removePrefix("v").removePrefix("V").trim()
+    val installedParts = parseVersionSegments(installedClean)
+    val targetParts = parseVersionSegments(targetClean)
+    if (targetParts.isEmpty()) return !installedClean.equals(targetClean, ignoreCase = true)
+    val maxLen = maxOf(installedParts.size, targetParts.size)
+    for (i in 0 until maxLen) {
+      val instSeg = installedParts.getOrElse(i) { 0 }
+      val targSeg = targetParts.getOrElse(i) { 0 }
+      if (targSeg > instSeg) return true
+      if (targSeg < instSeg) return false
+    }
+    return false
+  }
+
+  private fun parseVersionSegments(version: String): List<Int> {
+    if (version.isEmpty()) return emptyList()
+    return version
+      .split('.', '-', '_')
+      .takeWhile { seg -> seg.isNotEmpty() && seg.all { it.isDigit() } }
+      .mapNotNull { it.toIntOrNull() }
+  }
 }

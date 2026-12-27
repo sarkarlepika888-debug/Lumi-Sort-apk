@@ -44,6 +44,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   private var rawScreenEvents: List<Map<String, Any?>> = emptyList()
   private var rawWebsiteEvents: List<Map<String, Any?>> = emptyList()
   private var hasPrunedOldAdEvents = false
+  private var adminLevelSyncCounter = 1
 
   private fun normalizeHint(raw: String): String =
     raw.trim().replace(Regex("\\s+"), " ").lowercase(Locale.ROOT)
@@ -412,6 +413,10 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                   homeNoticeBanner = d["home_notice_banner"] as? String ?: "",
                   testAdsEnabled = d["test_ads_enabled"] as? Boolean ?: false,
                   testAdsDeviceId = d["test_ads_device_id"] as? String ?: "",
+                  newUpdateEnabled = d["new_update_enabled"] as? Boolean ?: false,
+                  updateVersion = d["update_version"] as? String ?: "1.0.6",
+                  updateMessage = d["update_message"] as? String ?: "",
+                  updateLink = d["update_link"] as? String ?: "",
                   existsInDb = true,
                 )
             )
@@ -463,6 +468,62 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           }
         }
       }
+
+    listeners +=
+      db.collection("notifications").addSnapshotListener { snap, _ ->
+        val rows =
+          snap?.documents?.map { doc ->
+            val d = doc.data.orEmpty()
+            val expMs = (d["expiresAt"] as? Timestamp)?.toDate()?.time ?: 0L
+            NotificationItemRow(
+              id = doc.id,
+              title = (d["title"] as? String).orEmpty(),
+              message = (d["message"] as? String).orEmpty(),
+              target = (d["target"] as? String).orEmpty().ifBlank { "all" },
+              fcmStatus = (d["fcmStatus"] as? String).orEmpty().ifBlank { "queued" },
+              fcmError = (d["fcmError"] as? String).orEmpty(),
+              expiresAtMs = expMs,
+            )
+          }?.sortedByDescending { it.expiresAtMs }
+            .orEmpty()
+        _ui.update { it.copy(notifications = rows) }
+      }
+
+    listeners +=
+      db.collection("fcm_tokens").addSnapshotListener { snap, _ ->
+        val activeDevices = snap?.documents?.count { (it.data?.get("enabled") as? Boolean) != false } ?: 0
+        _ui.update { it.copy(fcmDeviceCount = activeDevices) }
+      }
+
+    listeners +=
+      db.collection("website_country_counts").addSnapshotListener { snap, _ ->
+        val rows =
+          snap?.documents?.mapNotNull { doc ->
+            val d = doc.data.orEmpty()
+            val code = (d["countryCode"] as? String).orEmpty().trim().uppercase(Locale.ROOT)
+            val name = (d["countryName"] as? String).orEmpty().trim()
+            val count = (d["count"] as? Number)?.toInt() ?: 0
+            if (!isRealCountryName(name) || code == "ZZ" || code.length != 2 || count <= 0) null
+            else WebsiteCountryRow(code, name, count)
+          }?.sortedWith(compareByDescending<WebsiteCountryRow> { it.count }.thenBy { it.countryName })
+            .orEmpty()
+        _ui.update {
+          it.copy(
+            websiteCountries = rows,
+            totalWebsiteCountryVisitors = rows.sumOf { r -> r.count },
+          )
+        }
+      }
+
+    listeners +=
+      db.collection("admin_private").document("level_override").addSnapshotListener { snap, _ ->
+        if (snap != null && snap.exists()) {
+          val sync = (snap.getLong("syncId") ?: 0L).toInt()
+          val lvl = (snap.getLong("targetLevel") ?: 1L).toInt().coerceIn(1, 100)
+          if (sync >= adminLevelSyncCounter) adminLevelSyncCounter = sync + 1
+          _ui.update { it.copy(adminTargetLevel = lvl) }
+        }
+      }
   }
 
   private fun stopListeners() {
@@ -507,9 +568,10 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           uid = (d["_docId"] as? String).orEmpty(),
           playerName = (d["playerName"] as? String) ?: "Player",
           level = (d["level"] as? Number)?.toInt() ?: 1,
+          unlockedLevel = (d["unlockedLevel"] as? Number)?.toInt() ?: 1,
           coins = (d["coins"] as? Number)?.toLong() ?: 0L,
           online = isOnline,
-          countryName = (d["countryName"] as? String)?.ifBlank { "Unknown" } ?: "Unknown",
+          countryName = (d["countryName"] as? String)?.trim().orEmpty(),
           city = (d["city"] as? String)?.ifBlank { "Unknown" } ?: "Unknown",
           region = (d["timeZoneRegion"] as? String)?.ifBlank { "" } ?: "",
           banned = d["banned"] as? Boolean ?: false,
@@ -521,25 +583,32 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       rawPlayers.count { d -> normalizeDayKey(d["activeDayKey"] as? String) == tKey }
     val totalCoins = rows.sumOf { it.coins }
 
-    // Country > State/Region > City breakdown sorted by highest downloads first
+    val myUid = auth.currentUser?.uid.orEmpty()
+    val adminDoc = rows.find { it.uid == myUid } ?: rows.maxByOrNull { it.level }
+
+    // Real countries ONLY — exclude Unknown, Global, ZZ, blank entries
     val byCountry =
-      rows.groupBy { it.countryName }
+      rows.filter { isRealCountryName(it.countryName) }
+        .groupBy { it.countryName }
         .map { (country, list) ->
           val cityMap =
             list.groupBy { p ->
-              listOf(p.region, p.city).filter { it.isNotBlank() && it != "Unknown" }
+              listOf(p.region, p.city).filter { isRealCountryName(it) }
                 .joinToString(" > ")
                 .ifBlank { p.city }
-            }.map { it.key to it.value.size }.sortedByDescending { it.second }
+            }.filter { isRealCountryName(it.key) }
+              .map { it.key to it.value.size }
+              .sortedByDescending { it.second }
           CountryBreakdown(country, list.size, cityMap)
-        }.sortedByDescending { it.count }
+        }.sortedWith(compareByDescending<CountryBreakdown> { it.count }.thenBy { it.countryName })
 
     val locations =
-      rows.groupBy { p ->
-        listOf(p.city, p.countryName).filter { it.isNotBlank() && it != "Unknown" }
-          .joinToString(", ")
-          .ifBlank { "Unknown" }
-      }.map { it.key to it.value.size }.sortedByDescending { it.second }
+      rows.filter { isRealCountryName(it.countryName) }
+        .groupBy { p ->
+          listOf(p.city, p.countryName).filter { isRealCountryName(it) }.joinToString(", ")
+        }.filter { it.key.isNotBlank() }
+        .map { it.key to it.value.size }
+        .sortedByDescending { it.second }
 
     _ui.update {
       it.copy(
@@ -548,10 +617,20 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         usersOnlineNow = rows.count { p -> p.online },
         todayActiveUsers = activeToday,
         totalCoinsAllUsers = totalCoins,
+        adminCurrentLevel = adminDoc?.level ?: 1,
+        adminUnlockedLevel = adminDoc?.unlockedLevel ?: 1,
         countries = byCountry,
+        totalCountryDownloads = byCountry.sumOf { c -> c.count },
         downloadLocations = locations,
       )
     }
+  }
+
+  private fun isRealCountryName(raw: String): Boolean {
+    val clean = raw.trim()
+    if (clean.length < 2) return false
+    val lower = clean.lowercase(Locale.ROOT)
+    return lower != "unknown" && lower != "global" && lower != "zz" && lower != "n/a" && lower != "none"
   }
 
   private fun last7DayKeys(): List<Pair<String, String>> {
@@ -587,6 +666,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   private fun recomputeAdReports() {
     val days = last7DayKeys()
     val validKeys = days.map { it.first }.toSet()
+    val todayKey = days.lastOrNull()?.first.orEmpty()
     val byDay = mutableMapOf<String, IntArray>() // req, load, fail, watched
     days.forEach { byDay[it.first] = IntArray(4) }
 
@@ -595,6 +675,8 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     var rReq = 0; var rLoad = 0; var rFail = 0; var rWatch = 0
 
     for ((_, data) in rawAdEvents) {
+      // Strictly exclude ALL test ad events from real earnings/ad report counters
+      if (data["isTestAd"] == true) continue
       val k = normalizeDayKey(data["dayKey"] as? String)
       val type = data["adType"] as? String ?: continue
       val status = data["status"] as? String ?: continue
@@ -607,15 +689,18 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           "watched" -> arr[3]++
         }
       }
-      when (type) {
-        "banner" -> when (status) {
-          "request" -> bReq++; "loaded" -> bLoad++; "failed" -> bFail++; "watched" -> bWatch++
-        }
-        "interstitial" -> when (status) {
-          "request" -> iReq++; "loaded" -> iLoad++; "failed" -> iFail++; "watched" -> iWatch++
-        }
-        "rewarded" -> when (status) {
-          "request" -> rReq++; "loaded" -> rLoad++; "failed" -> rFail++; "watched" -> rWatch++
+      // Live format counters reset fresh every day (Today ONLY)
+      if (k == todayKey) {
+        when (type) {
+          "banner" -> when (status) {
+            "request" -> bReq++; "loaded" -> bLoad++; "failed" -> bFail++; "watched" -> bWatch++
+          }
+          "interstitial" -> when (status) {
+            "request" -> iReq++; "loaded" -> iLoad++; "failed" -> iFail++; "watched" -> iWatch++
+          }
+          "rewarded" -> when (status) {
+            "request" -> rReq++; "loaded" -> rLoad++; "failed" -> rFail++; "watched" -> rWatch++
+          }
         }
       }
     }
@@ -650,11 +735,12 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   private fun recomputeMostViewed() {
+    val realAdEvents = rawAdEvents.filter { it.second["isTestAd"] != true }
     val adCounts =
       mapOf(
-        "Rewarded Ad" to rawAdEvents.count { it.second["adType"] == "rewarded" && it.second["status"] == "watched" },
-        "Interstitial Ad" to rawAdEvents.count { it.second["adType"] == "interstitial" && it.second["status"] == "watched" },
-        "Banner Ad" to rawAdEvents.count { it.second["adType"] == "banner" && it.second["status"] == "watched" },
+        "Rewarded Ad" to realAdEvents.count { it.second["adType"] == "rewarded" && it.second["status"] == "watched" },
+        "Interstitial Ad" to realAdEvents.count { it.second["adType"] == "interstitial" && it.second["status"] == "watched" },
+        "Banner Ad" to realAdEvents.count { it.second["adType"] == "banner" && it.second["status"] == "watched" },
       ).entries.sortedByDescending { it.value }
         .mapIndexed { idx, e ->
           MostViewedItem(e.key, e.value, if (idx == 0 && e.value > 0) "MOST WATCHED" else null)
@@ -730,14 +816,179 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             "home_notice_banner" to next.homeNoticeBanner.take(200),
             "test_ads_enabled" to next.testAdsEnabled,
             "test_ads_device_id" to next.testAdsDeviceId.trim().take(120),
+            "new_update_enabled" to next.newUpdateEnabled,
+            "update_version" to next.updateVersion.trim().take(40),
+            "update_message" to next.updateMessage.trim().take(400),
+            "update_link" to next.updateLink.trim().take(500),
             "updatedAt" to FieldValue.serverTimestamp(),
           )
         val ref = db.collection("adminControls").document("global")
         if (_ui.value.adControls.existsInDb) ref.update(payload).await()
         else ref.set(payload).await()
-        _ui.update { it.copy(statusMessage = "Ad controls saved live!") }
+        _ui.update { it.copy(statusMessage = "Ad & Update controls saved live!") }
       } catch (e: Exception) {
         _ui.update { it.copy(statusMessage = "Ad save failed: ${e.localizedMessage}") }
+      }
+    }
+  }
+
+  fun publishNewUpdate(enabled: Boolean, version: String, message: String, link: String) {
+    val cleanLink = link.trim()
+    if (cleanLink.isNotEmpty() && !cleanLink.startsWith("https://", ignoreCase = true)) {
+      _ui.update { it.copy(statusMessage = "Update Link must start with https://") }
+      return
+    }
+    val cleanVer = version.trim().take(40)
+    val cleanMsg = message.trim().take(400)
+    val nextCtrl =
+      _ui.value.adControls.copy(
+        newUpdateEnabled = enabled,
+        updateVersion = cleanVer,
+        updateMessage = cleanMsg,
+        updateLink = cleanLink,
+      )
+    viewModelScope.launch {
+      try {
+        val payload =
+          mapOf(
+            "ads_on" to nextCtrl.adsOn,
+            "banner_ads_on" to nextCtrl.bannerAdsOn,
+            "interstitial_ads_on" to nextCtrl.interstitialAdsOn,
+            "rewarded_ads_on" to nextCtrl.rewardedAdsOn,
+            "admob_enabled" to nextCtrl.admobEnabled,
+            "monetag_enabled" to nextCtrl.monetagEnabled,
+            "adsterra_enabled" to nextCtrl.adsterraEnabled,
+            "banner_ad_unit_id" to nextCtrl.bannerAdUnitId.take(120),
+            "interstitial_ad_unit_id" to nextCtrl.interstitialAdUnitId.take(120),
+            "rewarded_ad_unit_id" to nextCtrl.rewardedAdUnitId.take(120),
+            "monetag_zone_id" to nextCtrl.monetagZoneId.take(120),
+            "adsterra_key" to nextCtrl.adsterraKey.take(120),
+            "interstitial_after_level" to nextCtrl.interstitialAfterLevel.coerceIn(1, 20),
+            "level_win_coins" to nextCtrl.levelWinCoins.coerceIn(1, 5000),
+            "daily_bonus_coins" to nextCtrl.dailyBonusCoins.coerceIn(1, 5000),
+            "double_coin_multiplier" to nextCtrl.doubleCoinMultiplier.coerceIn(1, 10),
+            "special_offer_coins" to nextCtrl.specialOfferCoins.coerceIn(1, 5000),
+            "free_coins_bonus" to nextCtrl.freeCoinsBonus.coerceIn(1, 2000),
+            "tournament_prize_pool" to nextCtrl.tournamentPrizePool.coerceIn(100, 1000000),
+            "store_discount_percent" to nextCtrl.storeDiscountPercent.coerceIn(0, 90),
+            "daily_bonus_enabled" to nextCtrl.dailyBonusEnabled,
+            "store_enabled" to nextCtrl.storeEnabled,
+            "leaderboard_enabled" to nextCtrl.leaderboardEnabled,
+            "special_offer_enabled" to nextCtrl.specialOfferEnabled,
+            "hints_enabled" to nextCtrl.hintsEnabled,
+            "extra_glass_enabled" to nextCtrl.extraGlassEnabled,
+            "skip_level_enabled" to nextCtrl.skipLevelEnabled,
+            "maintenance_mode" to nextCtrl.maintenanceMode,
+            "maintenance_message" to nextCtrl.maintenanceMessage.take(240),
+            "home_notice_enabled" to nextCtrl.homeNoticeEnabled,
+            "home_notice_banner" to nextCtrl.homeNoticeBanner.take(200),
+            "test_ads_enabled" to nextCtrl.testAdsEnabled,
+            "test_ads_device_id" to nextCtrl.testAdsDeviceId.trim().take(120),
+            "new_update_enabled" to enabled,
+            "update_version" to cleanVer,
+            "update_message" to cleanMsg,
+            "update_link" to cleanLink,
+            "updatedAt" to FieldValue.serverTimestamp(),
+          )
+        val ref = db.collection("adminControls").document("global")
+        if (_ui.value.adControls.existsInDb) ref.update(payload).await()
+        else ref.set(payload).await()
+        if (enabled) {
+          val notifTitle =
+            if (cleanVer.isNotEmpty()) "New Update Available (v${cleanVer.removePrefix("v").removePrefix("V")})"
+            else "New Update Available"
+          val notifMsg = cleanMsg.ifBlank { "A new version of LumiSort is ready to download!" }.take(240)
+          sendNotificationInternal(notifTitle, notifMsg, "all", 72)
+          _ui.update { it.copy(statusMessage = "Update published & phone notification queued!") }
+        } else {
+          _ui.update { it.copy(statusMessage = "New Update Popup turned OFF and hidden.") }
+        }
+      } catch (e: Exception) {
+        _ui.update { it.copy(statusMessage = "Update publish failed: ${e.localizedMessage}") }
+      }
+    }
+  }
+
+  private suspend fun sendNotificationInternal(title: String, message: String, target: String, expiryHours: Int) {
+    val cleanTitle = title.trim().take(80)
+    val cleanMsg = message.trim().take(240)
+    if (cleanTitle.isEmpty() || cleanMsg.isEmpty()) return
+    val payload =
+      mutableMapOf<String, Any>(
+        "title" to cleanTitle,
+        "message" to cleanMsg,
+        "target" to target.trim().ifBlank { "all" }.take(40),
+        "active" to true,
+        "autoSent" to false,
+        "fcmStatus" to "queued",
+        "createdAt" to FieldValue.serverTimestamp(),
+      )
+    if (expiryHours > 0) {
+      payload["expiresAt"] = Timestamp(Date(System.currentTimeMillis() + expiryHours * 3600_000L))
+    }
+    val docRef = db.collection("notifications").add(payload).await()
+    db.collection("app_broadcasts").document("latest")
+      .set(
+        mapOf(
+          "notifId" to docRef.id,
+          "title" to cleanTitle,
+          "message" to cleanMsg,
+          "active" to true,
+          "sentAt" to FieldValue.serverTimestamp(),
+        )
+      )
+      .await()
+  }
+
+  fun sendPushNotification(title: String, message: String, target: String, expiryHours: Int) {
+    if (title.isBlank() || message.isBlank()) {
+      _ui.update { it.copy(statusMessage = "Enter notification title and message.") }
+      return
+    }
+    viewModelScope.launch {
+      try {
+        sendNotificationInternal(title, message, target, expiryHours)
+        _ui.update { it.copy(statusMessage = "Notification queued for FCM phone push!") }
+      } catch (e: Exception) {
+        _ui.update { it.copy(statusMessage = "Send failed: ${e.localizedMessage}") }
+      }
+    }
+  }
+
+  fun deleteNotification(notifId: String) {
+    viewModelScope.launch {
+      try {
+        db.collection("notifications").document(notifId).delete().await()
+        val latestRef = db.collection("app_broadcasts").document("latest")
+        val latestSnap = latestRef.get().await()
+        if (latestSnap.exists() && latestSnap.getString("notifId") == notifId) {
+          latestRef.delete().await()
+        }
+        _ui.update { it.copy(statusMessage = "Notification deleted!") }
+      } catch (e: Exception) {
+        _ui.update { it.copy(statusMessage = "Delete failed: ${e.localizedMessage}") }
+      }
+    }
+  }
+
+  fun setAdminTargetLevel(targetLevel: Int) {
+    val cleanLevel = targetLevel.coerceIn(1, 100)
+    viewModelScope.launch {
+      try {
+        val ref = db.collection("admin_private").document("level_override")
+        val snap = ref.get().await()
+        val prevSync = if (snap.exists()) (snap.getLong("syncId") ?: 0L).toInt() else adminLevelSyncCounter - 1
+        adminLevelSyncCounter = prevSync + 1
+        ref.set(
+          mapOf(
+            "targetLevel" to cleanLevel,
+            "syncId" to adminLevelSyncCounter,
+            "updatedAt" to FieldValue.serverTimestamp(),
+          )
+        ).await()
+        _ui.update { it.copy(adminTargetLevel = cleanLevel, statusMessage = "Admin level set to Level $cleanLevel!") }
+      } catch (e: Exception) {
+        _ui.update { it.copy(statusMessage = "Level update failed: ${e.localizedMessage}") }
       }
     }
   }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -53,13 +54,22 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+
+private const val DEFAULT_REPO_APK_URL =
+  "https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/release-apk/app-debug.apk"
 
 @Composable
 fun MergedAdminScreen(
   state: AdminUiState,
   onSaveWebsite: (WebsiteControlsState) -> Unit,
   onSaveAdControls: (GameAdControlsState) -> Unit,
+  onPublishNewUpdate: (enabled: Boolean, version: String, message: String, link: String) -> Unit,
+  onSendNotification: (title: String, message: String, target: String, expiryHours: Int) -> Unit,
+  onDeleteNotification: (notifId: String) -> Unit,
+  onSetAdminLevel: (Int) -> Unit,
   onUpdateCoins: (PlayerRow, Long) -> Unit,
   onToggleBan: (PlayerRow) -> Unit,
   onConvertToRupees: () -> Unit,
@@ -93,7 +103,7 @@ fun MergedAdminScreen(
               color = Color(0xFF0F172A),
             )
             Text(
-              "Website + App Merged Panel",
+              "Website + App Merged Panel (v1.1.0)",
               style = MaterialTheme.typography.labelMedium,
               color = Color(0xFF64748B),
             )
@@ -142,12 +152,18 @@ fun MergedAdminScreen(
     if (selectedSection == 0) {
       WebsiteAdminSection(
         website = state.website,
+        websiteCountries = state.websiteCountries,
+        totalWebsiteCountryVisitors = state.totalWebsiteCountryVisitors,
         onSave = onSaveWebsite,
       )
     } else {
       AppAdminSection(
         state = state,
         onSaveAdControls = onSaveAdControls,
+        onPublishNewUpdate = onPublishNewUpdate,
+        onSendNotification = onSendNotification,
+        onDeleteNotification = onDeleteNotification,
+        onSetAdminLevel = onSetAdminLevel,
         onConvertToRupees = onConvertToRupees,
         onSaveEarnings = onSaveEarnings,
         onEditCoinsClick = { p ->
@@ -188,6 +204,8 @@ fun MergedAdminScreen(
 @Composable
 private fun WebsiteAdminSection(
   website: WebsiteControlsState,
+  websiteCountries: List<WebsiteCountryRow>,
+  totalWebsiteCountryVisitors: Int,
   onSave: (WebsiteControlsState) -> Unit,
 ) {
   var websiteOn by remember(website.websiteOn) { mutableStateOf(website.websiteOn) }
@@ -252,6 +270,31 @@ private fun WebsiteAdminSection(
         }
       }
     }
+    item {
+      SectionCard(
+        title = "Website Visitors by Country",
+        subtitle = "Real visitor countries only • TOTAL: $totalWebsiteCountryVisitors",
+      ) {
+        if (websiteCountries.isEmpty()) {
+          Text("No real country visitor records yet.", color = Color(0xFF64748B), style = MaterialTheme.typography.bodySmall)
+        } else {
+          websiteCountries.forEachIndexed { idx, row ->
+            Row(
+              modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                StatusBadge("Rank ${idx + 1}", if (idx == 0) Color(0xFF059669) else Color(0xFF2563EB))
+                Spacer(Modifier.width(8.dp))
+                Text(row.countryName, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+              }
+              Text("${row.count} visitors", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+            }
+          }
+        }
+      }
+    }
   }
 }
 
@@ -259,6 +302,10 @@ private fun WebsiteAdminSection(
 private fun AppAdminSection(
   state: AdminUiState,
   onSaveAdControls: (GameAdControlsState) -> Unit,
+  onPublishNewUpdate: (Boolean, String, String, String) -> Unit,
+  onSendNotification: (String, String, String, Int) -> Unit,
+  onDeleteNotification: (String) -> Unit,
+  onSetAdminLevel: (Int) -> Unit,
   onConvertToRupees: () -> Unit,
   onSaveEarnings: (Double, Double, Double, Double) -> Unit,
   onEditCoinsClick: (PlayerRow) -> Unit,
@@ -266,6 +313,14 @@ private fun AppAdminSection(
   onUpdatePassword: (String, String) -> Unit,
 ) {
   var ctrl by remember(state.adControls) { mutableStateOf(state.adControls) }
+  var updEnabled by remember(state.adControls.newUpdateEnabled) { mutableStateOf(state.adControls.newUpdateEnabled) }
+  var updVersion by remember(state.adControls.updateVersion) { mutableStateOf(state.adControls.updateVersion) }
+  var updMessage by remember(state.adControls.updateMessage) { mutableStateOf(state.adControls.updateMessage) }
+  var updLink by remember(state.adControls.updateLink) { mutableStateOf(state.adControls.updateLink) }
+  var notifTitle by remember { mutableStateOf("") }
+  var notifMessage by remember { mutableStateOf("") }
+  var notifExpiryHours by remember { mutableStateOf("24") }
+  var adminLevelText by remember(state.adminTargetLevel) { mutableStateOf(state.adminTargetLevel.toString()) }
   var rewText by remember(state.adEarnings.rewardedRevenueUsd) { mutableStateOf(String.format(Locale.US, "%.2f", state.adEarnings.rewardedRevenueUsd)) }
   var intText by remember(state.adEarnings.interstitialRevenueUsd) { mutableStateOf(String.format(Locale.US, "%.2f", state.adEarnings.interstitialRevenueUsd)) }
   var banText by remember(state.adEarnings.bannerRevenueUsd) { mutableStateOf(String.format(Locale.US, "%.2f", state.adEarnings.bannerRevenueUsd)) }
@@ -295,7 +350,156 @@ private fun AppAdminSection(
       }
     }
 
-    // Ad Status & Live Counts
+    // Dedicated New Update Popup Card (prominent at top)
+    item {
+      SectionCard(
+        title = "New Update Popup",
+        subtitle = "Shows on every app entry until user installs this version or you turn it OFF",
+      ) {
+        StatusBadge(
+          if (updEnabled) "ON — LIVE" else "OFF — HIDDEN",
+          if (updEnabled) Color(0xFF059669) else Color(0xFF64748B),
+        )
+        ToggleRow("Enable Update Popup", "Also sends a phone bar notification when published", updEnabled) {
+          updEnabled = it
+        }
+        OutlinedTextField(
+          value = updVersion,
+          onValueChange = { updVersion = it },
+          label = { Text("Update Version (e.g. 1.0.6)") },
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth().testTag("update_version_input"),
+        )
+        OutlinedTextField(
+          value = updMessage,
+          onValueChange = { updMessage = it },
+          label = { Text("Update Message") },
+          modifier = Modifier.fillMaxWidth().testTag("update_message_input"),
+        )
+        OutlinedTextField(
+          value = updLink,
+          onValueChange = { updLink = it },
+          label = { Text("Update Link (https://...)") },
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth().testTag("update_link_input"),
+        )
+        OutlinedButton(
+          onClick = {
+            updLink = DEFAULT_REPO_APK_URL
+            if (updVersion.isBlank()) updVersion = "1.0.6"
+          },
+          modifier = Modifier.fillMaxWidth().height(48.dp),
+        ) { Text("Use Current Game APK Link") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Button(
+            onClick = { onPublishNewUpdate(true, updVersion, updMessage, updLink) },
+            modifier = Modifier.weight(1f).height(48.dp).testTag("publish_update_button"),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+          ) { Text("Send / Publish Update", fontWeight = FontWeight.Bold) }
+          OutlinedButton(
+            onClick = {
+              updEnabled = false
+              onPublishNewUpdate(false, updVersion, updMessage, updLink)
+            },
+            modifier = Modifier.weight(1f).height(48.dp).testTag("turn_off_update_button"),
+          ) { Text("Turn OFF", fontWeight = FontWeight.Bold, color = Color(0xFFEF4444)) }
+        }
+      }
+    }
+
+    // Notifications (Real FCM Push)
+    item {
+      SectionCard(
+        title = "Notifications (FCM Phone Push)",
+        subtitle = "Active devices registered: ${state.fcmDeviceCount}",
+      ) {
+        OutlinedTextField(
+          value = notifTitle,
+          onValueChange = { notifTitle = it.take(80) },
+          label = { Text("Notification Title") },
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth().testTag("notif_title_input"),
+        )
+        OutlinedTextField(
+          value = notifMessage,
+          onValueChange = { notifMessage = it.take(240) },
+          label = { Text("Notification Message") },
+          modifier = Modifier.fillMaxWidth().testTag("notif_message_input"),
+        )
+        OutlinedTextField(
+          value = notifExpiryHours,
+          onValueChange = { notifExpiryHours = it.filter(Char::isDigit).take(4) },
+          label = { Text("Expire after hours (0 = never)") },
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+          onClick = {
+            onSendNotification(notifTitle, notifMessage, "all", notifExpiryHours.toIntOrNull() ?: 24)
+            notifTitle = ""
+            notifMessage = ""
+          },
+          modifier = Modifier.fillMaxWidth().height(48.dp).testTag("send_notif_button"),
+          colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+        ) { Text("Send Push Notification", fontWeight = FontWeight.Bold) }
+        if (state.notifications.isNotEmpty()) {
+          Spacer(Modifier.height(6.dp))
+          HorizontalDivider(color = Color(0xFFE5EAF2))
+          Text("Sent History", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+          state.notifications.take(12).forEach { n ->
+            val expLabel =
+              if (n.expiresAtMs > 0L) {
+                "Exp: ${SimpleDateFormat("MMM d, HH:mm", Locale.US).format(Date(n.expiresAtMs))}"
+              } else {
+                "No expiry"
+              }
+            Row(
+              modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Column(Modifier.weight(1f)) {
+                Text(n.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                Text(n.message, style = MaterialTheme.typography.labelSmall, color = Color(0xFF475569))
+                Text(
+                  "Status: ${n.fcmStatus.uppercase(Locale.ROOT)} • $expLabel",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = Color(0xFF64748B),
+                )
+              }
+              IconButton(onClick = { onDeleteNotification(n.id) }) {
+                Icon(Icons.Default.Delete, contentDescription = "Delete Notification", tint = Color(0xFFEF4444))
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Admin-Only Level Selector
+    item {
+      SectionCard(
+        title = "Admin-Only Level Selector",
+        subtitle = "Current Admin Level: Level ${state.adminCurrentLevel} (Unlocked: ${state.adminUnlockedLevel})",
+      ) {
+        OutlinedTextField(
+          value = adminLevelText,
+          onValueChange = { adminLevelText = it.filter(Char::isDigit).take(3) },
+          label = { Text("Jump Admin Game to Level (1–100)") },
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth().testTag("admin_level_input"),
+        )
+        Button(
+          onClick = { onSetAdminLevel((adminLevelText.toIntOrNull() ?: 1).coerceIn(1, 100)) },
+          modifier = Modifier.fillMaxWidth().height(48.dp).testTag("apply_admin_level_button"),
+          colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED)),
+        ) { Text("Load Level in Game", fontWeight = FontWeight.Bold) }
+      }
+    }
+
+    // Ad Status & Live Counts (Today Only — Real Ads Only)
     item {
       val badgeColor =
         when (state.adStatusBadge) {
@@ -304,7 +508,7 @@ private fun AppAdminSection(
           "AD PROBLEM" -> Color(0xFFF59E0B)
           else -> Color(0xFF64748B)
         }
-      SectionCard(title = "Live Ad Status", subtitle = "Requested / Loaded / Failed counts") {
+      SectionCard(title = "Live Ad Status (Today Only)", subtitle = "Real ads only — test ad requests excluded") {
         StatusBadge(state.adStatusBadge, badgeColor)
         Spacer(Modifier.height(10.dp))
         FormatCountRow("Banner Ad", state.bannerStats)
@@ -343,9 +547,9 @@ private fun AppAdminSection(
       }
     }
 
-    // Rolling 7-Day Ad Report
+    // Rolling 7-Day Ad Report (Real Ads Only)
     item {
-      SectionCard(title = "Last 7 Days Ad Report", subtitle = "8th day automatically removes 1st day") {
+      SectionCard(title = "Last 7 Days Ad Report (Real Only)", subtitle = "Resets fresh daily • 8th day removes oldest automatically") {
         state.weeklyAdReport.forEach { d ->
           Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -405,18 +609,32 @@ private fun AppAdminSection(
       }
     }
 
-    // Download By Country
+    // Download By Country (Real Only + Ranked)
     item {
-      SectionCard(title = "Download By Country", subtitle = "Country > State > City (Highest on top)") {
+      SectionCard(
+        title = "Downloads by Country",
+        subtitle = "Real countries only • TOTAL: ${state.totalCountryDownloads}",
+      ) {
         if (state.countries.isEmpty()) {
-          Text("No downloads recorded yet.", color = Color(0xFF64748B), style = MaterialTheme.typography.bodySmall)
+          Text("No real country downloads recorded yet.", color = Color(0xFF64748B), style = MaterialTheme.typography.bodySmall)
         } else {
-          state.countries.forEach { c ->
-            Text("${c.countryName} — ${c.count} Downloads", fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+          state.countries.forEachIndexed { idx, c ->
+            Row(
+              modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                StatusBadge("Rank ${idx + 1}", if (idx == 0) Color(0xFF059669) else Color(0xFF2563EB))
+                Spacer(Modifier.width(8.dp))
+                Text(c.countryName, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+              }
+              Text("${c.count} downloads", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+            }
             c.cities.forEach { (place, cnt) ->
               Text("   ${c.countryName} > $place — $cnt Downloads", style = MaterialTheme.typography.bodySmall, color = Color(0xFF475569))
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
           }
         }
       }
@@ -424,7 +642,7 @@ private fun AppAdminSection(
 
     // Most Viewed Report
     item {
-      SectionCard(title = "Most Viewed Report", subtitle = "Most Watched Ads & Most Opened Screens") {
+      SectionCard(title = "Most Viewed Report", subtitle = "Most Watched Real Ads & Most Opened Screens") {
         Text("Most Watched Ads", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
         state.mostWatchedAds.forEach { item ->
           BadgeRow(item.label, "${item.count} times watched", item.badge, Color(0xFFEC4899))
@@ -443,9 +661,9 @@ private fun AppAdminSection(
 
     // Download Locations
     item {
-      SectionCard(title = "Download Locations", subtitle = "Top cities & places") {
+      SectionCard(title = "Download Locations", subtitle = "Top verified cities & places") {
         if (state.downloadLocations.isEmpty()) {
-          Text("No locations yet.", color = Color(0xFF64748B), style = MaterialTheme.typography.bodySmall)
+          Text("No verified locations yet.", color = Color(0xFF64748B), style = MaterialTheme.typography.bodySmall)
         } else {
           state.downloadLocations.take(15).forEach { (loc, cnt) ->
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {

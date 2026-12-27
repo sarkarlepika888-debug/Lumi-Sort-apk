@@ -17,6 +17,22 @@ data class WebsiteControlsState(
   val existsInDb: Boolean = false,
 )
 
+data class WebsiteCountryRow(
+  val countryCode: String,
+  val countryName: String,
+  val count: Int,
+)
+
+data class NotificationItemRow(
+  val id: String,
+  val title: String,
+  val message: String,
+  val target: String,
+  val fcmStatus: String,
+  val fcmError: String,
+  val expiresAtMs: Long,
+)
+
 data class AdFormatStats(
   val requested: Int = 0,
   val loaded: Int = 0,
@@ -49,6 +65,7 @@ data class PlayerRow(
   val uid: String,
   val playerName: String,
   val level: Int,
+  val unlockedLevel: Int,
   val coins: Long,
   val online: Boolean,
   val countryName: String,
@@ -66,9 +83,9 @@ data class GameAdControlsState(
   val admobEnabled: Boolean = true,
   val monetagEnabled: Boolean = false,
   val adsterraEnabled: Boolean = false,
-  val bannerAdUnitId: String = "ca-app-pub-3940256099942544/6300978111",
-  val interstitialAdUnitId: String = "ca-app-pub-3940256099942544/1033173712",
-  val rewardedAdUnitId: String = "ca-app-pub-3940256099942544/5224354917",
+  val bannerAdUnitId: String = "ca-app-pub-6686907987632310/7563310455",
+  val interstitialAdUnitId: String = "ca-app-pub-6686907987632310/4729263558",
+  val rewardedAdUnitId: String = "ca-app-pub-6686907987632310/9761419762",
   val monetagZoneId: String = "",
   val adsterraKey: String = "",
   val interstitialAfterLevel: Int = 3,
@@ -92,6 +109,10 @@ data class GameAdControlsState(
   val homeNoticeBanner: String = "",
   val testAdsEnabled: Boolean = false,
   val testAdsDeviceId: String = "",
+  val newUpdateEnabled: Boolean = false,
+  val updateVersion: String = "1.0.6",
+  val updateMessage: String = "",
+  val updateLink: String = "",
   val existsInDb: Boolean = false,
 )
 
@@ -129,8 +150,15 @@ data class AdminUiState(
   val passwordError: String? = null,
   val statusMessage: String? = null,
   val website: WebsiteControlsState = WebsiteControlsState(),
+  val websiteCountries: List<WebsiteCountryRow> = emptyList(),
+  val totalWebsiteCountryVisitors: Int = 0,
   val adControls: GameAdControlsState = GameAdControlsState(),
   val adEarnings: AdEarningsState = AdEarningsState(),
+  val notifications: List<NotificationItemRow> = emptyList(),
+  val fcmDeviceCount: Int = 0,
+  val adminCurrentLevel: Int = 1,
+  val adminUnlockedLevel: Int = 1,
+  val adminTargetLevel: Int = 1,
   val players: List<PlayerRow> = emptyList(),
   val totalUsers: Int = 0,
   val usersOnlineNow: Int = 0,
@@ -142,6 +170,7 @@ data class AdminUiState(
   val rewardedStats: AdFormatStats = AdFormatStats(),
   val weeklyAdReport: List<DailyAdReportRow> = emptyList(),
   val countries: List<CountryBreakdown> = emptyList(),
+  val totalCountryDownloads: Int = 0,
   val downloadLocations: List<Pair<String, Int>> = emptyList(),
   val mostWatchedAds: List<MostViewedItem> = emptyList(),
   val mostViewedScreens: List<MostViewedItem> = emptyList(),
