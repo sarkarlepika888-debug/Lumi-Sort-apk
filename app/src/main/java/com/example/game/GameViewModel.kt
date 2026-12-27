@@ -42,8 +42,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private var selfPlayerJob: Job? = null
   private var cloudSyncPlayerJob: Job? = null
   private var tournamentWatcherJob: Job? = null
+  private var broadcastJob: Job? = null
+  private var adminLevelJob: Job? = null
   @Volatile private var isProgressLoaded = false
   @Volatile private var currentUserEmailVerified = false
+  @Volatile private var hasRestoredCloudSaveForUid: String? = null
+  @Volatile private var dismissedUpdateVersion: String = ""
+  @Volatile private var lastSeenNotifId: String = ""
+  @Volatile private var lastAppliedAdminLevelSyncId: Int = 0
+  @Volatile private var pendingAdminLevelToLoad: Int? = null
+  var onShowSystemNotification: ((InAppNotification) -> Unit)? = null
 
   init {
     viewModelScope.launch {
@@ -63,13 +71,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         initialProgress = settled.first
         needsSave = true
       }
+      val persistedPending = runCatching { repository.getPendingCloudSync() }.getOrDefault(false)
+      val persistedSyncMs = runCatching { repository.getLastCloudSyncMs() }.getOrDefault(0L)
+      lastSeenNotifId = runCatching { repository.getLastSeenNotifId() }.getOrDefault("")
+      dismissedUpdateVersion = runCatching { repository.getDismissedUpdateVersion() }.getOrDefault("")
+      lastAppliedAdminLevelSyncId = runCatching { repository.getLastAdminLevelSyncId() }.getOrDefault(0)
       isProgressLoaded = true
       if (needsSave) {
         runCatching { repository.saveProgress(initialProgress) }
       }
-      _uiState.update { it.copy(progress = initialProgress) }
+      _uiState.update {
+        it.copy(
+          progress = initialProgress,
+          pendingCloudSync = persistedPending,
+          lastCloudSyncMs = persistedSyncMs,
+        )
+      }
       settled.second?.let { showToast(it) }
       startAppConfigSync()
+      startBroadcastSync()
       startTournamentEndWatcher()
       startSplashSequence()
     }
@@ -82,6 +102,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           if (cloudConfigJob?.isActive != true) {
             startAppConfigSync()
           }
+          if (broadcastJob?.isActive != true) {
+            startBroadcastSync()
+          }
+          syncAndMergeCloudNow()
         }
         previousStatus = netStatus
       }
@@ -109,6 +133,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  private fun shouldShowUpdateModal(config: AdminConfig, screen: ScreenRoute): Boolean {
+    if (screen == ScreenRoute.SPLASH) return false
+    if (!config.newUpdateEnabled) return false
+    val key = config.updateVersion.ifBlank { "latest" }
+    return key != dismissedUpdateVersion
+  }
+
   private fun applyRemoteConfig(remoteConfig: AdminConfig) {
     var updatedToPersist: SavedProgress? = null
     _uiState.update { state ->
@@ -116,7 +147,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       if (isProgressLoaded) {
         updatedToPersist = nextProgress
       }
-      state.copy(progress = nextProgress, cloudConfigError = null)
+      state.copy(
+        progress = nextProgress,
+        cloudConfigError = null,
+        showUpdateModal = shouldShowUpdateModal(remoteConfig, state.screen),
+      )
     }
     updatedToPersist?.let { toSave ->
       viewModelScope.launch { runCatching { repository.saveProgress(toSave) } }
@@ -174,25 +209,223 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     heartbeatJob?.cancel()
     selfPlayerJob?.cancel()
     cloudSyncPlayerJob?.cancel()
+    adminLevelJob?.cancel()
     cloudLeaderboardJob = null
     heartbeatJob = null
     selfPlayerJob = null
     cloudSyncPlayerJob = null
+    adminLevelJob = null
+    hasRestoredCloudSaveForUid = null
+  }
+
+  private fun startBroadcastSync() {
+    val repo = cloudRepo ?: return
+    broadcastJob?.cancel()
+    broadcastJob =
+      viewModelScope.launch {
+        repo
+          .observeLatestBroadcast()
+          .catch { error ->
+            val firestoreError =
+              generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError == null && error is CancellationException) throw error
+          }
+          .collect { notif ->
+            if (notif != null && notif.notifId.isNotBlank() && notif.notifId != lastSeenNotifId) {
+              lastSeenNotifId = notif.notifId
+              runCatching { repository.setLastSeenNotifId(notif.notifId) }
+              _uiState.update { it.copy(activeNotification = notif) }
+              onShowSystemNotification?.invoke(notif)
+            }
+          }
+      }
+  }
+
+  private fun startAdminLevelOverrideListener() {
+    val repo = cloudRepo ?: return
+    if (!currentUserEmailVerified) return
+    val email = _uiState.value.signedInEmail.orEmpty()
+    if (!email.equals(GameConstants.OWNER_ADMIN_EMAIL, ignoreCase = true)) return
+
+    adminLevelJob?.cancel()
+    adminLevelJob =
+      viewModelScope.launch {
+        repo
+          .observeAdminLevelOverride()
+          .catch { error ->
+            val firestoreError =
+              generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError == null && error is CancellationException) throw error
+          }
+          .collect { overrideDoc ->
+            if (overrideDoc != null) {
+              val remoteSync = overrideDoc.syncId.toInt()
+              val targetLevel = overrideDoc.targetLevel.toInt().coerceIn(1, GameConstants.TOTAL_LEVELS)
+              if (remoteSync > lastAppliedAdminLevelSyncId) {
+                lastAppliedAdminLevelSyncId = remoteSync
+                runCatching { repository.setLastAdminLevelSyncId(remoteSync) }
+                if (_uiState.value.screen == ScreenRoute.SPLASH) {
+                  pendingAdminLevelToLoad = targetLevel
+                } else {
+                  openGameForAdminTest(targetLevel)
+                }
+              }
+            }
+          }
+      }
+  }
+
+  private fun openGameForAdminTest(level: Int) {
+    val clamped = level.coerceIn(1, GameConstants.TOTAL_LEVELS)
+    pourJob?.cancel()
+    pourJob = null
+    historyStack.clear()
+    val generatedTubes = LevelGenerator.generateLevelTubes(clamped)
+    _uiState.update {
+      it.copy(
+        progress = it.progress.copy(currentLevel = clamped),
+        screen = ScreenRoute.GAME,
+        tubes = generatedTubes,
+        selectedTubeIdx = null,
+        canUndo = false,
+        isPouring = false,
+        pourAnimation = null,
+        showWinModal = false,
+        doubleCoinsClaimedThisWin = false,
+      )
+    }
+    showToast("Admin Level #$clamped loaded")
+    refreshTutorialGuide()
+  }
+
+  fun dismissActiveNotification() {
+    _uiState.update { it.copy(activeNotification = null) }
+  }
+
+  fun dismissUpdateModal() {
+    val versionKey = _uiState.value.progress.adminConfig.updateVersion.ifBlank { "latest" }
+    dismissedUpdateVersion = versionKey
+    viewModelScope.launch { runCatching { repository.setDismissedUpdateVersion(versionKey) } }
+    _uiState.update { it.copy(showUpdateModal = false) }
+  }
+
+  fun manualCloudSyncNow() {
+    if (_uiState.value.signedInUid == null) {
+      showToast("Sign in with Google to sync progress")
+      return
+    }
+    syncAndMergeCloudNow(showFeedback = true)
+  }
+
+  private fun syncAndMergeCloudNow(showFeedback: Boolean = false) {
+    val repo = cloudRepo ?: return
+    val uid = _uiState.value.signedInUid ?: return
+    cloudSyncPlayerJob?.cancel()
+    cloudSyncPlayerJob =
+      viewModelScope.launch {
+        _uiState.update { it.copy(isCloudSyncing = true) }
+        if (hasRestoredCloudSaveForUid != uid) {
+          // CRITICAL: Always fetch SERVER state before allowing any write so a fresh install never overwrites cloud data!
+          val fetchResult = repo.fetchFullPlayerProgress()
+          if (fetchResult.isSuccess) {
+            val cloudSave = fetchResult.getOrNull()
+            val toUpload: SavedProgress
+            if (cloudSave != null) {
+              var mergedResult: SavedProgress = _uiState.value.progress
+              _uiState.update { state ->
+                val merged = CloudSaveMerger.merge(state.progress, cloudSave, todayKey())
+                mergedResult = merged
+                state.copy(progress = merged)
+              }
+              toUpload = mergedResult
+              if (isProgressLoaded) {
+                runCatching { repository.saveProgress(toUpload) }
+              }
+            } else {
+              toUpload = _uiState.value.progress
+            }
+            hasRestoredCloudSaveForUid = uid
+            val pushRes = repo.saveFullPlayerProgress(toUpload)
+            val nowMs = System.currentTimeMillis()
+            if (pushRes.isSuccess) {
+              runCatching { repository.setPendingCloudSync(false, nowMs) }
+              _uiState.update {
+                it.copy(pendingCloudSync = false, lastCloudSyncMs = nowMs, isCloudSyncing = false)
+              }
+              if (showFeedback) showToast("Cloud save synced!")
+            } else {
+              runCatching { repository.setPendingCloudSync(true) }
+              _uiState.update { it.copy(pendingCloudSync = true, isCloudSyncing = false) }
+              if (showFeedback) showToast("Saved locally. Will sync online.")
+            }
+          } else {
+            // Network/server error on initial restore — DO NOT overwrite cloud save!
+            runCatching { repository.setPendingCloudSync(true) }
+            _uiState.update { it.copy(pendingCloudSync = true, isCloudSyncing = false) }
+            if (showFeedback) showToast("Could not reach cloud. Local data kept safe.")
+          }
+        } else {
+          val cur = _uiState.value.progress
+          val day = todayKey()
+          val pushRes = repo.saveFullPlayerProgress(cur)
+          if (pushRes.isSuccess) {
+            val nowMs = System.currentTimeMillis()
+            runCatching { repository.setPendingCloudSync(false, nowMs) }
+            runCatching {
+              repo.upsertPlayerAnalytics(cur, day, BuildConfig.VERSION_NAME)
+              repo.upsertLeaderboardEntry(cur, day)
+            }
+            _uiState.update {
+              it.copy(pendingCloudSync = false, lastCloudSyncMs = nowMs, isCloudSyncing = false)
+            }
+            if (showFeedback) showToast("Cloud save synced!")
+          } else {
+            runCatching { repository.setPendingCloudSync(true) }
+            _uiState.update { it.copy(pendingCloudSync = true, isCloudSyncing = false) }
+            if (showFeedback) showToast("Saved offline. Will sync automatically.")
+          }
+        }
+      }
   }
 
   fun onAppForeground() {
     refreshRemoteConfigNow()
     checkAndSettleTournament()
+    if (broadcastJob?.isActive != true) {
+      startBroadcastSync()
+    }
     val repo = cloudRepo ?: return
     if (_uiState.value.signedInUid != null) {
       viewModelScope.launch { runCatching { repo.updateOnlineState(true) } }
+      syncAndMergeCloudNow()
     }
   }
 
   fun onAppBackground() {
     val repo = cloudRepo ?: return
     if (_uiState.value.signedInUid != null) {
-      viewModelScope.launch { runCatching { repo.updateOnlineState(false) } }
+      val snapshot = _uiState.value.progress
+      val canWriteSave = hasRestoredCloudSaveForUid == _uiState.value.signedInUid
+      viewModelScope.launch {
+        withContext(NonCancellable) {
+          if (isProgressLoaded) {
+            runCatching { repository.saveProgress(snapshot) }
+          }
+          if (canWriteSave) {
+            val pushRes = repo.saveFullPlayerProgress(snapshot)
+            if (pushRes.isSuccess) {
+              runCatching { repository.setPendingCloudSync(false, System.currentTimeMillis()) }
+            } else {
+              runCatching { repository.setPendingCloudSync(true) }
+            }
+          }
+          runCatching { repo.updateOnlineState(false) }
+        }
+      }
     }
   }
 
@@ -206,6 +439,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             cloudLeaderboardPlayers = emptyList(),
             isBanned = false,
             banReason = "",
+            isAdminVerified = false,
           )
         }
         onReadyToSignOut()
@@ -223,6 +457,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           cloudLeaderboardPlayers = emptyList(),
           isBanned = false,
           banReason = "",
+          isAdminVerified = false,
         )
       }
       return
@@ -232,35 +467,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val uid = user.uid
     val email = user.email
     currentUserEmailVerified = user.isEmailVerified
+    val isVerifiedOwner =
+      currentUserEmailVerified &&
+        email?.equals(GameConstants.OWNER_ADMIN_EMAIL, ignoreCase = true) == true
     _uiState.update {
       it.copy(
         signedInUid = uid,
         signedInEmail = email,
+        isAdminVerified = isVerifiedOwner,
       )
     }
 
-    // 0. Permanently restore & monotonically merge full cloud save (never resets progress on reinstall!)
-    viewModelScope.launch {
-      val cloudSave = runCatching { repo.fetchFullPlayerProgress() }.getOrNull()
-      if (cloudSave != null) {
-        var mergedToSave: SavedProgress? = null
-        _uiState.update { state ->
-          val merged = mergeCloudProgress(state.progress, cloudSave)
-          mergedToSave = merged
-          state.copy(progress = merged)
-        }
-        mergedToSave?.let { merged ->
-          if (isProgressLoaded) {
-            runCatching { repository.saveProgress(merged) }
-          }
-          runCatching { repo.saveFullPlayerProgress(merged) }
-        }
-      } else if (isProgressLoaded) {
-        runCatching { repo.saveFullPlayerProgress(_uiState.value.progress) }
-      }
-      if (_uiState.value.screen == ScreenRoute.HOME || _uiState.value.screen == ScreenRoute.SPLASH) {
-        runCatching { repo.logScreenView("home", todayKey()) }
-      }
+    // 0. Permanently restore & monotonically merge full cloud save (never overwrites cloud on error!)
+    syncAndMergeCloudNow()
+    if (_uiState.value.screen == ScreenRoute.HOME || _uiState.value.screen == ScreenRoute.SPLASH) {
+      viewModelScope.launch { runCatching { repo.logScreenView("home", todayKey()) } }
+    }
+    if (isVerifiedOwner) {
+      startAdminLevelOverrideListener()
     }
 
     // 1. Observe today's real-player tournament leaderboard
@@ -357,76 +581,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         delay(tickMs)
         _uiState.update { it.copy(splashProgress = i.toFloat() / steps.toFloat()) }
       }
-      _uiState.update { it.copy(screen = ScreenRoute.HOME, splashProgress = 1f) }
+      _uiState.update { state ->
+        state.copy(
+          screen = ScreenRoute.HOME,
+          splashProgress = 1f,
+          showUpdateModal = shouldShowUpdateModal(state.progress.adminConfig, ScreenRoute.HOME),
+        )
+      }
+      pendingAdminLevelToLoad?.let { adminLevel ->
+        pendingAdminLevelToLoad = null
+        openGameForAdminTest(adminLevel)
+      }
     }
-  }
-
-  private fun mergeCloudProgress(local: SavedProgress, cloud: CloudPlayerSaveDoc): SavedProgress {
-    val mergedCompleted =
-      local.completedLevels + cloud.completedLevels.map { it.toInt() }.filter { it in 1..GameConstants.TOTAL_LEVELS }
-    val mergedSkipped =
-      (local.skippedLevels + cloud.skippedLevels.map { it.toInt() }.filter { it in 1..GameConstants.TOTAL_LEVELS }) -
-        mergedCompleted
-    val nextFromCompleted = ((mergedCompleted + mergedSkipped).maxOrNull()?.plus(1) ?: 1)
-      .coerceAtMost(GameConstants.TOTAL_LEVELS)
-    val mergedUnlocked =
-      maxOf(
-        local.unlockedLevel,
-        cloud.unlockedLevel.toInt().coerceIn(1, GameConstants.TOTAL_LEVELS),
-        nextFromCompleted,
-      )
-    val mergedShapes =
-      (local.unlockedShapes + cloud.unlockedShapes.filter { it.isNotBlank() }) + GlassDesign.CLASSIC.id
-    val mergedThemes =
-      (local.unlockedThemes + cloud.unlockedThemes.filter { it.isNotBlank() }) + BgTheme.MIDNIGHT.id
-    val today = todayKey()
-    val localDaily = if (local.dailyTournamentDayKey == today) local.dailyCoinsEarned else 0
-    val cloudDaily = if (cloud.dailyTournamentDayKey == today) cloud.dailyCoinsEarned.toInt().coerceAtLeast(0) else 0
-    val mergedName =
-      if (cloud.playerName.isNotBlank() && local.playerName.isBlank()) cloud.playerName.take(32)
-      else local.playerName.ifBlank { cloud.playerName.take(32) }
-    val mergedAvatar =
-      if (local.completedLevels.isEmpty() && cloud.completedLevels.isNotEmpty() && cloud.playerAvatar.isNotBlank()) {
-        PlayerAvatar.fromId(cloud.playerAvatar)
-      } else local.playerAvatar
-    val mergedActiveShape =
-      if (cloud.activeShape in mergedShapes && local.activeShape == GlassDesign.CLASSIC && cloud.activeShape != GlassDesign.CLASSIC.id) {
-        GlassDesign.fromId(cloud.activeShape)
-      } else local.activeShape
-    val mergedActiveTheme =
-      if (cloud.activeTheme in mergedThemes && local.activeTheme == BgTheme.MIDNIGHT && cloud.activeTheme != BgTheme.MIDNIGHT.id) {
-        BgTheme.fromId(cloud.activeTheme)
-      } else local.activeTheme
-
-    return local.copy(
-      playerName = mergedName,
-      playerAvatar = mergedAvatar,
-      coins = maxOf(local.coins, cloud.coins.toInt().coerceIn(0, 10_000_000)),
-      unlockedLevel = mergedUnlocked,
-      currentLevel = maxOf(local.currentLevel, mergedUnlocked),
-      completedLevels = mergedCompleted,
-      skippedLevels = mergedSkipped,
-      unlockedShapes = mergedShapes,
-      activeShape = mergedActiveShape,
-      unlockedThemes = mergedThemes,
-      activeTheme = mergedActiveTheme,
-      undos = maxOf(local.undos, cloud.undos.toInt().coerceIn(0, 100_000)),
-      hints = maxOf(local.hints, cloud.hints.toInt().coerceIn(0, 100_000)),
-      extraGlasses = maxOf(local.extraGlasses, cloud.extraGlasses.toInt().coerceIn(0, 100_000)),
-      tutorialDone = local.tutorialDone || cloud.tutorialDone,
-      bonusDayIndex = maxOf(local.bonusDayIndex, cloud.bonusDayIndex.toInt().coerceIn(0, 6)),
-      lastBonusClaimDayStr =
-        if (local.lastBonusClaimDayStr == today || cloud.lastBonusClaimDayStr == today) today
-        else local.lastBonusClaimDayStr.ifBlank { cloud.lastBonusClaimDayStr },
-      lastClaimedDayIndex = maxOf(local.lastClaimedDayIndex, cloud.lastClaimedDayIndex.toInt().coerceIn(-1, 6)),
-      dailyTournamentDayKey = today,
-      dailyCoinsEarned = maxOf(localDaily, cloudDaily),
-      lastClaimedTournamentDayKey = local.lastClaimedTournamentDayKey.ifBlank { cloud.lastClaimedTournamentDayKey },
-      lastWinnerName = local.lastWinnerName.ifBlank { cloud.lastWinnerName },
-      lastWinnerCoins = maxOf(local.lastWinnerCoins, cloud.lastWinnerCoins.toInt().coerceAtLeast(0)),
-      lastWinnerPrize = maxOf(local.lastWinnerPrize, cloud.lastWinnerPrize.toInt().coerceAtLeast(0)),
-      leaderboardAdCounter = maxOf(local.leaderboardAdCounter, cloud.leaderboardAdCounter.toInt().coerceAtLeast(0)),
-    )
   }
 
   /**
@@ -493,21 +659,38 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   private fun saveProgress(transform: (SavedProgress) -> SavedProgress) {
     val updated = transform(_uiState.value.progress)
-    _uiState.update { it.copy(progress = updated) }
+    _uiState.update { it.copy(progress = updated, pendingCloudSync = it.signedInUid != null) }
     if (isProgressLoaded) {
-      viewModelScope.launch { runCatching { repository.saveProgress(updated) } }
+      viewModelScope.launch {
+        runCatching {
+          repository.saveProgress(updated)
+          repository.setPendingCloudSync(true)
+        }
+      }
     }
     val repo = cloudRepo
-    if (_uiState.value.signedInUid != null && repo != null) {
+    val uid = _uiState.value.signedInUid
+    if (uid != null && repo != null) {
       cloudSyncPlayerJob?.cancel()
       cloudSyncPlayerJob =
         viewModelScope.launch {
-          delay(450L)
+          if (hasRestoredCloudSaveForUid != uid) {
+            syncAndMergeCloudNow()
+            return@launch
+          }
           val day = todayKey()
-          runCatching {
-            repo.saveFullPlayerProgress(updated)
-            repo.upsertPlayerAnalytics(updated, day, BuildConfig.VERSION_NAME)
-            repo.upsertLeaderboardEntry(updated, day)
+          val pushRes = repo.saveFullPlayerProgress(updated)
+          if (pushRes.isSuccess) {
+            val nowMs = System.currentTimeMillis()
+            runCatching { repository.setPendingCloudSync(false, nowMs) }
+            runCatching {
+              repo.upsertPlayerAnalytics(updated, day, BuildConfig.VERSION_NAME)
+              repo.upsertLeaderboardEntry(updated, day)
+            }
+            _uiState.update { it.copy(pendingCloudSync = false, lastCloudSyncMs = nowMs) }
+          } else {
+            runCatching { repository.setPendingCloudSync(true) }
+            _uiState.update { it.copy(pendingCloudSync = true) }
           }
         }
     }

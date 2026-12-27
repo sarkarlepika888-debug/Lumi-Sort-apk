@@ -7,6 +7,7 @@ import com.example.R
 import com.example.game.AdminConfig
 import com.example.game.CloudLeaderboardPlayer
 import com.example.game.GameConstants
+import com.example.game.InAppNotification
 import com.example.game.PlayerAvatar
 import com.example.game.SavedProgress
 import com.google.firebase.Firebase
@@ -182,6 +183,86 @@ class CloudFirebaseRepository(
       handleFirestoreError(e, OperationType.GET, docRef.path)
       null
     }
+  }
+
+  /**
+   * Public live broadcast listener (`app_broadcasts/latest`) so all app users
+   * receive Admin Panel push notifications inside the app even if not signed in.
+   */
+  fun observeLatestBroadcast(): Flow<InAppNotification?> = flow {
+    val docRef = db.collection("app_broadcasts").document("latest")
+    emitAll(
+      docRef
+        .snapshots()
+        .map { snapshot ->
+          if (snapshot.exists()) {
+            val doc =
+              snapshot.toObject(
+                CloudBroadcastDoc::class.java,
+                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+              )
+            if (doc != null && doc.active && doc.notifId.isNotBlank() && doc.title.isNotBlank()) {
+              InAppNotification(
+                notifId = doc.notifId,
+                title = doc.title,
+                message = doc.message,
+                sentAtMs = doc.sentAt?.toDate()?.time ?: 0L,
+              )
+            } else {
+              null
+            }
+          } else {
+            null
+          }
+        }
+        .catch { error ->
+          val firestoreError =
+            generateSequence(error) { it.cause }
+              .filterIsInstance<FirebaseFirestoreException>()
+              .firstOrNull()
+          if (firestoreError == null && error is CancellationException) throw error
+          val exceptionToLog = firestoreError ?: (error as? Exception)
+          if (exceptionToLog != null) {
+            handleFirestoreError(exceptionToLog, OperationType.GET, docRef.path)
+          }
+          throw error
+        }
+    )
+  }
+
+  /**
+   * Admin-only live level selector listener (`admin_private/level_override`).
+   * Firestore security rules strictly deny reads for all non-admin accounts.
+   */
+  fun observeAdminLevelOverride(): Flow<CloudAdminLevelOverrideDoc?> = flow {
+    val uid = auth.currentUser?.uid ?: return@flow
+    val docRef = db.collection("admin_private").document("level_override")
+    emitAll(
+      docRef
+        .snapshots()
+        .map { snapshot ->
+          if (snapshot.exists()) {
+            snapshot.toObject(
+              CloudAdminLevelOverrideDoc::class.java,
+              DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+            )
+          } else {
+            null
+          }
+        }
+        .catch { error ->
+          val firestoreError =
+            generateSequence(error) { it.cause }
+              .filterIsInstance<FirebaseFirestoreException>()
+              .firstOrNull()
+          if (firestoreError == null && error is CancellationException) throw error
+          val exceptionToLog = firestoreError ?: (error as? Exception)
+          if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+            handleFirestoreError(exceptionToLog, OperationType.GET, docRef.path)
+          }
+          throw error
+        }
+    )
   }
 
   fun observeSelfPlayerDoc(): Flow<CloudPlayerAnalyticsDoc?> = flow {
@@ -456,27 +537,29 @@ class CloudFirebaseRepository(
     }
   }
 
-  suspend fun fetchFullPlayerProgress(): CloudPlayerSaveDoc? {
-    val uid = auth.currentUser?.uid ?: return null
+  suspend fun fetchFullPlayerProgress(): Result<CloudPlayerSaveDoc?> {
+    val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
     val docRef = db.collection("player_saves").document(uid)
     return try {
-      val snapshot = docRef.get().await()
-      if (snapshot.exists()) {
-        snapshot.toObject(
-          CloudPlayerSaveDoc::class.java,
-          DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
-        )
-      } else null
+      val snapshot = docRef.get(Source.SERVER).await()
+      val doc =
+        if (snapshot.exists()) {
+          snapshot.toObject(
+            CloudPlayerSaveDoc::class.java,
+            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+          )
+        } else null
+      Result.success(doc)
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
       handleFirestoreError(e, OperationType.GET, docRef.path)
-      null
+      Result.failure(e)
     }
   }
 
   suspend fun saveFullPlayerProgress(progress: SavedProgress): Result<Unit> {
-    val uid = auth.currentUser?.uid ?: return Result.success(Unit)
+    val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
     val docRef = db.collection("player_saves").document(uid)
     return try {
       val cleanName = progress.playerName.trim().ifBlank { "Player" }.take(40)
@@ -485,6 +568,7 @@ class CloudFirebaseRepository(
           "userId" to uid,
           "playerName" to cleanName,
           "playerAvatar" to progress.playerAvatar.id,
+          "playerBanner" to progress.playerBanner.id.take(40),
           "coins" to progress.coins.coerceIn(0, 10_000_000),
           "currentLevel" to progress.currentLevel.coerceIn(1, GameConstants.TOTAL_LEVELS),
           "unlockedLevel" to progress.unlockedLevel.coerceIn(1, GameConstants.TOTAL_LEVELS),

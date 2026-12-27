@@ -1706,7 +1706,7 @@
             </span>
             <span class="btn-dl-copy">
               <span class="btn-dl-title">DOWNLOAD APK NOW</span>
-              <span class="btn-dl-sub" id="footerDlSub">Direct Download • v1.0 • 30 MB</span>
+              <span class="btn-dl-sub" id="footerDlSub">Direct Download • v1.0.4 • 30 MB</span>
             </span>
           </a>
           <div id="apkComingSoonFooter" style="display:none;max-width:380px;margin:0 auto;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,0.92);color:#334155;border:2px solid #e2e8f0;font-weight:800;font-size:14.5px;">
@@ -1715,7 +1715,39 @@
         </div>
       </div>
     </section>
+
+    <!-- LIVE VISITORS BY COUNTRY (Real Data Only — Zero Hardcoded Countries) -->
+    <section id="visitors-country" style="padding:36px 0 44px;">
+      <div class="container">
+        <div style="max-width:760px;margin:0 auto;background:rgba(255,255,255,0.95);border:1.5px solid #e2e8f0;border-radius:22px;padding:22px 24px;box-shadow:0 12px 30px rgba(15,23,42,0.06);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+            <div>
+              <h2 style="margin:0;font-size:21px;font-weight:900;color:#0f172a;">Visitors by Country</h2>
+              <p style="margin:4px 0 0;font-size:13px;color:#64748b;">Real live visitor counts ranked by country — zero fake entries</p>
+            </div>
+            <span id="websiteTotalVisitorsBadge" style="display:inline-flex;align-items:center;padding:6px 14px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-weight:800;font-size:13px;">TOTAL: 0 visitors</span>
+          </div>
+          <div id="websiteVisitorsByCountryList" style="display:flex;flex-direction:column;gap:8px;">
+            <div style="padding:14px;border-radius:12px;background:#f8fafc;color:#64748b;font-size:13.5px;text-align:center;">Waiting for live visitor data...</div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <!-- LIVE UPDATE NOTIFICATION BANNER (Controlled by Admin Panel → New Update Popup) -->
+  <div id="liveUpdateBanner" role="dialog" aria-live="polite" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(94vw,540px);z-index:9990;background:linear-gradient(135deg,#0f172a,#1e293b);color:#ffffff;border:1.5px solid rgba(52,211,153,0.55);border-radius:18px;padding:14px 16px;box-shadow:0 18px 40px rgba(2,6,23,0.38);">
+    <div style="display:flex;align-items:flex-start;gap:12px;">
+      <div style="flex:1;min-width:0;">
+        <div id="liveUpdateBannerTitle" style="font-weight:900;font-size:15px;color:#34d399;margin-bottom:3px;">New Update Available</div>
+        <div id="liveUpdateBannerMsg" style="font-size:13px;color:#e2e8f0;line-height:1.45;"></div>
+      </div>
+      <button id="liveUpdateBannerClose" type="button" aria-label="Dismiss update notification" style="background:rgba(255,255,255,0.12);border:none;color:#fff;width:30px;height:30px;border-radius:999px;font-size:18px;line-height:1;cursor:pointer;">×</button>
+    </div>
+    <div id="liveUpdateBannerActionWrap" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+      <a id="liveUpdateBannerLink" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border-radius:10px;background:#10b981;color:#fff;font-weight:800;font-size:13px;text-decoration:none;">Update Now</a>
+    </div>
+  </div>
 
   <!-- 6. FOOTER -->
   <footer>
@@ -1842,6 +1874,7 @@
       collection,
       addDoc,
       onSnapshot,
+      runTransaction,
       serverTimestamp,
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
@@ -1854,7 +1887,7 @@
       appId: "1:186386684966:android:2355a2af7d82b562fc1ae7",
     };
     const DATABASE_ID = "ai-studio-android-lumisort-4101078d-7e60-4a86-8ca4-8057160ea376";
-    const APP_VERSION_LABEL = "v1.0";
+    const APP_VERSION_LABEL = "v1.0.4";
     // Optional: Paste your Google Analytics 4 Measurement ID (e.g. "G-XXXXXXXXXX") to also send hits to GA4.
     const GA4_MEASUREMENT_ID = "";
 
@@ -1905,57 +1938,51 @@
       }
     }
 
-    function fallbackCountryFromTimezone() {
-      try {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-        const map = {
-          "Asia/Kolkata": "India",
-          "Asia/Calcutta": "India",
-          "Asia/Dhaka": "Bangladesh",
-          "Asia/Karachi": "Pakistan",
-          "Asia/Kathmandu": "Nepal",
-          "Asia/Colombo": "Sri Lanka",
-          "Asia/Jakarta": "Indonesia",
-          "Asia/Manila": "Philippines",
-          "Asia/Dubai": "UAE",
-          "Asia/Riyadh": "Saudi Arabia",
-          "Asia/Singapore": "Singapore",
-          "Asia/Kuala_Lumpur": "Malaysia",
-          "Europe/London": "United Kingdom",
-          "America/New_York": "United States",
-          "America/Chicago": "United States",
-          "America/Denver": "United States",
-          "America/Los_Angeles": "United States",
-          "America/Toronto": "Canada",
-          "Australia/Sydney": "Australia",
-        };
-        if (map[tz]) return map[tz];
-      } catch {}
-      return "Unknown";
+    function escWebsiteHtml(raw) {
+      return String(raw ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
-    async function detectVisitorCountry() {
-      const cacheKey = "lumisort_country_cache";
+    function isRealWebsiteCountry(code, name) {
+      const c = String(code || "").trim().toUpperCase();
+      const n = String(name || "").trim();
+      if (!/^[A-Z]{2}$/.test(c) || c === "ZZ") return false;
+      if (n.length < 2 || n.length > 64) return false;
+      const lower = n.toLowerCase();
+      return lower !== "unknown" && lower !== "global" && lower !== "n/a" && lower !== "none";
+    }
+
+    // Real IP geolocation only — NO hardcoded timezone guesses or fake country names
+    async function detectVisitorCountryInfo() {
+      const cacheKey = "lumisort_country_info_v2";
       try {
         const cached = sessionStorage.getItem(cacheKey);
-        if (cached) return cached;
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && typeof parsed === "object") return parsed;
+        }
       } catch {}
-      let country = fallbackCountryFromTimezone();
+      let info = { code: "", name: "" };
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 3500);
-        const res = await fetch("https://ipapi.co/country_name/", { signal: controller.signal });
+        const res = await fetch("https://ipapi.co/json/", { signal: controller.signal });
         clearTimeout(timer);
         if (res.ok) {
-          const text = (await res.text()).trim();
-          if (text && text.length >= 2 && text.length <= 60 && !text.toLowerCase().includes("error") && !text.includes("<")) {
-            country = text;
+          const data = await res.json();
+          const code = String(data?.country_code || "").trim().toUpperCase();
+          const name = String(data?.country_name || "").trim();
+          if (isRealWebsiteCountry(code, name)) {
+            info = { code, name: name.slice(0, 64) };
           }
         }
       } catch {}
-      country = String(country || "Unknown").slice(0, 64);
-      try { sessionStorage.setItem(cacheKey, country); } catch {}
-      return country;
+      try { sessionStorage.setItem(cacheKey, JSON.stringify(info)); } catch {}
+      return info;
     }
 
     function pageNameFromHash(hash) {
@@ -2078,18 +2105,100 @@
       document.body.classList.toggle("has-sticky-ad", showAds);
     }
 
+    function renderWebsiteVisitorsByCountry(docs) {
+      const listEl = document.getElementById("websiteVisitorsByCountryList");
+      const totalEl = document.getElementById("websiteTotalVisitorsBadge");
+      const rows = (docs || [])
+        .filter((d) => isRealWebsiteCountry(d.countryCode, d.countryName) && Number(d.count || 0) > 0)
+        .map((d) => ({ code: d.countryCode, name: d.countryName, count: Number(d.count || 0) }))
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+      const total = rows.reduce((acc, r) => acc + r.count, 0);
+      if (totalEl) totalEl.textContent = `TOTAL: ${total.toLocaleString()} ${total === 1 ? "visitor" : "visitors"}`;
+      if (!listEl) return;
+      if (rows.length === 0) {
+        listEl.innerHTML = `<div style="padding:14px;border-radius:12px;background:#f8fafc;color:#64748b;font-size:13.5px;text-align:center;">No real country visitor records yet.</div>`;
+        return;
+      }
+      listEl.innerHTML = rows.map((row, idx) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;border:1px solid ${idx === 0 ? "#a7f3d0" : "#e2e8f0"};background:${idx === 0 ? "#ecfdf5" : "#f8fafc"};">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <span style="display:inline-flex;align-items:center;justify-content:center;min-width:62px;padding:4px 9px;border-radius:999px;background:${idx === 0 ? "#059669" : "#2563eb"};color:#fff;font-size:12px;font-weight:800;">Rank ${idx + 1}</span>
+            <span style="font-size:14.5px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escWebsiteHtml(row.name)}</span>
+          </div>
+          <span style="font-size:13.5px;font-weight:800;color:#0f172a;white-space:nowrap;">${row.count.toLocaleString()} ${row.count === 1 ? "visitor" : "visitors"}</span>
+        </div>
+      `).join("");
+    }
+
+    function applyLiveUpdateNotification(ctrl) {
+      const banner = document.getElementById("liveUpdateBanner");
+      if (!banner) return;
+      const enabled = Boolean(ctrl && ctrl.new_update_enabled === true);
+      if (!enabled) {
+        banner.style.display = "none";
+        return;
+      }
+      const ver = String(ctrl.update_version || "").trim();
+      const dismissKey = `lumisort_update_dismissed_${ver || "latest"}`;
+      try {
+        if (sessionStorage.getItem(dismissKey) === "1") {
+          banner.style.display = "none";
+          return;
+        }
+      } catch {}
+      const titleEl = document.getElementById("liveUpdateBannerTitle");
+      const msgEl = document.getElementById("liveUpdateBannerMsg");
+      const linkWrap = document.getElementById("liveUpdateBannerActionWrap");
+      const linkEl = document.getElementById("liveUpdateBannerLink");
+      const closeBtn = document.getElementById("liveUpdateBannerClose");
+      if (titleEl) titleEl.textContent = ver ? `New Update Available (${ver})` : "New Update Available";
+      if (msgEl) msgEl.textContent = String(ctrl.update_message || "A newer version of LumiSort is ready to download!").trim();
+      const rawLink = String(ctrl.update_link || "").trim();
+      if (isSafeHttpsApkUrl(rawLink) && linkEl && linkWrap) {
+        linkEl.href = rawLink;
+        linkWrap.style.display = "flex";
+      } else if (linkWrap) {
+        linkWrap.style.display = "none";
+      }
+      if (closeBtn) {
+        closeBtn.onclick = () => {
+          banner.style.display = "none";
+          try { sessionStorage.setItem(dismissKey, "1"); } catch {}
+        };
+      }
+      banner.style.display = "block";
+    }
+
     try {
       const app = initializeApp(firebaseConfig);
       const db = initializeFirestore(app, {}, DATABASE_ID);
       const visitorHash = getAnonymousVisitorId();
       const source = detectTrafficSource();
-      let cachedCountry = fallbackCountryFromTimezone();
+      let cachedCountryName = "";
 
       // Listen live to Website Controls managed from Merged Admin Panel
       onSnapshot(
         doc(db, "website_controls", "global"),
         (snap) => {
           if (snap.exists()) applyWebsiteControls(snap.data());
+        },
+        () => {}
+      );
+
+      // Listen live to Admin Controls for Website Update Notification banner
+      onSnapshot(
+        doc(db, "adminControls", "global"),
+        (snap) => {
+          applyLiveUpdateNotification(snap.exists() ? snap.data() : null);
+        },
+        () => {}
+      );
+
+      // Listen live to Public Real Aggregate Visitors by Country
+      onSnapshot(
+        collection(db, "website_country_counts"),
+        (snap) => {
+          renderWebsiteVisitorsByCountry(snap.docs.map((d) => d.data()));
         },
         () => {}
       );
@@ -2115,20 +2224,40 @@
           dayKey: isoTodayKey(),
           page: cleanPage,
           source,
-          country: cachedCountry,
           createdAt: serverTimestamp(),
         };
+        if (cachedCountryName) payload.country = cachedCountryName;
         if (visitorHash) payload.visitorHash = visitorHash;
         addDoc(collection(db, "website_events"), payload).catch(() => {});
       };
 
-      // Resolve non-PII country quickly (capped at 1.5s so mobile visits always record reliably)
-      const countryRace = Promise.race([
-        detectVisitorCountry(),
-        new Promise((resolve) => setTimeout(() => resolve(fallbackCountryFromTimezone()), 1500)),
-      ]);
-      countryRace.then((country) => {
-        cachedCountry = country;
+      const incrementRealCountryCounter = async (code, name) => {
+        if (!isRealWebsiteCountry(code, name)) return;
+        const ref = doc(db, "website_country_counts", code);
+        try {
+          await runTransaction(db, async (tx) => {
+            const snap = await tx.get(ref);
+            if (!snap.exists()) {
+              tx.set(ref, {
+                countryCode: code,
+                countryName: name,
+                count: 1,
+                updatedAt: serverTimestamp(),
+              });
+            } else {
+              const curCount = Number(snap.data().count || 0);
+              tx.update(ref, {
+                count: curCount + 1,
+                updatedAt: serverTimestamp(),
+              });
+            }
+          });
+        } catch {}
+      };
+
+      // Resolve real non-PII country via IP lookup (never guesses hardcoded United States!)
+      detectVisitorCountryInfo().then((info) => {
+        cachedCountryName = info && info.name ? info.name : "";
         try {
           if (!sessionStorage.getItem("lumisort_visit_logged")) {
             sessionStorage.setItem("lumisort_visit_logged", "1");
@@ -2136,11 +2265,14 @@
               eventType: "visit",
               dayKey: isoTodayKey(),
               source,
-              country: cachedCountry,
               createdAt: serverTimestamp(),
             };
+            if (cachedCountryName) payload.country = cachedCountryName;
             if (visitorHash) payload.visitorHash = visitorHash;
             addDoc(collection(db, "website_events"), payload).catch(() => {});
+            if (info && isRealWebsiteCountry(info.code, info.name)) {
+              incrementRealCountryCounter(info.code, info.name);
+            }
           }
         } catch {}
         logPageView(pageNameFromHash(location.hash));
@@ -2160,9 +2292,9 @@
             dayKey: isoTodayKey(),
             version: ver,
             source,
-            country: cachedCountry,
             createdAt: serverTimestamp(),
           };
+          if (cachedCountryName) payload.country = cachedCountryName;
           if (visitorHash) payload.visitorHash = visitorHash;
           addDoc(collection(db, "website_events"), payload).catch(() => {});
         });

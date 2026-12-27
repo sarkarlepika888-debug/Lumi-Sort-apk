@@ -305,6 +305,17 @@ data class AdminConfig(
   val maintenanceMessage: String = "LumiSort is updating with exciting new features. Back soon!",
   val announcementEnabled: Boolean = false,
   val announcementText: String = "",
+  val newUpdateEnabled: Boolean = false,
+  val updateVersion: String = "",
+  val updateMessage: String = "",
+  val updateLink: String = "",
+)
+
+data class InAppNotification(
+  val notifId: String,
+  val title: String,
+  val message: String,
+  val sentAtMs: Long = 0L,
 )
 
 data class CloudLeaderboardPlayer(
@@ -383,4 +394,10 @@ data class GameUiState(
   val isBanned: Boolean = false,
   val banReason: String = "",
   val cloudLeaderboardPlayers: List<CloudLeaderboardPlayer> = emptyList(),
+  val activeNotification: InAppNotification? = null,
+  val showUpdateModal: Boolean = false,
+  val pendingCloudSync: Boolean = false,
+  val lastCloudSyncMs: Long = 0L,
+  val isCloudSyncing: Boolean = false,
+  val isAdminVerified: Boolean = false,
 )

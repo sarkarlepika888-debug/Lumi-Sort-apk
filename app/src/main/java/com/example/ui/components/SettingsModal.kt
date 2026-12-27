@@ -31,6 +31,9 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Icon
@@ -68,8 +71,14 @@ fun SettingsModal(
   currentName: String,
   currentAvatar: PlayerAvatar,
   soundOn: Boolean,
+  signedInEmail: String? = null,
+  pendingCloudSync: Boolean = false,
+  isCloudSyncing: Boolean = false,
   onSaveProfile: (name: String, avatar: PlayerAvatar) -> Unit,
   onToggleSound: () -> Unit,
+  onGoogleSignIn: () -> Unit = {},
+  onSignOut: () -> Unit = {},
+  onSyncNow: () -> Unit = {},
   onDismiss: () -> Unit,
 ) {
   var nameInput by remember(currentName) { mutableStateOf(currentName) }
@@ -356,6 +365,126 @@ fun SettingsModal(
                 checkedTrackColor = Color(0xFF8B5CF6),
               ),
           )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Cloud Save & Google Sign-In Card
+        Column(
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+          modifier =
+            Modifier.fillMaxWidth()
+              .shadow(3.dp, RoundedCornerShape(16.dp))
+              .clip(RoundedCornerShape(16.dp))
+              .background(Color.White)
+              .border(1.dp, Color(0xFFE9E2FC), RoundedCornerShape(16.dp))
+              .padding(horizontal = 14.dp, vertical = 12.dp),
+        ) {
+          val isSignedIn = !signedInEmail.isNullOrBlank()
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Icon(
+              imageVector =
+                when {
+                  !isSignedIn -> Icons.Filled.CloudOff
+                  isCloudSyncing || pendingCloudSync -> Icons.Filled.CloudSync
+                  else -> Icons.Filled.CloudDone
+                },
+              contentDescription = "Cloud Save Status",
+              tint =
+                when {
+                  !isSignedIn -> Color(0xFF94A3B8)
+                  isCloudSyncing || pendingCloudSync -> Color(0xFFD97706)
+                  else -> Color(0xFF10B981)
+                },
+              modifier = Modifier.size(22.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = if (isSignedIn) "Cloud Save Active" else "Cloud Save (Not Signed In)",
+                color = Color(0xFF3B1947),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+              )
+              Text(
+                text =
+                  when {
+                    !isSignedIn -> "Sign in with Google to save & restore progress after reinstall"
+                    isCloudSyncing -> "Syncing with cloud..."
+                    pendingCloudSync -> "Saved locally ($signedInEmail) • waiting for sync"
+                    else -> "Backed up as $signedInEmail"
+                  },
+                color = Color(0xFF64748B),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+              )
+            }
+          }
+          if (!isSignedIn) {
+            Box(
+              contentAlignment = Alignment.Center,
+              modifier =
+                Modifier.testTag("settings_google_signin_button")
+                  .fillMaxWidth()
+                  .heightIn(min = 48.dp)
+                  .clip(RoundedCornerShape(12.dp))
+                  .background(Color(0xFF4F46E5))
+                  .clickable(onClick = onGoogleSignIn)
+                  .padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+              Text(
+                text = "Sign in with Google",
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+              )
+            }
+          } else {
+            Row(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              modifier = Modifier.fillMaxWidth(),
+            ) {
+              Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                  Modifier.testTag("settings_cloud_sync_button")
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFECFDF5))
+                    .border(1.dp, Color(0xFFA7F3D0), RoundedCornerShape(12.dp))
+                    .clickable(onClick = onSyncNow),
+              ) {
+                Text(
+                  text = "Sync Now",
+                  color = Color(0xFF047857),
+                  fontSize = 13.sp,
+                  fontWeight = FontWeight.Bold,
+                )
+              }
+              Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                  Modifier.testTag("settings_signout_button")
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFF8FAFC))
+                    .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(12.dp))
+                    .clickable(onClick = onSignOut),
+              ) {
+                Text(
+                  text = "Sign Out",
+                  color = Color(0xFF475569),
+                  fontSize = 13.sp,
+                  fontWeight = FontWeight.Bold,
+                )
+              }
+            }
+          }
         }
 
         Spacer(modifier = Modifier.height(20.dp))

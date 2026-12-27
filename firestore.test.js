@@ -163,3 +163,185 @@ test("Player cannot self-ban, spoof coin override, or write adminControls; admin
     banReason: "Cheating",
   }));
 });
+
+test("Admin-only level_override is blocked for regular and unauthenticated users", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID, {
+    email: OWNER_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const now = new Date(Date.now() - 1000);
+
+  await assertFails(unauthDb.collection("admin_private").doc("level_override").get());
+  await assertFails(aliceDb.collection("admin_private").doc("level_override").get());
+  await assertFails(aliceDb.collection("admin_private").doc("level_override").set({
+    targetLevel: 12,
+    syncId: 1,
+    updatedAt: now,
+  }));
+
+  await assertSucceeds(ownerDb.collection("admin_private").doc("level_override").set({
+    targetLevel: 12,
+    syncId: 1,
+    updatedAt: now,
+  }));
+  await assertFails(ownerDb.collection("admin_private").doc("level_override").update({
+    targetLevel: 105,
+    syncId: 2,
+    updatedAt: now,
+  }));
+  await assertSucceeds(ownerDb.collection("admin_private").doc("level_override").update({
+    targetLevel: 25,
+    syncId: 2,
+    updatedAt: now,
+  }));
+  await assertSucceeds(ownerDb.collection("admin_private").doc("level_override").get());
+  await assertFails(aliceDb.collection("admin_private").doc("level_override").get());
+});
+
+test("adminControls update popup fields validate https link and allow public read", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID, {
+    email: OWNER_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const now = new Date(Date.now() - 1000);
+
+  await assertFails(ownerDb.collection("adminControls").doc("global").set({
+    ...validAdminControlsPayload(now),
+    new_update_enabled: true,
+    update_version: "1.0.4",
+    update_message: "New update!",
+    update_link: "javascript:alert(1)",
+  }));
+
+  await assertSucceeds(ownerDb.collection("adminControls").doc("global").set({
+    ...validAdminControlsPayload(now),
+    new_update_enabled: true,
+    update_version: "1.0.4",
+    update_message: "New features are ready!",
+    update_link: "https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/release-apk/app-debug.apk",
+  }));
+
+  await assertSucceeds(unauthDb.collection("adminControls").doc("global").get());
+});
+
+test("app_broadcasts/latest is public-read, admin-write; active notifications readable by signed-in users", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID, {
+    email: OWNER_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const now = new Date(Date.now() - 1000);
+
+  await assertFails(aliceDb.collection("app_broadcasts").doc("latest").set({
+    notifId: "n1",
+    title: "Fake",
+    message: "Spoof",
+    active: true,
+    sentAt: now,
+  }));
+  await assertSucceeds(ownerDb.collection("app_broadcasts").doc("latest").set({
+    notifId: "n1",
+    title: "Bonus Event",
+    message: "Play now for extra coins!",
+    active: true,
+    sentAt: now,
+  }));
+  await assertSucceeds(unauthDb.collection("app_broadcasts").doc("latest").get());
+
+  await assertSucceeds(ownerDb.collection("notifications").doc("n1").set({
+    title: "Bonus Event",
+    message: "Play now!",
+    target: "all",
+    active: true,
+    autoSent: true,
+    createdAt: now,
+  }));
+  await assertSucceeds(aliceDb.collection("notifications").where("active", "==", true).get());
+  await assertFails(aliceDb.collection("notifications").get());
+});
+
+test("player_saves accepts optional playerBanner and keeps strict owner isolation", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const now = new Date(Date.now() - 1000);
+  const savePayload = {
+    userId: ALICE_UID,
+    playerName: "Alice",
+    playerAvatar: "cat",
+    playerBanner: "sunset_gold",
+    coins: 500,
+    currentLevel: 10,
+    unlockedLevel: 10,
+    completedLevels: [1, 2, 3],
+    skippedLevels: [],
+    unlockedShapes: ["classic"],
+    activeShape: "classic",
+    unlockedThemes: ["midnight"],
+    activeTheme: "midnight",
+    undos: 3,
+    hints: 2,
+    extraGlasses: 1,
+    soundOn: true,
+    tutorialDone: true,
+    bonusDayIndex: 2,
+    lastBonusClaimDayStr: "2026-12-26",
+    lastClaimedDayIndex: 1,
+    dailyTournamentDayKey: "2026-12-26",
+    dailyCoinsEarned: 120,
+    lastClaimedTournamentDayKey: "",
+    lastWinnerName: "",
+    lastWinnerCoins: 0,
+    lastWinnerPrize: 0,
+    leaderboardAdCounter: 0,
+    updatedAt: now,
+  };
+
+  await assertSucceeds(aliceDb.collection("player_saves").doc(ALICE_UID).set(savePayload));
+  await assertSucceeds(aliceDb.collection("player_saves").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("player_saves").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("player_saves").doc(ALICE_UID).set(savePayload));
+});
+
+test("website_country_counts enforces real country names and atomic +1 increment", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID, {
+    email: OWNER_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const now = new Date(Date.now() - 1000);
+
+  await assertFails(unauthDb.collection("website_country_counts").doc("ZZ").set({
+    countryCode: "ZZ",
+    countryName: "Unknown",
+    count: 1,
+    updatedAt: now,
+  }));
+  await assertFails(unauthDb.collection("website_country_counts").doc("IN").set({
+    countryCode: "IN",
+    countryName: "India",
+    count: 50,
+    updatedAt: now,
+  }));
+  await assertSucceeds(unauthDb.collection("website_country_counts").doc("IN").set({
+    countryCode: "IN",
+    countryName: "India",
+    count: 1,
+    updatedAt: now,
+  }));
+  await assertFails(unauthDb.collection("website_country_counts").doc("IN").update({
+    count: 10,
+    updatedAt: now,
+  }));
+  await assertSucceeds(unauthDb.collection("website_country_counts").doc("IN").update({
+    count: 2,
+    updatedAt: now,
+  }));
+  await assertSucceeds(unauthDb.collection("website_country_counts").get());
+  await assertFails(unauthDb.collection("website_country_counts").doc("IN").delete());
+  await assertSucceeds(ownerDb.collection("website_country_counts").doc("IN").delete());
+});
+

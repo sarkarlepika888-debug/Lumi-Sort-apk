@@ -1,0 +1,218 @@
+package com.example
+
+import com.example.cloud.CloudPlayerSaveDoc
+import com.example.game.BgTheme
+import com.example.game.CloudSaveMerger
+import com.example.game.GlassDesign
+import com.example.game.PlayerAvatar
+import com.example.game.PlayerBanner
+import com.example.game.SavedProgress
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CloudSaveAndAdsTest {
+
+  @Test
+  fun freshInstallRestoresFullCloudSave() {
+    val local = SavedProgress()
+    val cloud =
+      CloudPlayerSaveDoc(
+        userId = "uid_player_1",
+        playerName = "LumiChampion",
+        playerAvatar = "fox",
+        playerBanner = "golden_crown",
+        coins = 4850L,
+        currentLevel = 18L,
+        unlockedLevel = 18L,
+        completedLevels = (1L..16L).toList(),
+        skippedLevels = listOf(17L),
+        unlockedShapes = listOf("classic", "round_flask", "crystal_vial"),
+        activeShape = "crystal_vial",
+        unlockedThemes = listOf("midnight", "neon_galaxy"),
+        activeTheme = "neon_galaxy",
+        undos = 9L,
+        hints = 7L,
+        extraGlasses = 5L,
+        soundOn = false,
+        tutorialDone = true,
+        bonusDayIndex = 3L,
+        lastBonusClaimDayStr = "2026-12-26",
+        lastClaimedDayIndex = 2L,
+        dailyTournamentDayKey = "2026-12-26",
+        dailyCoinsEarned = 420L,
+        lastClaimedTournamentDayKey = "2026-12-25",
+        lastWinnerName = "StarPlayer",
+        lastWinnerCoins = 950L,
+        lastWinnerPrize = 500L,
+        leaderboardAdCounter = 4L,
+      )
+
+    val merged = CloudSaveMerger.merge(local, cloud, todayKey = "2026-12-26")
+
+    assertEquals("LumiChampion", merged.playerName)
+    assertEquals(PlayerAvatar.FOX, merged.playerAvatar)
+    assertEquals(PlayerBanner.GOLDEN_CROWN, merged.playerBanner)
+    assertEquals(4850, merged.coins)
+    assertEquals(18, merged.unlockedLevel)
+    assertEquals(18, merged.currentLevel)
+    assertEquals((1..16).toSet(), merged.completedLevels)
+    assertEquals(setOf(17), merged.skippedLevels)
+    assertEquals(GlassDesign.CRYSTAL_VIAL, merged.activeShape)
+    assertTrue(merged.unlockedShapes.containsAll(listOf("classic", "round_flask", "crystal_vial")))
+    assertEquals(BgTheme.NEON_GALAXY, merged.activeTheme)
+    assertTrue(merged.unlockedThemes.containsAll(listOf("midnight", "neon_galaxy")))
+    assertEquals(9, merged.undos)
+    assertEquals(7, merged.hints)
+    assertEquals(5, merged.extraGlasses)
+    assertFalse(merged.soundOn)
+    assertTrue(merged.tutorialDone)
+    assertEquals(3, merged.bonusDayIndex)
+    assertEquals("2026-12-26", merged.lastBonusClaimDayStr)
+    assertEquals(2, merged.lastClaimedDayIndex)
+    assertEquals(420, merged.dailyCoinsEarned)
+    assertEquals("2026-12-25", merged.lastClaimedTournamentDayKey)
+    assertEquals("StarPlayer", merged.lastWinnerName)
+    assertEquals(950, merged.lastWinnerCoins)
+    assertEquals(500, merged.lastWinnerPrize)
+    assertEquals(4, merged.leaderboardAdCounter)
+  }
+
+  @Test
+  fun offlineProgressNewerThanCloudIsPreserved() {
+    val local =
+      SavedProgress(
+        playerName = "OfflineHero",
+        playerAvatar = PlayerAvatar.CAT,
+        playerBanner = PlayerBanner.SUNNY_OCEAN,
+        coins = 2500,
+        currentLevel = 12,
+        unlockedLevel = 12,
+        completedLevels = (1..11).toSet(),
+        skippedLevels = setOf(4),
+        unlockedShapes = setOf("classic", "square_bottle"),
+        activeShape = GlassDesign.SQUARE_BOTTLE,
+        unlockedThemes = setOf("midnight", "sunset_ocean"),
+        activeTheme = BgTheme.SUNSET_OCEAN,
+        undos = 8,
+        hints = 6,
+        extraGlasses = 4,
+        soundOn = false,
+        tutorialDone = true,
+        dailyTournamentDayKey = "2026-12-26",
+        dailyCoinsEarned = 300,
+      )
+    val staleCloud =
+      CloudPlayerSaveDoc(
+        userId = "uid_player_2",
+        playerName = "OldName",
+        playerAvatar = "panda",
+        playerBanner = "rainbow_bubbles",
+        coins = 900L,
+        currentLevel = 6L,
+        unlockedLevel = 6L,
+        completedLevels = (1L..5L).toList(),
+        skippedLevels = listOf(4L),
+        unlockedShapes = listOf("classic"),
+        activeShape = "classic",
+        unlockedThemes = listOf("midnight"),
+        activeTheme = "midnight",
+        undos = 2L,
+        hints = 1L,
+        extraGlasses = 1L,
+        soundOn = true,
+        tutorialDone = true,
+        dailyTournamentDayKey = "2026-12-25",
+        dailyCoinsEarned = 999L,
+      )
+
+    val merged = CloudSaveMerger.merge(local, staleCloud, todayKey = "2026-12-26")
+
+    assertEquals("OfflineHero", merged.playerName)
+    assertEquals(PlayerAvatar.CAT, merged.playerAvatar)
+    assertEquals(PlayerBanner.SUNNY_OCEAN, merged.playerBanner)
+    assertEquals(2500, merged.coins)
+    assertEquals(12, merged.unlockedLevel)
+    assertEquals(12, merged.currentLevel)
+    assertEquals((1..11).toSet(), merged.completedLevels)
+    // Level 4 is completed locally, so skipped set should drop it.
+    assertTrue(merged.skippedLevels.isEmpty())
+    assertEquals(GlassDesign.SQUARE_BOTTLE, merged.activeShape)
+    assertEquals(BgTheme.SUNSET_OCEAN, merged.activeTheme)
+    assertEquals(8, merged.undos)
+    assertEquals(6, merged.hints)
+    assertEquals(4, merged.extraGlasses)
+    assertFalse(merged.soundOn)
+    // Yesterday's cloud dailyTournamentDayKey must not pollute today's count.
+    assertEquals(300, merged.dailyCoinsEarned)
+  }
+
+  @Test
+  fun partialConflictMergesHigherProgressFromBothSides() {
+    val local =
+      SavedProgress(
+        playerName = "DualDevice",
+        coins = 3100,
+        currentLevel = 5,
+        unlockedLevel = 5,
+        completedLevels = setOf(1, 2, 3, 4),
+        unlockedShapes = setOf("classic", "milk_bottle"),
+        activeShape = GlassDesign.CLASSIC,
+        unlockedThemes = setOf("midnight"),
+        activeTheme = BgTheme.MIDNIGHT,
+        undos = 10,
+        hints = 2,
+        extraGlasses = 3,
+      )
+    val cloud =
+      CloudPlayerSaveDoc(
+        userId = "uid_player_3",
+        playerName = "DualDevice",
+        playerAvatar = "rabbit",
+        playerBanner = "sakura_blossom",
+        coins = 1200L,
+        currentLevel = 9L,
+        unlockedLevel = 9L,
+        completedLevels = listOf(1L, 2L, 5L, 6L, 7L, 8L),
+        unlockedShapes = listOf("classic", "honey_jar"),
+        activeShape = "honey_jar",
+        unlockedThemes = listOf("midnight", "neon_galaxy"),
+        activeTheme = "neon_galaxy",
+        undos = 4L,
+        hints = 9L,
+        extraGlasses = 1L,
+      )
+
+    val merged = CloudSaveMerger.merge(local, cloud, todayKey = "2026-12-26")
+
+    assertEquals(3100, merged.coins)
+    assertEquals(9, merged.unlockedLevel)
+    assertEquals(9, merged.currentLevel)
+    assertEquals((1..8).toSet(), merged.completedLevels)
+    assertEquals(setOf("classic", "milk_bottle", "honey_jar"), merged.unlockedShapes)
+    assertEquals(GlassDesign.HONEY_JAR, merged.activeShape)
+    assertEquals(setOf("midnight", "neon_galaxy"), merged.unlockedThemes)
+    assertEquals(BgTheme.NEON_GALAXY, merged.activeTheme)
+    assertEquals(PlayerAvatar.RABBIT, merged.playerAvatar)
+    assertEquals(PlayerBanner.SAKURA_BLOSSOM, merged.playerBanner)
+    assertEquals(10, merged.undos)
+    assertEquals(9, merged.hints)
+    assertEquals(3, merged.extraGlasses)
+  }
+
+  @Test
+  fun isSafeUpdateUrlAllowsHttpsOnly() {
+    assertTrue(
+      CloudSaveMerger.isSafeUpdateUrl(
+        "https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/release-apk/app-debug.apk"
+      )
+    )
+    assertTrue(CloudSaveMerger.isSafeUpdateUrl("  HTTPS://example.com/update.apk  "))
+    assertFalse(CloudSaveMerger.isSafeUpdateUrl("http://insecure.example.com/app.apk"))
+    assertFalse(CloudSaveMerger.isSafeUpdateUrl("javascript:alert(1)"))
+    assertFalse(CloudSaveMerger.isSafeUpdateUrl("https://a"))
+    assertFalse(CloudSaveMerger.isSafeUpdateUrl(""))
+    assertFalse(CloudSaveMerger.isSafeUpdateUrl("   "))
+  }
+}

@@ -1553,7 +1553,7 @@
               </div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.3 • 30 MB)</button>
+                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.4 • 30 MB)</button>
                 <button id="useGithubLatestApkBtn" class="btn btn-ghost btn-sm" type="button">Use GitHub Release Latest Link</button>
               </div>
 
@@ -1840,16 +1840,17 @@
               <p>Live ad status, request/load/fail counts, rolling 7-day report, USD earnings &amp; INR conversion</p>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="tag blue">Today • Real Ads Only</span>
               <span class="tag live" id="adLiveStatusBadge">RUN ADS</span>
               <span class="tag" id="adMasterStatusTag">Master Ads: ON</span>
             </div>
           </div>
 
-          <!-- LIVE AD COUNTS BY FORMAT -->
-          <div class="grid-3" style="margin-bottom: 16px;">
+          <!-- LIVE AD COUNTS BY FORMAT (TODAY ONLY • REAL ADS ONLY) -->
+          <div class="grid-3" style="margin-bottom: 12px;">
             <div class="kpi-card">
               <div class="kpi-label-row">
-                <span class="kpi-label" style="flex:1;">Banner Ad (Live)</span>
+                <span class="kpi-label" style="flex:1;">Banner Ad (Today)</span>
                 <span class="tag" id="bannerFmtBadge">ON</span>
               </div>
               <div class="kpi-value" id="bannerLoadedCount">0</div>
@@ -1876,6 +1877,33 @@
             </div>
           </div>
 
+          <div class="card" style="margin-bottom: 16px; background: #f8fafc;">
+            <div class="card-head" style="margin-bottom: 10px;">
+              <div>
+                <h3>Today's Real Ad Totals (Resets Daily)</h3>
+                <small>Test ad requests, loads, shown, and failures are excluded completely</small>
+              </div>
+              <span class="tag live" id="todayTotalsDayLabel">Today</span>
+            </div>
+            <div class="grid-3">
+              <div class="kpi-card">
+                <div class="kpi-label">Ads Shown Today</div>
+                <div class="kpi-value" id="todayRealShownTotal">0</div>
+                <div class="kpi-sub">Real watched/shown today</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Ad Requests Today</div>
+                <div class="kpi-value" id="todayRealReqTotal">0</div>
+                <div class="kpi-sub" id="todayRealLoadedSub">Loaded: 0</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Failed Ads Today</div>
+                <div class="kpi-value" id="todayRealFailedTotal" style="color:#b91c1c;">0</div>
+                <div class="kpi-sub">Real failures today only</div>
+              </div>
+            </div>
+          </div>
+
           <div class="card" id="adDiagnosticsCard" style="margin-bottom: 16px;">
             <div class="card-head">
               <div>
@@ -1891,10 +1919,10 @@
           <div class="card" style="margin-bottom: 16px;">
             <div class="card-head">
               <div>
-                <h3>Last 7 Days Ad Report</h3>
-                <small>Rolling 7-day window — Day 1 drops automatically when Day 8 arrives</small>
+                <h3>Last 7 Days Ad Report (Real Ads Only)</h3>
+                <small>Saved day by day — entries older than 7 days are removed automatically</small>
               </div>
-              <span class="tag blue" id="weeklyReportTotalBadge">0 watched</span>
+              <span class="tag blue" id="weeklyReportTotalBadge">0 shown</span>
             </div>
 
             <div class="kpi-card" style="margin-bottom: 14px; background: #f8fafc;">
@@ -2172,12 +2200,29 @@
           </div>
           <div class="grid-2">
             <div class="card">
-              <div class="card-head"><div><h3>New Auto Post</h3><small>Saved in <code>auto_posts</code></small></div></div>
+              <div class="card-head"><div><h3>New Scheduled Auto Post</h3><small>Auto-sends to all app users while Admin Panel is active (note: background push while closed requires FCM server)</small></div></div>
               <form id="autoPostForm">
                 <div class="field"><label for="autoPostTitle">Title</label><input id="autoPostTitle" class="input" type="text" maxlength="80" placeholder="e.g. Daily Tournament Live" required /></div>
-                <div class="field"><label for="autoPostMessage">Banner Message</label><textarea id="autoPostMessage" class="textarea" maxlength="240" placeholder="Text shown on banner..." required></textarea></div>
-                <div class="field"><label for="autoPostSchedule">Schedule Label</label><input id="autoPostSchedule" class="input" type="text" maxlength="60" value="Daily 6:00 PM IST" required /></div>
-                <button class="btn btn-primary" style="width: 100%;" type="submit">Save Auto Post</button>
+                <div class="field"><label for="autoPostMessage">Message</label><textarea id="autoPostMessage" class="textarea" maxlength="240" placeholder="Notification message shown inside app..." required></textarea></div>
+                <div class="num-grid" style="margin-bottom:8px;">
+                  <div class="field">
+                    <label for="autoPostFrequency">Frequency</label>
+                    <select id="autoPostFrequency" class="select">
+                      <option value="daily">Daily</option>
+                      <option value="once">Once</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="autoPostTime">Send Time (24h)</label>
+                    <input id="autoPostTime" class="input" type="time" value="18:00" />
+                  </div>
+                  <div class="field">
+                    <label for="autoPostDate">Date (for Once)</label>
+                    <input id="autoPostDate" class="input" type="date" />
+                  </div>
+                </div>
+                <div class="field"><label for="autoPostSchedule">Schedule Label</label><input id="autoPostSchedule" class="input" type="text" maxlength="60" value="Daily 6:00 PM" required /></div>
+                <button class="btn btn-primary" style="width: 100%;" type="submit">Save Scheduled Auto Post</button>
               </form>
             </div>
             <div class="card">
@@ -2310,6 +2355,36 @@
                 <div class="field" style="margin-top: 8px;"><label for="maintenance_message">Maintenance Message</label><textarea id="maintenance_message" class="textarea" maxlength="240"></textarea></div>
                 <div class="toggle-row"><div><div class="toggle-title">Home Notice Banner</div></div><label class="switch"><input id="home_notice_enabled" type="checkbox" /><span class="slider"></span></label></div>
                 <div class="field" style="margin-top: 8px;"><label for="home_notice_banner">Home Notice Banner Text</label><input id="home_notice_banner" class="input" type="text" maxlength="200" placeholder="Enter live home announcement..." /></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div><h3>New Update Popup (App &amp; Website)</h3><small>Shows &ldquo;New Update Available&rdquo; popup inside app &amp; banner on website</small></div>
+                  <span class="tag blue" id="newUpdateStatusBadge">OFF</span>
+                </div>
+                <div class="toggle-row">
+                  <div><div class="toggle-title">Enable New Update Popup</div><div class="toggle-sub">Turn ON to notify all users</div></div>
+                  <label class="switch"><input id="new_update_enabled" type="checkbox" /><span class="slider"></span></label>
+                </div>
+                <div class="field" style="margin-top:8px;"><label for="update_version">Update Version Label</label><input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.4" /></div>
+                <div class="field"><label for="update_message">Update Message</label><textarea id="update_message" class="textarea" maxlength="400" placeholder="Describe what is new in this update..."></textarea></div>
+                <div class="field"><label for="update_link">Update Link (https://)</label><input id="update_link" class="input" type="url" maxlength="500" placeholder="https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/release-apk/app-debug.apk" /></div>
+                <button id="fillUpdateApkLinkBtn" class="btn btn-ghost btn-sm" type="button" style="width:100%;">Use Current APK Download Link</button>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div><h3>Level (Admin Only)</h3><small>Stored in private <code>admin_private/level_override</code> — normal users cannot see or read this</small></div>
+                  <span class="tag gold">ADMIN ONLY</span>
+                </div>
+                <div class="kpi-sub" id="adminCurrentLevelInfo" style="margin-bottom:8px;">Current Admin Level: loading...</div>
+                <div style="display:flex;gap:8px;align-items:flex-end;">
+                  <div class="field" style="flex:1;margin-bottom:0;">
+                    <label for="adminTargetLevelInput">Target Level (1–100)</label>
+                    <input id="adminTargetLevelInput" class="input" type="number" min="1" max="100" value="1" />
+                  </div>
+                  <button id="applyAdminLevelBtn" class="btn btn-primary" type="button" style="white-space:nowrap;">Load Level in Game</button>
+                </div>
               </div>
 
               <div class="card">
@@ -2579,6 +2654,10 @@
       home_notice_banner: "",
       test_ads_enabled: false,
       test_ads_device_id: "",
+      new_update_enabled: false,
+      update_version: "",
+      update_message: "",
+      update_link: "",
     };
 
     const app = initializeApp(firebaseConfig);
@@ -2870,6 +2949,10 @@
         home_notice_banner: r.home_notice_banner ?? r.announcementText ?? "",
         test_ads_enabled: r.test_ads_enabled ?? false,
         test_ads_device_id: r.test_ads_device_id ?? "",
+        new_update_enabled: r.new_update_enabled ?? false,
+        update_version: String(r.update_version || "").slice(0, 40),
+        update_message: String(r.update_message || "").slice(0, 400),
+        update_link: String(r.update_link || "").slice(0, 500),
       };
     }
 
@@ -2886,6 +2969,7 @@
       "skip_level_enabled", "maintenance_mode", "maintenance_message",
       "home_notice_enabled", "home_notice_banner",
       "test_ads_enabled", "test_ads_device_id",
+      "new_update_enabled", "update_version", "update_message", "update_link",
     ];
 
     function populateControlsForm(ctrl) {
@@ -2897,10 +2981,16 @@
         if (el.type === "checkbox") el.checked = Boolean(c[id]);
         else el.value = c[id] ?? "";
       });
+      if ($("newUpdateStatusBadge")) {
+        $("newUpdateStatusBadge").textContent = c.new_update_enabled ? "ON" : "OFF";
+        $("newUpdateStatusBadge").className = `tag ${c.new_update_enabled ? "live" : "blue"}`;
+      }
       renderAdEarningsView();
     }
 
     function readAdminControlsPayload() {
+      const rawUpdateLink = ($("update_link")?.value || "").trim().slice(0, 500);
+      const safeUpdateLink = rawUpdateLink && /^https:\/\/.+/i.test(rawUpdateLink) ? rawUpdateLink : "";
       return {
         ads_on: $("ads_on").checked,
         banner_ads_on: $("banner_ads_on").checked,
@@ -2935,6 +3025,10 @@
         home_notice_banner: ($("home_notice_banner").value || "").trim().slice(0, 200),
         test_ads_enabled: $("test_ads_enabled").checked,
         test_ads_device_id: ($("test_ads_device_id").value || "").trim().slice(0, 120),
+        new_update_enabled: Boolean($("new_update_enabled")?.checked),
+        update_version: ($("update_version")?.value || "").trim().slice(0, 40),
+        update_message: ($("update_message")?.value || "").trim().slice(0, 400),
+        update_link: safeUpdateLink,
         updatedAt: serverTimestamp(),
       };
     }
@@ -3255,6 +3349,7 @@
       renderAutoPostsList(liveState.autoPosts);
       renderDownloadLocations(players);
       renderDownloadByCountry(players);
+      if (typeof refreshAdminCurrentLevelUI === "function") refreshAdminCurrentLevelUI();
       renderMostViewedReport();
       renderAdEarningsView();
     }
@@ -3467,10 +3562,10 @@
             <strong>${escHtml(p.title)}</strong>
             <span class="tag ${p.enabled ? "live" : "off"}">${p.enabled ? "ENABLED" : "PAUSED"}</span>
           </div>
-          <div style="font-size:11.5px;color:#2563eb;margin-bottom:4px;">Schedule: ${escHtml(p.scheduleLabel || "-")}</div>
+          <div style="font-size:11.5px;color:#2563eb;margin-bottom:4px;">Schedule: ${escHtml(p.scheduleLabel || "-")} • ${escHtml(p.frequency || "daily").toUpperCase()}${p.scheduledTimeHHMM ? ` at ${escHtml(p.scheduledTimeHHMM)}` : ""}${p.scheduledDate && p.frequency === "once" ? ` on ${escHtml(p.scheduledDate)}` : ""}${p.lastSentDayKey ? ` • Last sent: ${escHtml(p.lastSentDayKey)}` : ""}</div>
           <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;">${escHtml(p.message)}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-live btn-sm" data-action="push-autopost" data-id="${escHtml(p.id)}" type="button">Push Live Now</button>
+            <button class="btn btn-live btn-sm" data-action="push-autopost" data-id="${escHtml(p.id)}" type="button">Send Now</button>
             <button class="btn btn-ghost btn-sm" data-action="toggle-autopost" data-id="${escHtml(p.id)}" type="button">${p.enabled ? "Pause" : "Enable"}</button>
             <button class="btn btn-danger btn-sm" data-action="delete-autopost" data-id="${escHtml(p.id)}" type="button">Delete</button>
           </div>
@@ -3575,31 +3670,44 @@
       return `${c} > ${ct}`;
     }
 
+    function isRealCountryName(name) {
+      const clean = String(name || "").trim();
+      if (!clean) return false;
+      const lower = clean.toLowerCase();
+      return lower !== "unknown" && lower !== "global" && lower !== "zz" && lower !== "n/a" && lower !== "none";
+    }
+
     function renderDownloadByCountry(players) {
       const countryMap = new Map();
+      let realDownloadsTotal = 0;
       players.forEach((p) => {
-        const country = String(p.countryName || "Unknown").trim() || "Unknown";
-        const city = String(p.city || "Unknown").trim() || "Unknown";
-        const bucket = countryMap.get(country) || { country, count: 0, paths: new Map() };
+        const rawCountry = String(p.countryName || "").trim();
+        if (!isRealCountryName(rawCountry)) return;
+        realDownloadsTotal++;
+        const city = String(p.city || "").trim();
+        const bucket = countryMap.get(rawCountry) || { country: rawCountry, count: 0, paths: new Map() };
         bucket.count++;
-        const pathLabel = formatLocationPath(country, city);
-        bucket.paths.set(pathLabel, (bucket.paths.get(pathLabel) || 0) + 1);
-        countryMap.set(country, bucket);
+        if (isRealCountryName(city)) {
+          const pathLabel = formatLocationPath(rawCountry, city);
+          bucket.paths.set(pathLabel, (bucket.paths.get(pathLabel) || 0) + 1);
+        }
+        countryMap.set(rawCountry, bucket);
       });
 
       const countries = Array.from(countryMap.values())
         .sort((a, b) => b.count - a.count || a.country.localeCompare(b.country));
 
       $("countryReportTotalBadge").textContent = `${countries.length} ${countries.length === 1 ? "country" : "countries"}`;
-      $("countryTotalDownloadsBadge").textContent = `${players.length.toLocaleString()} total ${players.length === 1 ? "download" : "downloads"}`;
+      $("countryTotalDownloadsBadge").textContent = `TOTAL: ${players.length.toLocaleString()} ${players.length === 1 ? "download" : "downloads"}`;
 
       const container = $("downloadByCountryList");
       if (countries.length === 0) {
-        container.innerHTML = `<div class="empty-state">0 downloads recorded yet — countries and cities will appear here live.</div>`;
+        container.innerHTML = `<div class="empty-state">No real country downloads recorded yet. Countries will appear live when users download and sign in.</div>`;
         return;
       }
 
       container.innerHTML = countries.map((entry, idx) => {
+        const rankLabel = `Rank ${idx + 1}`;
         const subRows = Array.from(entry.paths.entries())
           .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
           .map(([pathLabel, c]) => `
@@ -3613,10 +3721,10 @@
           <div style="border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden;background:#fff;">
             <div class="list-row" style="border-bottom:none;padding:12px 14px;background:${idx === 0 ? "#f0fdfa" : "#f8fafc"};">
               <div class="list-row-left">
-                <div class="avatar-circle" style="background:#ccfbf1;color:#0f766e;">${idx + 1}</div>
-                <div class="row-title" style="font-size:14.5px;">${escHtml(entry.country)} - ${entry.count.toLocaleString()} ${entry.count === 1 ? "Download" : "Downloads"}</div>
+                <span class="tag ${idx === 0 ? "live" : "blue"}" style="min-width:62px;text-align:center;">${rankLabel}</span>
+                <div class="row-title" style="font-size:14.5px;">${escHtml(entry.country)}</div>
               </div>
-              <span class="tag ${idx === 0 ? "live" : "blue"}">${idx === 0 ? "TOP • " : ""}${entry.count.toLocaleString()}</span>
+              <span class="tag ${idx === 0 ? "live" : ""}">${entry.count.toLocaleString()} ${entry.count === 1 ? "download" : "downloads"}</span>
             </div>
             ${subRows}
           </div>
@@ -3625,9 +3733,10 @@
     }
 
     function renderMostViewedReport() {
-      // A. Most Watched Ads (all-time live ad_events with status === 'watched')
+      // A. Most Watched Ads (all-time REAL ad_events with status === 'watched'; excludes test ads)
       const adCounts = { rewarded: 0, interstitial: 0, banner: 0 };
       liveState.adEvents.forEach((ev) => {
+        if (ev.isTestAd === true) return;
         if (String(ev.status || "").toLowerCase() !== "watched") return;
         const t = String(ev.adType || "").toLowerCase();
         if (t in adCounts) adCounts[t]++;
@@ -3707,16 +3816,22 @@
       }).join("");
     }
 
+    let isPruningExpiredAdEvents = false;
     async function pruneExpiredAdEvents(events) {
-      if (hasPrunedExpiredAdEvents) return;
-      hasPrunedExpiredAdEvents = true;
+      if (isPruningExpiredAdEvents) return;
       const allowedKeys = new Set(getLast7DayKeys().map((d) => normalizeDayKey(d.key)));
       const expired = events.filter((ev) => {
         const dk = normalizeDayKey(ev.dayKey);
         return dk && !allowedKeys.has(dk);
-      }).slice(0, 60);
-      for (const ev of expired) {
-        try { await deleteDoc(doc(db, "ad_events", ev.id)); } catch {}
+      }).slice(0, 80);
+      if (expired.length === 0) return;
+      isPruningExpiredAdEvents = true;
+      try {
+        for (const ev of expired) {
+          try { await deleteDoc(doc(db, "ad_events", ev.id)); } catch {}
+        }
+      } finally {
+        isPruningExpiredAdEvents = false;
       }
     }
 
@@ -3727,41 +3842,59 @@
       const allowedSet = new Set(days.map((d) => normalizeDayKey(d.key)));
       const todayKey = normalizeDayKey(days[0].key);
 
-      // Strictly filter to rolling last 7 days (Day 1 drops automatically when Day 8 arrives)
-      const rollingEvents = liveState.adEvents.filter((ev) => {
+      // Keep ALL events within last 7 days for diagnostics card only
+      const rollingAllEvents = liveState.adEvents.filter((ev) => {
         const dk = normalizeDayKey(ev.dayKey);
         return allowedSet.has(dk);
       });
 
-      const fmtStats = {
+      // STRICT: Exclude ALL test ad events from Ad Earnings Report counters, 7-day history, and level breakdown
+      const rollingRealEvents = rollingAllEvents.filter((ev) => ev.isTestAd !== true);
+
+      // TODAY ONLY counters reset automatically every new day (REAL ads only)
+      const todayFmtStats = {
         banner: { request: 0, loaded: 0, failed: 0, watched: 0 },
         interstitial: { request: 0, loaded: 0, failed: 0, watched: 0 },
         rewarded: { request: 0, loaded: 0, failed: 0, watched: 0 },
       };
 
+      // Day-by-day history for last 7 days (REAL ads only)
       const dailyStats = new Map();
       days.forEach((d) => {
-        dailyStats.set(normalizeDayKey(d.key), { label: d.label, banner: 0, interstitial: 0, rewarded: 0 });
+        dailyStats.set(normalizeDayKey(d.key), {
+          label: d.label,
+          request: 0,
+          loaded: 0,
+          failed: 0,
+          watched: 0,
+          banner: 0,
+          interstitial: 0,
+          rewarded: 0,
+        });
       });
 
       const todayWatchedUsers = new Set();
-      const todayFormatWatched = { banner: 0, interstitial: 0, rewarded: 0 };
       const levelStats = new Map();
+      let weeklyWatchedTotal = 0;
 
-      rollingEvents.forEach((ev) => {
+      rollingRealEvents.forEach((ev) => {
         const t = String(ev.adType || "").toLowerCase();
         const s = String(ev.status || "").toLowerCase();
-        if (!(t in fmtStats) || !(s in fmtStats[t])) return;
-        fmtStats[t][s]++;
-
-        if (s === "watched") {
-          const dk = normalizeDayKey(ev.dayKey);
-          const dayBucket = dailyStats.get(dk);
-          if (dayBucket) dayBucket[t]++;
-          if (dk === todayKey) {
-            todayFormatWatched[t]++;
-            if (ev.userId) todayWatchedUsers.add(ev.userId);
+        if (!(t in todayFmtStats) || !(s in todayFmtStats[t])) return;
+        const dk = normalizeDayKey(ev.dayKey);
+        const dayBucket = dailyStats.get(dk);
+        if (dayBucket) {
+          dayBucket[s]++;
+          if (s === "watched") {
+            dayBucket[t]++;
+            weeklyWatchedTotal++;
           }
+        }
+        if (dk === todayKey) {
+          todayFmtStats[t][s]++;
+          if (s === "watched" && ev.userId) todayWatchedUsers.add(ev.userId);
+        }
+        if (s === "watched") {
           const lv = clampInt(ev.level, 1, 100, 1);
           const lBucket = levelStats.get(lv) || { level: lv, rewarded: 0, interstitial: 0, banner: 0, total: 0 };
           lBucket[t]++;
@@ -3770,10 +3903,11 @@
         }
       });
 
-      // Top live Ad Status badge: ADS OFF / AD PROBLEM / LIMIT / RUN ADS
-      const totalReq = fmtStats.banner.request + fmtStats.interstitial.request + fmtStats.rewarded.request;
-      const totalLoaded = fmtStats.banner.loaded + fmtStats.interstitial.loaded + fmtStats.rewarded.loaded;
-      const totalFailed = fmtStats.banner.failed + fmtStats.interstitial.failed + fmtStats.rewarded.failed;
+      // Top live Ad Status badge based on TODAY's real ads
+      const totalReq = todayFmtStats.banner.request + todayFmtStats.interstitial.request + todayFmtStats.rewarded.request;
+      const totalLoaded = todayFmtStats.banner.loaded + todayFmtStats.interstitial.loaded + todayFmtStats.rewarded.loaded;
+      const totalFailed = todayFmtStats.banner.failed + todayFmtStats.interstitial.failed + todayFmtStats.rewarded.failed;
+      const totalShown = todayFmtStats.banner.watched + todayFmtStats.interstitial.watched + todayFmtStats.rewarded.watched;
       const failRate = totalReq > 0 ? totalFailed / totalReq : 0;
       const allFmtOff = !c.banner_ads_on && !c.interstitial_ads_on && !c.rewarded_ads_on;
 
@@ -3791,6 +3925,12 @@
       }
       $("adLiveStatusBadge").textContent = statusText;
       $("adLiveStatusBadge").className = statusCls;
+
+      if ($("todayTotalsDayLabel")) $("todayTotalsDayLabel").textContent = `Today (${days[0].key})`;
+      if ($("todayRealShownTotal")) $("todayRealShownTotal").textContent = totalShown.toLocaleString();
+      if ($("todayRealReqTotal")) $("todayRealReqTotal").textContent = totalReq.toLocaleString();
+      if ($("todayRealLoadedSub")) $("todayRealLoadedSub").textContent = `Loaded: ${totalLoaded.toLocaleString()}`;
+      if ($("todayRealFailedTotal")) $("todayRealFailedTotal").textContent = totalFailed.toLocaleString();
 
       const adMobCodeLabel = (code) => {
         const map = {
@@ -3811,7 +3951,8 @@
       let latestDeviceId = "";
       let latestDeviceMs = 0;
 
-      rollingEvents.forEach((ev) => {
+      // Diagnostics inspects all events (including test device IDs) without polluting earnings report counters
+      rollingAllEvents.forEach((ev) => {
         const evMs = tsToMillis(ev.createdAt);
         if (ev.deviceId && evMs >= latestDeviceMs) {
           latestDeviceMs = evMs;
@@ -3836,18 +3977,18 @@
         }
       });
 
-      // Update per-format live cards
+      // Update per-format TODAY REAL cards
       const fmtList = [
         { key: "banner", on: masterOn && Boolean(c.banner_ads_on), badge: "bannerFmtBadge", val: "bannerLoadedCount", line: "bannerStatsLine", errLine: "bannerErrorLine" },
         { key: "interstitial", on: masterOn && Boolean(c.interstitial_ads_on), badge: "interstitialFmtBadge", val: "interstitialLoadedCount", line: "interstitialStatsLine", errLine: "interstitialErrorLine" },
         { key: "rewarded", on: masterOn && Boolean(c.rewarded_ads_on), badge: "rewardedFmtBadge", val: "rewardedLoadedCount", line: "rewardedStatsLine", errLine: "rewardedErrorLine" },
       ];
       fmtList.forEach((f) => {
-        const st = fmtStats[f.key];
+        const st = todayFmtStats[f.key];
         $(f.badge).textContent = f.on ? "ON" : "OFF";
         $(f.badge).className = `tag ${f.on ? "live" : "off"}`;
         $(f.val).textContent = st.loaded.toLocaleString();
-        $(f.line).textContent = `Req: ${st.request} • Loaded: ${st.loaded} • Failed: ${st.failed} • Watched: ${st.watched}`;
+        $(f.line).textContent = `Req: ${st.request} • Loaded: ${st.loaded} • Failed: ${st.failed} • Shown: ${st.watched}`;
         const errEl = $(f.errLine);
         if (errEl) {
           const lf = latestFailByFmt[f.key];
@@ -3874,7 +4015,7 @@
         } else if (latestDeviceId) {
           diagEl.innerHTML = `No ad errors recorded. Latest Device ID: <code>${escHtml(latestDeviceId)}</code>`;
         } else {
-          diagEl.textContent = "No ad failure error codes recorded yet. Install v1.0.3 APK to see exact AdMob error codes and your Device ID here.";
+          diagEl.textContent = "No ad failure error codes recorded yet.";
         }
       }
       if (diagBtn) {
@@ -3887,44 +4028,44 @@
         }
       }
 
-      // Today's Top Performing Ad
-      const totalWatched7d = fmtStats.rewarded.watched + fmtStats.interstitial.watched + fmtStats.banner.watched;
-      $("weeklyReportTotalBadge").textContent = `${totalWatched7d.toLocaleString()} watched`;
+      // Today's Top Performing Ad (Real Ads Only)
+      $("weeklyReportTotalBadge").textContent = `${weeklyWatchedTotal.toLocaleString()} shown (7d)`;
       $("todayUniqueUsersBadge").textContent = `${todayWatchedUsers.size} ${todayWatchedUsers.size === 1 ? "user" : "users"}`;
 
       const todayRanking = [
-        { name: "Rewarded Ad", count: todayFormatWatched.rewarded },
-        { name: "Interstitial Ad", count: todayFormatWatched.interstitial },
-        { name: "Banner Ad", count: todayFormatWatched.banner },
+        { name: "Rewarded Ad", count: todayFmtStats.rewarded.watched },
+        { name: "Interstitial Ad", count: todayFmtStats.interstitial.watched },
+        { name: "Banner Ad", count: todayFmtStats.banner.watched },
       ].sort((a, b) => b.count - a.count);
 
       if (todayRanking[0].count === 0) {
-        $("todayTopAdTitle").textContent = "No ads watched today yet";
+        $("todayTopAdTitle").textContent = "No real ads shown today yet";
       } else {
-        $("todayTopAdTitle").textContent = `${todayRanking[0].name} — ${todayRanking[0].count.toLocaleString()} watched today`;
+        $("todayTopAdTitle").textContent = `${todayRanking[0].name} — ${todayRanking[0].count.toLocaleString()} shown today`;
       }
       $("todayTopAdSub").textContent =
-        `Rewarded Ad - ${todayFormatWatched.rewarded} watched • Interstitial Ad - ${todayFormatWatched.interstitial} watched • Banner Ad - ${todayFormatWatched.banner} watched`;
+        `Rewarded - ${todayFmtStats.rewarded.watched} shown • Interstitial - ${todayFmtStats.interstitial.watched} shown • Banner - ${todayFmtStats.banner.watched} shown`;
 
-      // Rolling 7-Day History list
+      // Rolling 7-Day History list (day by day with Requests / Loaded / Shown / Failed)
       $("sevenDayHistoryList").innerHTML = days.map((d) => {
         const bucket = dailyStats.get(normalizeDayKey(d.key));
         return `
           <div class="list-row">
             <div>
-              <div class="row-title">${escHtml(d.label)}</div>
-              <div class="row-sub">Rewarded Ad - ${bucket.rewarded} watched • Interstitial Ad - ${bucket.interstitial} watched • Banner Ad - ${bucket.banner} watched</div>
+              <div class="row-title">${escHtml(d.label)} <small style="color:var(--text-muted);font-weight:500;">(${escHtml(d.key)})</small></div>
+              <div class="row-sub">Req: ${bucket.request} • Loaded: ${bucket.loaded} • Shown: ${bucket.watched} • Failed: ${bucket.failed}</div>
+              <div class="row-sub" style="font-size:11px;color:#64748b;">Rewarded: ${bucket.rewarded} • Interstitial: ${bucket.interstitial} • Banner: ${bucket.banner}</div>
             </div>
-            <span class="tag blue">${bucket.rewarded + bucket.interstitial + bucket.banner}</span>
+            <span class="tag blue">${bucket.watched}</span>
           </div>
         `;
       }).join("");
 
-      // Level / Label stack
+      // Level / Label stack (Real Ads Only)
       const levelRows = Array.from(levelStats.values()).sort((a, b) => b.total - a.total || a.level - b.level).slice(0, 10);
       const levelContainer = $("levelAdStackList");
       if (levelRows.length === 0) {
-        levelContainer.innerHTML = `<div class="empty-state">No level ad events recorded in the last 7 days yet.</div>`;
+        levelContainer.innerHTML = `<div class="empty-state">No real level ad events recorded in the last 7 days yet.</div>`;
       } else {
         levelContainer.innerHTML = levelRows.map((row) => `
           <div class="list-row">
@@ -4802,8 +4943,8 @@
     if ($("useRepoPagesApkBtn")) {
       $("useRepoPagesApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = REPO_PAGES_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.3";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "4";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.4";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "5";
         if ($("apkFileSizeInput")) $("apkFileSizeInput").value = "30 MB";
         if ($("apkReleaseNotesInput") && !$("apkReleaseNotesInput").value) {
           $("apkReleaseNotesInput").value = "Official LumiSort Android APK — 100 levels, daily rewards, coins leaderboard, themes, and collectible glasses.";
@@ -4814,8 +4955,8 @@
     if ($("useGithubLatestApkBtn")) {
       $("useGithubLatestApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = GITHUB_LATEST_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.3";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "4";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.4";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "5";
         if ($("apkFileSizeInput") && !$("apkFileSizeInput").value) $("apkFileSizeInput").value = "30 MB";
         showToast("Filled GitHub Releases latest link — verify release exists, then publish.");
       });
@@ -4840,8 +4981,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.3").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 4),
+              versionName: String(old.versionName || "1.0.4").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 5),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -4897,8 +5038,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.3").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 4),
+              versionName: String(old.versionName || "1.0.4").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 5),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -5007,9 +5148,12 @@
         } else if (action === "push-autopost" && id) {
           const post = liveState.autoPosts.find((x) => x.id === id);
           if (!post) return;
-          $("home_notice_enabled").checked = true;
-          $("home_notice_banner").value = (post.message || post.title || "").slice(0, 200);
+          await dispatchBroadcastNotification(post.title, post.message, "all", false);
+          await updateDoc(doc(db, "auto_posts", id), { lastSentDayKey: dayKeyFromDate(new Date()), updatedAt: serverTimestamp() });
+          if ($("home_notice_enabled")) $("home_notice_enabled").checked = true;
+          if ($("home_notice_banner")) $("home_notice_banner").value = (post.message || post.title || "").slice(0, 200);
           await publishAllControlsLive();
+          showToast("Auto post sent to all app users!");
         }
       } catch (err) {
         showToast(`Action failed: ${err.message}`);
@@ -5080,6 +5224,100 @@
       finally { btn.disabled = false; }
     });
 
+    async function dispatchBroadcastNotification(title, message, target = "all", autoSent = false) {
+      const cleanTitle = String(title || "").trim().slice(0, 80);
+      const cleanMsg = String(message || "").trim().slice(0, 240);
+      if (!cleanTitle || !cleanMsg) return;
+      const docRef = await addDoc(collection(db, "notifications"), {
+        title: cleanTitle,
+        message: cleanMsg,
+        target: String(target || "all").slice(0, 40),
+        active: true,
+        autoSent: Boolean(autoSent),
+        createdAt: serverTimestamp(),
+      });
+      await setDoc(doc(db, "app_broadcasts", "latest"), {
+        notifId: docRef.id,
+        title: cleanTitle,
+        message: cleanMsg,
+        active: true,
+        sentAt: serverTimestamp(),
+      });
+      return docRef.id;
+    }
+
+    let adminLevelSyncCounter = 1;
+    function refreshAdminCurrentLevelUI() {
+      const infoEl = $("adminCurrentLevelInfo");
+      if (!infoEl) return;
+      const currentUid = auth.currentUser?.uid || "";
+      const me = liveState.players.find((p) => p.uid === currentUid)
+        || liveState.players.slice().sort((a, b) => Number(b.level || 1) - Number(a.level || 1))[0];
+      if (me) {
+        infoEl.textContent = `Current Admin Level: Level ${me.level || 1} (Unlocked: ${me.unlockedLevel || 1})`;
+      } else {
+        infoEl.textContent = "Sign in inside the app with your owner Google account to sync your level.";
+      }
+    }
+
+    let schedulerTimerId = null;
+    async function checkAndDispatchScheduledPosts() {
+      if (!auth.currentUser || !liveState.autoPosts || liveState.autoPosts.length === 0) return;
+      const now = new Date();
+      const todayKey = dayKeyFromDate(now);
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const nowHHMM = `${hh}:${mm}`;
+      for (const post of liveState.autoPosts) {
+        if (!post.enabled) continue;
+        const schedTime = String(post.scheduledTimeHHMM || "").trim();
+        if (!schedTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(schedTime)) continue;
+        if (post.lastSentDayKey === todayKey) continue;
+        const freq = post.frequency === "once" ? "once" : "daily";
+        if (freq === "once" && post.scheduledDate && post.scheduledDate !== todayKey) continue;
+        if (nowHHMM >= schedTime) {
+          try {
+            await dispatchBroadcastNotification(post.title, post.message, "all", true);
+            const patch = { lastSentDayKey: todayKey, updatedAt: serverTimestamp() };
+            if (freq === "once") patch.enabled = false;
+            await updateDoc(doc(db, "auto_posts", post.id), patch);
+            showToast(`Scheduled notification sent: ${post.title}`);
+          } catch {}
+        }
+      }
+    }
+    if (!schedulerTimerId) {
+      schedulerTimerId = setInterval(() => { checkAndDispatchScheduledPosts(); }, 30000);
+    }
+
+    if ($("fillUpdateApkLinkBtn")) {
+      $("fillUpdateApkLinkBtn").addEventListener("click", () => {
+        if ($("update_link")) $("update_link").value = REPO_PAGES_APK_URL;
+        if ($("update_version") && !$("update_version").value) $("update_version").value = "1.0.4";
+        showToast("Filled APK link — tap Publish All Changes Live to notify users.");
+      });
+    }
+
+    if ($("applyAdminLevelBtn")) {
+      $("applyAdminLevelBtn").addEventListener("click", async () => {
+        const targetLevel = clampInt($("adminTargetLevelInput")?.value, 1, 100, 1);
+        try {
+          const ref = doc(db, "admin_private", "level_override");
+          const snap = await getDoc(ref);
+          const prevSync = snap.exists() ? Number(snap.data().syncId || 0) : adminLevelSyncCounter - 1;
+          adminLevelSyncCounter = prevSync + 1;
+          await setDoc(ref, {
+            targetLevel,
+            syncId: adminLevelSyncCounter,
+            updatedAt: serverTimestamp(),
+          });
+          showToast(`Admin level set to Level ${targetLevel}. Open the game to play it!`);
+        } catch (err) {
+          showToast(`Level update failed: ${err.message}`);
+        }
+      });
+    }
+
     $("notificationForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const title = ($("notifTitle").value || "").trim().slice(0, 80);
@@ -5087,12 +5325,13 @@
       const target = ($("notifTarget").value || "all").slice(0, 40);
       if (!title || !message) return;
       try {
-        await addDoc(collection(db, "notifications"), { title, message, target, active: true, createdAt: serverTimestamp() });
+        await dispatchBroadcastNotification(title, message, target, false);
         if ($("notifPushHome").checked) {
           $("home_notice_enabled").checked = true;
           $("home_notice_banner").value = `${title}: ${message}`.slice(0, 200);
           await publishAllControlsLive();
-        } else showToast("Notification saved!");
+        }
+        showToast("Notification sent to all app users!");
         $("notifTitle").value = ""; $("notifMessage").value = "";
       } catch (err) { showToast(`Failed: ${err.message}`); }
     });
@@ -5102,11 +5341,25 @@
       const title = ($("autoPostTitle").value || "").trim().slice(0, 80);
       const message = ($("autoPostMessage").value || "").trim().slice(0, 240);
       const scheduleLabel = ($("autoPostSchedule").value || "Daily").trim().slice(0, 60);
+      const frequency = ($("autoPostFrequency")?.value === "once") ? "once" : "daily";
+      const scheduledTimeHHMM = ($("autoPostTime")?.value || "").trim();
+      const scheduledDate = ($("autoPostDate")?.value || "").trim().slice(0, 20);
       if (!title || !message) return;
       try {
-        await addDoc(collection(db, "auto_posts"), { title, message, scheduleLabel, enabled: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        await addDoc(collection(db, "auto_posts"), {
+          title,
+          message,
+          scheduleLabel,
+          frequency,
+          scheduledTimeHHMM,
+          scheduledDate,
+          lastSentDayKey: "",
+          enabled: true,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
         $("autoPostTitle").value = ""; $("autoPostMessage").value = "";
-        showToast("Auto post saved!");
+        showToast("Scheduled auto post saved!");
       } catch (err) { showToast(`Save failed: ${err.message}`); }
     });
 

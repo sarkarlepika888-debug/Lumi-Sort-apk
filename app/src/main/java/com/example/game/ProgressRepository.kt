@@ -6,10 +6,12 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "lumisort_prefs")
@@ -81,6 +83,15 @@ class ProgressRepository(private val context: Context) {
     val TEST_ADS_ENABLED = booleanPreferencesKey("admin_test_ads_enabled")
     val TEST_ADS_DEVICE_ID = stringPreferencesKey("admin_test_ads_device_id")
     val ADMIN_COIN_SYNC_ID = intPreferencesKey("admin_coin_sync_id")
+    val NEW_UPDATE_ENABLED = booleanPreferencesKey("admin_new_update_enabled")
+    val UPDATE_VERSION = stringPreferencesKey("admin_update_version")
+    val UPDATE_MESSAGE = stringPreferencesKey("admin_update_message")
+    val UPDATE_LINK = stringPreferencesKey("admin_update_link")
+    val PENDING_CLOUD_SYNC = booleanPreferencesKey("pending_cloud_sync")
+    val LAST_CLOUD_SYNC_MS = longPreferencesKey("last_cloud_sync_ms")
+    val LAST_SEEN_NOTIF_ID = stringPreferencesKey("last_seen_notif_id")
+    val DISMISSED_UPDATE_VERSION = stringPreferencesKey("dismissed_update_version")
+    val LAST_ADMIN_LEVEL_SYNC_ID = intPreferencesKey("last_admin_level_sync_id")
   }
 
   val progressFlow: Flow<SavedProgress> =
@@ -160,9 +171,49 @@ class ProgressRepository(private val context: Context) {
               ?: "LumiSort is updating with exciting new features. Back soon!",
             announcementEnabled = prefs[Keys.ANNOUNCEMENT_ENABLED] ?: false,
             announcementText = prefs[Keys.ANNOUNCEMENT_TEXT] ?: "",
+            newUpdateEnabled = prefs[Keys.NEW_UPDATE_ENABLED] ?: false,
+            updateVersion = prefs[Keys.UPDATE_VERSION] ?: "",
+            updateMessage = prefs[Keys.UPDATE_MESSAGE] ?: "",
+            updateLink = prefs[Keys.UPDATE_LINK] ?: "",
           ),
       )
     }
+
+  suspend fun getPendingCloudSync(): Boolean =
+    context.dataStore.data.first()[Keys.PENDING_CLOUD_SYNC] ?: false
+
+  suspend fun setPendingCloudSync(pending: Boolean, lastSyncMs: Long? = null) {
+    context.dataStore.edit { prefs ->
+      prefs[Keys.PENDING_CLOUD_SYNC] = pending
+      if (lastSyncMs != null) {
+        prefs[Keys.LAST_CLOUD_SYNC_MS] = lastSyncMs
+      }
+    }
+  }
+
+  suspend fun getLastCloudSyncMs(): Long =
+    context.dataStore.data.first()[Keys.LAST_CLOUD_SYNC_MS] ?: 0L
+
+  suspend fun getLastSeenNotifId(): String =
+    context.dataStore.data.first()[Keys.LAST_SEEN_NOTIF_ID] ?: ""
+
+  suspend fun setLastSeenNotifId(notifId: String) {
+    context.dataStore.edit { prefs -> prefs[Keys.LAST_SEEN_NOTIF_ID] = notifId }
+  }
+
+  suspend fun getDismissedUpdateVersion(): String =
+    context.dataStore.data.first()[Keys.DISMISSED_UPDATE_VERSION] ?: ""
+
+  suspend fun setDismissedUpdateVersion(version: String) {
+    context.dataStore.edit { prefs -> prefs[Keys.DISMISSED_UPDATE_VERSION] = version }
+  }
+
+  suspend fun getLastAdminLevelSyncId(): Int =
+    context.dataStore.data.first()[Keys.LAST_ADMIN_LEVEL_SYNC_ID] ?: 0
+
+  suspend fun setLastAdminLevelSyncId(syncId: Int) {
+    context.dataStore.edit { prefs -> prefs[Keys.LAST_ADMIN_LEVEL_SYNC_ID] = syncId }
+  }
 
   /**
    * Atomically guarantees that each installation receives ONE random name and ONE random avatar
@@ -275,6 +326,10 @@ class ProgressRepository(private val context: Context) {
       prefs[Keys.MAINTENANCE_MESSAGE] = admin.maintenanceMessage
       prefs[Keys.ANNOUNCEMENT_ENABLED] = admin.announcementEnabled
       prefs[Keys.ANNOUNCEMENT_TEXT] = admin.announcementText
+      prefs[Keys.NEW_UPDATE_ENABLED] = admin.newUpdateEnabled
+      prefs[Keys.UPDATE_VERSION] = admin.updateVersion
+      prefs[Keys.UPDATE_MESSAGE] = admin.updateMessage
+      prefs[Keys.UPDATE_LINK] = admin.updateLink
     }
   }
 }

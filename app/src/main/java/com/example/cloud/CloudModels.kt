@@ -45,6 +45,10 @@ data class CloudAdminControlsDoc(
   val maintenance_message: String = "LumiSort is updating with exciting new features. Back soon!",
   val home_notice_enabled: Boolean = false,
   val home_notice_banner: String = "",
+  val new_update_enabled: Boolean = false,
+  val update_version: String = "",
+  val update_message: String = "",
+  val update_link: String = "",
   @ServerTimestamp val updatedAt: Timestamp? = null,
 ) {
   fun toDomain(): AdminConfig =
@@ -84,6 +88,10 @@ data class CloudAdminControlsDoc(
       maintenanceMessage = maintenance_message.take(240),
       announcementEnabled = home_notice_enabled,
       announcementText = home_notice_banner.take(200),
+      newUpdateEnabled = new_update_enabled,
+      updateVersion = update_version.trim().take(40),
+      updateMessage = update_message.trim().take(400),
+      updateLink = update_link.trim().take(500),
     )
 }
 
@@ -163,7 +171,7 @@ data class CloudPlayerAnalyticsDoc(
   val countryName: String = "Unknown",
   val timeZoneRegion: String = "UTC",
   val installSource: String = "Unknown",
-  val appVersion: String = "1.0.3",
+  val appVersion: String = "1.0.4",
   val activeDayKey: String = "",
   val firstActiveDayKey: String = "",
   val sessionsCount: Long = 1L,
@@ -197,6 +205,7 @@ data class CloudPlayerSaveDoc(
   val userId: String = "",
   val playerName: String = "",
   val playerAvatar: String = "panda",
+  val playerBanner: String = "rainbow_bubbles",
   val coins: Long = 120L,
   val currentLevel: Long = 1L,
   val unlockedLevel: Long = 1L,
@@ -221,5 +230,25 @@ data class CloudPlayerSaveDoc(
   val lastWinnerCoins: Long = 0L,
   val lastWinnerPrize: Long = 0L,
   val leaderboardAdCounter: Long = 0L,
+  @ServerTimestamp val updatedAt: Timestamp? = null,
+)
+
+@Keep
+@IgnoreExtraProperties
+data class CloudBroadcastDoc(
+  @DocumentId val id: String = "",
+  val notifId: String = "",
+  val title: String = "",
+  val message: String = "",
+  val active: Boolean = false,
+  @ServerTimestamp val sentAt: Timestamp? = null,
+)
+
+@Keep
+@IgnoreExtraProperties
+data class CloudAdminLevelOverrideDoc(
+  @DocumentId val id: String = "",
+  val targetLevel: Long = 1L,
+  val syncId: Long = 0L,
   @ServerTimestamp val updatedAt: Timestamp? = null,
 )

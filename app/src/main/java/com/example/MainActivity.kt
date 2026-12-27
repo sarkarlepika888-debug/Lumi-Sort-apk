@@ -1,13 +1,24 @@
 package com.example
 
+import android.Manifest
 import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -64,8 +75,10 @@ import com.example.cloud.authStateFlow
 import com.example.cloud.onGoogleSignInClicked
 import com.example.cloud.signOutGoogle
 import com.example.game.AdPromptState
+import com.example.game.CloudSaveMerger
 import com.example.game.GameConstants
 import com.example.game.GameViewModel
+import com.example.game.InAppNotification
 import com.example.game.NetworkStatus
 import com.example.game.RewardType
 import com.example.game.ScreenRoute
@@ -74,7 +87,9 @@ import com.example.ui.components.AuthFeedbackModal
 import com.example.ui.components.BonusCongratsModal
 import com.example.ui.components.CoinModal
 import com.example.ui.components.DailyBonusModal
+import com.example.ui.components.InAppNotificationModal
 import com.example.ui.components.LeaderboardModal
+import com.example.ui.components.NewUpdateModal
 import com.example.ui.components.NoInternetModal
 import com.example.ui.components.SettingsModal
 import com.example.ui.components.SlowInternetRetryModal
@@ -391,6 +406,48 @@ fun LumiSortApp(
   val effectiveBannerId = viewModel.resolveBannerAdId(deviceId)
   val effectiveInterstitialId = viewModel.resolveInterstitialAdId(deviceId)
   val effectiveRewardedId = viewModel.resolveRewardedAdId(deviceId)
+
+  val notificationPermissionLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
+
+  LaunchedEffect(viewModel, context) {
+    val channelId = "lumisort_updates"
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      runCatching {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager?.createNotificationChannel(
+          NotificationChannel(channelId, "LumiSort Updates", NotificationManager.IMPORTANCE_DEFAULT)
+        )
+      }
+    }
+    viewModel.onShowSystemNotification = { notif: InAppNotification ->
+      runCatching {
+        val hasPerm =
+          Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+              PackageManager.PERMISSION_GRANTED
+        if (hasPerm) {
+          val manager = context.getSystemService(NotificationManager::class.java)
+          val built =
+            NotificationCompat.Builder(context, channelId)
+              .setSmallIcon(R.mipmap.ic_launcher)
+              .setContentTitle(notif.title)
+              .setContentText(notif.message)
+              .setAutoCancel(true)
+              .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+              .build()
+          manager?.notify(notif.notifId.hashCode(), built)
+        }
+      }
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+          PackageManager.PERMISSION_GRANTED) {
+      runCatching {
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+      }
+    }
+  }
 
   LaunchedEffect(viewModel, deviceId, isTestModeForDevice) {
     onSetAdTelemetry { adType, status, errorCode, errorMessage ->
@@ -714,10 +771,16 @@ fun LumiSortApp(
           currentName = uiState.progress.playerName.ifBlank { "Player" },
           currentAvatar = uiState.progress.playerAvatar,
           soundOn = uiState.progress.soundOn,
+          signedInEmail = uiState.signedInEmail,
+          pendingCloudSync = uiState.pendingCloudSync,
+          isCloudSyncing = uiState.isCloudSyncing,
           onSaveProfile = { name, avatar ->
             viewModel.updatePlayerProfile(name, avatar)
           },
           onToggleSound = { viewModel.toggleSound() },
+          onGoogleSignIn = { triggerGoogleSignIn() },
+          onSignOut = { triggerSignOut() },
+          onSyncNow = { viewModel.manualCloudSyncNow() },
           onDismiss = { viewModel.closeSettingsModal() },
         )
       }
@@ -772,6 +835,34 @@ fun LumiSortApp(
             triggerGoogleSignIn()
           },
           onDismiss = { authError = null },
+        )
+      }
+
+      if (uiState.showUpdateModal) {
+        val safeUrl = admin.updateLink.trim()
+        val canOpen = CloudSaveMerger.isSafeUpdateUrl(safeUrl)
+        NewUpdateModal(
+          versionLabel = admin.updateVersion,
+          message = admin.updateMessage,
+          canOpenLink = canOpen,
+          onUpdateNow = {
+            if (canOpen) {
+              runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
+              }
+            }
+            viewModel.dismissUpdateModal()
+          },
+          onDismiss = { viewModel.dismissUpdateModal() },
+        )
+      }
+
+      val activeNotif = uiState.activeNotification
+      if (activeNotif != null && uiState.screen != ScreenRoute.SPLASH) {
+        InAppNotificationModal(
+          title = activeNotif.title,
+          message = activeNotif.message,
+          onDismiss = { viewModel.dismissActiveNotification() },
         )
       }
 

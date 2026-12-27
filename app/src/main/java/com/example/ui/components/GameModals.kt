@@ -26,10 +26,12 @@ import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SignalWifiOff
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -897,6 +899,91 @@ fun AuthFeedbackModal(
     ModalPrimaryButton(
       text = "Continue Offline",
       testTag = "auth_feedback_dismiss_button",
+      onClick = onDismiss,
+    )
+  }
+}
+
+@Composable
+fun NewUpdateModal(
+  versionLabel: String,
+  message: String,
+  canOpenLink: Boolean,
+  onUpdateNow: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  ModalContainer(onDismiss = onDismiss, showCloseButton = true) {
+    Icon(
+      imageVector = Icons.Filled.SystemUpdate,
+      contentDescription = "New Update Available",
+      tint = EmeraldAccent,
+      modifier = Modifier.size(48.dp),
+    )
+    Text(
+      text = "New Update Available",
+      color = Color.White,
+      style = MaterialTheme.typography.titleLarge,
+      fontWeight = FontWeight.Black,
+      textAlign = TextAlign.Center,
+    )
+    if (versionLabel.isNotBlank()) {
+      Text(
+        text = "Version $versionLabel",
+        color = GoldAccent,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.ExtraBold,
+      )
+    }
+    Text(
+      text = message.ifBlank { "A newer version of LumiSort is ready with improvements and fixes." },
+      color = TextMuted,
+      style = MaterialTheme.typography.bodyMedium,
+      textAlign = TextAlign.Center,
+    )
+    if (canOpenLink) {
+      ModalPrimaryButton(
+        text = "Update Now",
+        testTag = "update_now_button",
+        onClick = onUpdateNow,
+      )
+    }
+    ModalGoldButton(
+      text = if (canOpenLink) "Later" else "Got It",
+      testTag = "update_dismiss_button",
+      onClick = onDismiss,
+    )
+  }
+}
+
+@Composable
+fun InAppNotificationModal(
+  title: String,
+  message: String,
+  onDismiss: () -> Unit,
+) {
+  ModalContainer(onDismiss = onDismiss, showCloseButton = true) {
+    Icon(
+      imageVector = Icons.Filled.NotificationsActive,
+      contentDescription = "Announcement",
+      tint = GoldAccent,
+      modifier = Modifier.size(46.dp),
+    )
+    Text(
+      text = title.ifBlank { "LumiSort Notice" },
+      color = Color.White,
+      style = MaterialTheme.typography.titleLarge,
+      fontWeight = FontWeight.Black,
+      textAlign = TextAlign.Center,
+    )
+    Text(
+      text = message,
+      color = TextMuted,
+      style = MaterialTheme.typography.bodyMedium,
+      textAlign = TextAlign.Center,
+    )
+    ModalPrimaryButton(
+      text = "OK",
+      testTag = "notification_ok_button",
       onClick = onDismiss,
     )
   }
