@@ -1136,6 +1136,14 @@
           </span>
         </button>
 
+        <button class="nav-item" data-tab="new-update" type="button">
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #10b981;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            New Update Popup
+          </span>
+          <span class="nav-pill-count" id="navNewUpdateBadge">OFF</span>
+        </button>
+
         <button class="nav-item" data-tab="live-now" type="button">
           <span class="nav-left">
             <svg class="nav-svg" style="color: #10b981;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>
@@ -1553,7 +1561,7 @@
               </div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.4 • 30 MB)</button>
+                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.5 • 30 MB)</button>
                 <button id="useGithubLatestApkBtn" class="btn btn-ghost btn-sm" type="button">Use GitHub Release Latest Link</button>
               </div>
 
@@ -1656,6 +1664,17 @@
               </div>
             </div>
             <button id="jumpToWebsiteAdminBtn" class="btn btn-primary btn-sm" type="button">Open Website Admin</button>
+          </div>
+
+          <div class="card" id="dashNewUpdateCard" style="margin-bottom: 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background: linear-gradient(135deg,#ecfdf5,#ffffff); border: 1px solid #a7f3d0;">
+            <div>
+              <strong style="font-size:14px;color:#047857;">New Update Popup</strong>
+              <span class="tag blue" id="dashNewUpdateBadge" style="margin-left:8px;">OFF</span>
+              <div id="dashNewUpdateQuickText" style="font-size:12.5px;color:var(--text-secondary);margin-top:3px;">
+                Control the &ldquo;New Update Available&rdquo; popup in the app and banner on the website.
+              </div>
+            </div>
+            <button id="jumpToNewUpdateBtn" class="btn btn-live btn-sm" type="button">Open New Update Popup</button>
           </div>
 
           <!-- TOP 8 CARDS (2x4 Grid matching Screenshot) -->
@@ -2151,40 +2170,123 @@
           </div>
         </section>
 
+        <!-- TAB: NEW UPDATE POPUP (Dedicated easy-to-find section) -->
+        <section id="tab-new-update" class="tab-section hidden">
+          <div class="page-head">
+            <div>
+              <h1>New Update Popup</h1>
+              <p>Turn ON, write your message, and publish to show &ldquo;New Update Available&rdquo; in the app and on the website.</p>
+            </div>
+            <span class="tag blue" id="newUpdateStatusBadge">OFF</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="card" style="border: 1.5px solid #10b981;">
+              <div class="card-head">
+                <div>
+                  <h3>New Update Popup</h3>
+                  <small>One click updates both the LumiSort app popup and website banner live.</small>
+                </div>
+              </div>
+
+              <div class="toggle-row" style="margin-bottom: 14px;">
+                <div>
+                  <div class="toggle-title">Popup Status (ON / OFF)</div>
+                  <div class="toggle-sub">Turn OFF to hide the popup in the app and the banner on the website.</div>
+                </div>
+                <label class="switch"><input id="new_update_enabled" type="checkbox" /><span class="slider"></span></label>
+              </div>
+
+              <div class="field">
+                <label for="update_version">Version</label>
+                <input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.5" />
+              </div>
+
+              <div class="field">
+                <label for="update_message">Update Message</label>
+                <textarea id="update_message" class="textarea" maxlength="400" placeholder="Tell players what is new in this update..."></textarea>
+              </div>
+
+              <div class="field">
+                <label for="update_link">Update Link (must start with https://)</label>
+                <input id="update_link" class="input" type="url" maxlength="500" placeholder="https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/release-apk/app-debug.apk" />
+              </div>
+
+              <button id="fillUpdateApkLinkBtn" class="btn btn-ghost btn-sm" type="button" style="width:100%; margin-bottom:12px;">Use Current APK Download Link</button>
+
+              <div style="display:grid; gap:10px;">
+                <button id="publishNewUpdateBtn" class="btn btn-primary" style="width:100%; padding:13px 16px; font-size:14.5px;" type="button">Send / Publish Update</button>
+                <button id="turnOffUpdateBtn" class="btn btn-danger btn-sm" style="width:100%;" type="button">Turn OFF &amp; Hide Update</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Live Preview</h3>
+                  <small>How players see it when turned ON</small>
+                </div>
+              </div>
+              <div id="newUpdatePreviewBox" style="background:#0f172a; color:#f8fafc; border-radius:16px; padding:22px; text-align:center; border:1px solid #334155;">
+                <div style="font-size:12px; font-weight:800; color:#34d399; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;" id="previewUpdateState">Currently OFF (Hidden)</div>
+                <div style="font-size:19px; font-weight:900; margin-bottom:4px;">New Update Available</div>
+                <div style="font-size:13px; font-weight:800; color:#fbbf24; margin-bottom:10px;" id="previewUpdateVersion">Version 1.0.5</div>
+                <div style="font-size:13.5px; color:#cbd5e1; margin-bottom:16px;" id="previewUpdateMessage">A newer version of LumiSort is ready with improvements and fixes.</div>
+                <div style="display:inline-block; background:#10b981; color:#fff; font-weight:800; padding:10px 22px; border-radius:10px; font-size:13.5px;">Update Now</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- TAB 7: NOTIFICATIONS -->
         <section id="tab-notifications" class="tab-section hidden">
           <div class="page-head">
             <div>
-              <h1>Notifications</h1>
-              <p>Send alerts and update the live Home Screen notice banner</p>
+              <h1>Notifications (Real Phone Push)</h1>
+              <p>Sends real Android notification bar alerts with sound via Firebase Cloud Messaging (FCM) — no in-app popup.</p>
             </div>
+            <span class="tag blue" id="fcmDeviceCountBadge">0 devices registered</span>
           </div>
           <div class="grid-2">
             <div class="card">
-              <div class="card-head"><div><h3>Send Notification</h3><small>Logs to Firebase and optionally updates live banner</small></div></div>
+              <div class="card-head"><div><h3>Send Push Notification</h3><small>Delivered to phone tray via FCM topic <code>lumisort_all</code></small></div></div>
+              <div class="web-note-warn" style="margin-bottom:12px;">
+                <strong>Requires FCM Cloud Function deployed once:</strong> Sending writes to Firebase <code>notifications</code>, and your Cloud Function delivers it through FCM to all phones even when the app is closed.
+              </div>
               <form id="notificationForm">
                 <div class="field"><label for="notifTitle">Title</label><input id="notifTitle" class="input" type="text" maxlength="80" placeholder="e.g. Weekend Double Coins!" required /></div>
-                <div class="field"><label for="notifMessage">Message</label><textarea id="notifMessage" class="textarea" maxlength="240" placeholder="Notice shown to players..." required></textarea></div>
-                <div class="field">
-                  <label for="notifTarget">Target Audience</label>
-                  <select id="notifTarget" class="select">
-                    <option value="all">All Players</option>
-                    <option value="active_today">Active Today</option>
-                    <option value="returning">Returning Players</option>
-                  </select>
+                <div class="field"><label for="notifMessage">Message</label><textarea id="notifMessage" class="textarea" maxlength="240" placeholder="Message shown in phone notification bar..." required></textarea></div>
+                <div class="num-grid" style="margin-bottom:10px;">
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="notifTarget">Target Audience</label>
+                    <select id="notifTarget" class="select">
+                      <option value="all">All Players</option>
+                      <option value="active_today">Active Today</option>
+                      <option value="returning">Returning Players</option>
+                    </select>
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="notifExpiryHours">Auto-Expire After</label>
+                    <select id="notifExpiryHours" class="select">
+                      <option value="24" selected>24 Hours</option>
+                      <option value="72">3 Days</option>
+                      <option value="168">7 Days</option>
+                      <option value="0">Never</option>
+                    </select>
+                  </div>
                 </div>
                 <div class="toggle-row" style="margin-bottom: 12px;">
                   <div>
-                    <div class="toggle-title">Push to Home Notice Banner</div>
-                    <div class="toggle-sub">Shows live on game Home Screen</div>
+                    <div class="toggle-title">Also show in Home Banner strip</div>
+                    <div class="toggle-sub">Optional small text strip inside Home Screen (not a popup)</div>
                   </div>
-                  <label class="switch"><input id="notifPushHome" type="checkbox" checked /><span class="slider"></span></label>
+                  <label class="switch"><input id="notifPushHome" type="checkbox" /><span class="slider"></span></label>
                 </div>
                 <button class="btn btn-primary" style="width: 100%;" type="submit">Send Notification</button>
               </form>
             </div>
             <div class="card">
-              <div class="card-head"><div><h3>Sent History</h3><small>Real-time log from Firebase</small></div></div>
+              <div class="card-head"><div><h3>Sent History</h3><small>Deleting removes it from Firebase &amp; sends cancel signal to phones</small></div></div>
               <div id="notificationsList"></div>
             </div>
           </div>
@@ -2357,19 +2459,11 @@
                 <div class="field" style="margin-top: 8px;"><label for="home_notice_banner">Home Notice Banner Text</label><input id="home_notice_banner" class="input" type="text" maxlength="200" placeholder="Enter live home announcement..." /></div>
               </div>
 
-              <div class="card">
+              <div class="card" style="background: linear-gradient(135deg,#ecfdf5,#ffffff); border: 1px solid #a7f3d0;">
                 <div class="card-head">
-                  <div><h3>New Update Popup (App &amp; Website)</h3><small>Shows &ldquo;New Update Available&rdquo; popup inside app &amp; banner on website</small></div>
-                  <span class="tag blue" id="newUpdateStatusBadge">OFF</span>
+                  <div><h3>New Update Popup</h3><small>Moved to its own dedicated tab in the sidebar for easy access</small></div>
                 </div>
-                <div class="toggle-row">
-                  <div><div class="toggle-title">Enable New Update Popup</div><div class="toggle-sub">Turn ON to notify all users</div></div>
-                  <label class="switch"><input id="new_update_enabled" type="checkbox" /><span class="slider"></span></label>
-                </div>
-                <div class="field" style="margin-top:8px;"><label for="update_version">Update Version Label</label><input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.4" /></div>
-                <div class="field"><label for="update_message">Update Message</label><textarea id="update_message" class="textarea" maxlength="400" placeholder="Describe what is new in this update..."></textarea></div>
-                <div class="field"><label for="update_link">Update Link (https://)</label><input id="update_link" class="input" type="url" maxlength="500" placeholder="https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/release-apk/app-debug.apk" /></div>
-                <button id="fillUpdateApkLinkBtn" class="btn btn-ghost btn-sm" type="button" style="width:100%;">Use Current APK Download Link</button>
+                <button id="openNewUpdateFromControlsBtn" class="btn btn-live" type="button" style="width:100%;">Open New Update Popup</button>
               </div>
 
               <div class="card">
@@ -2601,6 +2695,7 @@
       deleteDoc,
       onSnapshot,
       serverTimestamp,
+      Timestamp,
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -2754,6 +2849,7 @@
       reports: [],
       chats: [],
       notifications: [],
+      fcmTokens: [],
       autoPosts: [],
       adEvents: [],
       screenEvents: [],
@@ -2981,11 +3077,38 @@
         if (el.type === "checkbox") el.checked = Boolean(c[id]);
         else el.value = c[id] ?? "";
       });
-      if ($("newUpdateStatusBadge")) {
-        $("newUpdateStatusBadge").textContent = c.new_update_enabled ? "ON" : "OFF";
-        $("newUpdateStatusBadge").className = `tag ${c.new_update_enabled ? "live" : "blue"}`;
-      }
+      renderNewUpdateStatusUI();
       renderAdEarningsView();
+    }
+
+    function renderNewUpdateStatusUI() {
+      const enabled = Boolean($("new_update_enabled")?.checked);
+      const version = ($("update_version")?.value || "").trim() || "1.0.5";
+      const message = ($("update_message")?.value || "").trim() || "A newer version of LumiSort is ready with improvements and fixes.";
+      if ($("newUpdateStatusBadge")) {
+        $("newUpdateStatusBadge").textContent = enabled ? "ON — LIVE" : "OFF — HIDDEN";
+        $("newUpdateStatusBadge").className = `tag ${enabled ? "live" : "blue"}`;
+      }
+      if ($("navNewUpdateBadge")) {
+        $("navNewUpdateBadge").textContent = enabled ? "ON" : "OFF";
+        $("navNewUpdateBadge").style.background = enabled ? "#059669" : "";
+        $("navNewUpdateBadge").style.color = enabled ? "#ffffff" : "";
+      }
+      if ($("dashNewUpdateBadge")) {
+        $("dashNewUpdateBadge").textContent = enabled ? "ON" : "OFF";
+        $("dashNewUpdateBadge").className = `tag ${enabled ? "live" : "blue"}`;
+      }
+      if ($("dashNewUpdateQuickText")) {
+        $("dashNewUpdateQuickText").textContent = enabled
+          ? `LIVE right now: Version ${version} — "${message.slice(0, 70)}${message.length > 70 ? "..." : ""}"`
+          : "Currently OFF. Open to turn ON, write your message, and publish to app & website.";
+      }
+      if ($("previewUpdateState")) {
+        $("previewUpdateState").textContent = enabled ? "Currently ON (Showing to Users)" : "Currently OFF (Hidden)";
+        $("previewUpdateState").style.color = enabled ? "#34d399" : "#94a3b8";
+      }
+      if ($("previewUpdateVersion")) $("previewUpdateVersion").textContent = `Version ${version}`;
+      if ($("previewUpdateMessage")) $("previewUpdateMessage").textContent = message;
     }
 
     function readAdminControlsPayload() {
@@ -3095,9 +3218,15 @@
         if (id === "home_notice_banner" && el.value.trim().length > 0 && !$("home_notice_enabled").checked) {
           $("home_notice_enabled").checked = true;
         }
+        if (id === "update_version" || id === "update_message" || id === "update_link") {
+          renderNewUpdateStatusUI();
+        }
         markDirty(true);
       });
       el.addEventListener("change", () => {
+        if (id === "new_update_enabled") {
+          renderNewUpdateStatusUI();
+        }
         markDirty(true);
         if (id === "test_ads_enabled" && isPasswordUnlocked && auth.currentUser) {
           publishAllControlsLive();
@@ -3534,20 +3663,39 @@
 
     function renderNotificationsList(list) {
       const el = $("notificationsList");
+      if (!el) return;
+      const nowMs = Date.now();
       if (list.length === 0) {
         el.innerHTML = `<div class="empty-state">0 notifications sent yet.</div>`;
         return;
       }
-      el.innerHTML = list.map((n) => `
+      el.innerHTML = list.map((n) => {
+        const expMs = tsToMillis(n.expiresAt);
+        const isExpired = expMs > 0 && nowMs > expMs;
+        const statusRaw = isExpired ? "expired" : String(n.fcmStatus || "queued");
+        const statusLabel =
+          statusRaw === "sent" ? "SENT VIA FCM" :
+          statusRaw === "failed" ? "FCM FAILED" :
+          statusRaw === "expired" ? "EXPIRED" : "QUEUED FOR FCM";
+        const statusClass =
+          statusRaw === "sent" ? "live" :
+          statusRaw === "failed" ? "off" : "blue";
+        const expiryText = expMs > 0 ? `Expires: ${new Date(expMs).toLocaleString()}` : "No expiry";
+        return `
         <div style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
             <strong>${escHtml(n.title)}</strong>
-            <span class="tag blue">${escHtml(n.target || "all")}</span>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <span class="tag ${statusClass}">${escHtml(statusLabel)}</span>
+              <span class="tag blue">${escHtml(n.target || "all")}</span>
+            </div>
           </div>
-          <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;">${escHtml(n.message)}</div>
+          <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">${escHtml(n.message)}</div>
+          <div style="font-size:11px;color:#64748b;margin-bottom:8px;">${escHtml(expiryText)}${n.fcmError ? ` • ${escHtml(n.fcmError)}` : ""}</div>
           <button class="btn btn-danger btn-sm" data-action="delete-notif" data-id="${escHtml(n.id)}" type="button">Delete</button>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     function renderAutoPostsList(list) {
@@ -4183,6 +4331,14 @@
         liveState.notifications = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
           .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt));
         renderAllDashboardViews();
+      }, () => {}));
+
+      unsubscribers.push(onSnapshot(collection(db, "fcm_tokens"), (snap) => {
+        liveState.fcmTokens = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if ($("fcmDeviceCountBadge")) {
+          const n = liveState.fcmTokens.filter((t) => t.enabled !== false).length;
+          $("fcmDeviceCountBadge").textContent = `${n} ${n === 1 ? "device" : "devices"} registered`;
+        }
       }, () => {}));
 
       unsubscribers.push(onSnapshot(collection(db, "auto_posts"), (snap) => {
@@ -4903,6 +5059,8 @@
     });
     $("jumpToAdsControlsBtn").addEventListener("click", () => switchTab("game-controls"));
     if ($("jumpToWebsiteAdminBtn")) $("jumpToWebsiteAdminBtn").addEventListener("click", () => switchTab("website-admin"));
+    if ($("jumpToNewUpdateBtn")) $("jumpToNewUpdateBtn").addEventListener("click", () => switchTab("new-update"));
+    if ($("openNewUpdateFromControlsBtn")) $("openNewUpdateFromControlsBtn").addEventListener("click", () => switchTab("new-update"));
     if ($("openProfileFromControlsBtn")) $("openProfileFromControlsBtn").addEventListener("click", () => switchTab("profile"));
     if ($("saveWebsiteControlsBtn")) $("saveWebsiteControlsBtn").addEventListener("click", saveWebsiteControlsLive);
     ["web_website_on", "web_download_button_on", "web_website_ads_on"].forEach((id) => {
@@ -4943,8 +5101,8 @@
     if ($("useRepoPagesApkBtn")) {
       $("useRepoPagesApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = REPO_PAGES_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.4";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "5";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.5";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "6";
         if ($("apkFileSizeInput")) $("apkFileSizeInput").value = "30 MB";
         if ($("apkReleaseNotesInput") && !$("apkReleaseNotesInput").value) {
           $("apkReleaseNotesInput").value = "Official LumiSort Android APK — 100 levels, daily rewards, coins leaderboard, themes, and collectible glasses.";
@@ -4955,8 +5113,8 @@
     if ($("useGithubLatestApkBtn")) {
       $("useGithubLatestApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = GITHUB_LATEST_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.4";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "5";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.5";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "6";
         if ($("apkFileSizeInput") && !$("apkFileSizeInput").value) $("apkFileSizeInput").value = "30 MB";
         showToast("Filled GitHub Releases latest link — verify release exists, then publish.");
       });
@@ -4981,8 +5139,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.4").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 5),
+              versionName: String(old.versionName || "1.0.5").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 6),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -5038,8 +5196,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.4").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 5),
+              versionName: String(old.versionName || "1.0.5").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 6),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -5136,7 +5294,14 @@
           showToast("Report updated.");
         } else if (action === "delete-notif" && id) {
           await deleteDoc(doc(db, "notifications", id));
-          showToast("Notification deleted.");
+          try {
+            const latestRef = doc(db, "app_broadcasts", "latest");
+            const latestSnap = await getDoc(latestRef);
+            if (latestSnap.exists() && latestSnap.data()?.notifId === id) {
+              await deleteDoc(latestRef);
+            }
+          } catch {}
+          showToast("Notification deleted from Firebase and cleared for users.");
         } else if (action === "toggle-autopost" && id) {
           const post = liveState.autoPosts.find((x) => x.id === id);
           if (!post) return;
@@ -5224,18 +5389,24 @@
       finally { btn.disabled = false; }
     });
 
-    async function dispatchBroadcastNotification(title, message, target = "all", autoSent = false) {
+    async function dispatchBroadcastNotification(title, message, target = "all", autoSent = false, expiryHours = 24) {
       const cleanTitle = String(title || "").trim().slice(0, 80);
       const cleanMsg = String(message || "").trim().slice(0, 240);
       if (!cleanTitle || !cleanMsg) return;
-      const docRef = await addDoc(collection(db, "notifications"), {
+      const payload = {
         title: cleanTitle,
         message: cleanMsg,
         target: String(target || "all").slice(0, 40),
         active: true,
         autoSent: Boolean(autoSent),
+        fcmStatus: "queued",
         createdAt: serverTimestamp(),
-      });
+      };
+      const hrs = Number(expiryHours);
+      if (Number.isFinite(hrs) && hrs > 0) {
+        payload.expiresAt = Timestamp.fromMillis(Date.now() + hrs * 3600 * 1000);
+      }
+      const docRef = await addDoc(collection(db, "notifications"), payload);
       await setDoc(doc(db, "app_broadcasts", "latest"), {
         notifId: docRef.id,
         title: cleanTitle,
@@ -5293,8 +5464,49 @@
     if ($("fillUpdateApkLinkBtn")) {
       $("fillUpdateApkLinkBtn").addEventListener("click", () => {
         if ($("update_link")) $("update_link").value = REPO_PAGES_APK_URL;
-        if ($("update_version") && !$("update_version").value) $("update_version").value = "1.0.4";
-        showToast("Filled APK link — tap Publish All Changes Live to notify users.");
+        if ($("update_version") && !$("update_version").value) $("update_version").value = "1.0.5";
+        renderNewUpdateStatusUI();
+        markDirty(true);
+        showToast("Filled APK link — tap Send / Publish Update to notify users.");
+      });
+    }
+
+    if ($("publishNewUpdateBtn")) {
+      $("publishNewUpdateBtn").addEventListener("click", async () => {
+        const rawLink = ($("update_link")?.value || "").trim();
+        if (rawLink && !/^https:\/\/.+/i.test(rawLink)) {
+          showToast("Update Link must start with https://");
+          return;
+        }
+        const btn = $("publishNewUpdateBtn");
+        btn.disabled = true;
+        btn.textContent = "Publishing Update...";
+        try {
+          if ($("new_update_enabled") && !$("new_update_enabled").checked) {
+            $("new_update_enabled").checked = true;
+          }
+          renderNewUpdateStatusUI();
+          await publishAllControlsLive();
+          showToast("New Update Popup published to app & website!");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Send / Publish Update";
+        }
+      });
+    }
+
+    if ($("turnOffUpdateBtn")) {
+      $("turnOffUpdateBtn").addEventListener("click", async () => {
+        const btn = $("turnOffUpdateBtn");
+        btn.disabled = true;
+        try {
+          if ($("new_update_enabled")) $("new_update_enabled").checked = false;
+          renderNewUpdateStatusUI();
+          await publishAllControlsLive();
+          showToast("New Update Popup turned OFF and hidden from app & website.");
+        } finally {
+          btn.disabled = false;
+        }
       });
     }
 
@@ -5323,15 +5535,16 @@
       const title = ($("notifTitle").value || "").trim().slice(0, 80);
       const message = ($("notifMessage").value || "").trim().slice(0, 240);
       const target = ($("notifTarget").value || "all").slice(0, 40);
+      const expiryHours = Number($("notifExpiryHours")?.value ?? 24);
       if (!title || !message) return;
       try {
-        await dispatchBroadcastNotification(title, message, target, false);
-        if ($("notifPushHome").checked) {
+        await dispatchBroadcastNotification(title, message, target, false, expiryHours);
+        if ($("notifPushHome")?.checked) {
           $("home_notice_enabled").checked = true;
           $("home_notice_banner").value = `${title}: ${message}`.slice(0, 200);
           await publishAllControlsLive();
         }
-        showToast("Notification sent to all app users!");
+        showToast("Notification queued for FCM phone push delivery!");
         $("notifTitle").value = ""; $("notifMessage").value = "";
       } catch (err) { showToast(`Failed: ${err.message}`); }
     });

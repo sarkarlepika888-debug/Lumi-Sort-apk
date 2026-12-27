@@ -311,13 +311,6 @@ data class AdminConfig(
   val updateLink: String = "",
 )
 
-data class InAppNotification(
-  val notifId: String,
-  val title: String,
-  val message: String,
-  val sentAtMs: Long = 0L,
-)
-
 data class CloudLeaderboardPlayer(
   val userId: String,
   val playerName: String,
@@ -394,7 +387,6 @@ data class GameUiState(
   val isBanned: Boolean = false,
   val banReason: String = "",
   val cloudLeaderboardPlayers: List<CloudLeaderboardPlayer> = emptyList(),
-  val activeNotification: InAppNotification? = null,
   val showUpdateModal: Boolean = false,
   val pendingCloudSync: Boolean = false,
   val lastCloudSyncMs: Long = 0L,

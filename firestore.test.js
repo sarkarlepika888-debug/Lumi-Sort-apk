@@ -345,3 +345,68 @@ test("website_country_counts enforces real country names and atomic +1 increment
   await assertSucceeds(ownerDb.collection("website_country_counts").doc("IN").delete());
 });
 
+test("fcm_tokens: owner registers/deletes own token; admin reads/lists; others denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID, {
+    email: OWNER_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const now = new Date(Date.now() - 1000);
+  const validTokenDoc = {
+    userId: ALICE_UID,
+    token: "fcm_sample_token_value_1234567890_abcdefghijklmnopqrstuvwxyz",
+    platform: "android",
+    topic: "lumisort_all",
+    enabled: true,
+    appVersion: "1.0.5",
+    updatedAt: now,
+  };
+
+  await assertFails(unauthDb.collection("fcm_tokens").doc("tok_alice_1").set(validTokenDoc));
+  await assertSucceeds(aliceDb.collection("fcm_tokens").doc("tok_alice_1").set(validTokenDoc));
+  await assertFails(aliceDb.collection("fcm_tokens").doc("tok_alice_1").get());
+  await assertFails(aliceDb.collection("fcm_tokens").get());
+  await assertFails(bobDb.collection("fcm_tokens").doc("tok_alice_1").delete());
+  await assertFails(bobDb.collection("fcm_tokens").doc("tok_alice_1").update({ enabled: false }));
+  await assertSucceeds(aliceDb.collection("fcm_tokens").doc("tok_alice_1").update({ enabled: false, updatedAt: now }));
+  await assertSucceeds(ownerDb.collection("fcm_tokens").get());
+  await assertSucceeds(ownerDb.collection("fcm_tokens").doc("tok_alice_1").get());
+  await assertSucceeds(aliceDb.collection("fcm_tokens").doc("tok_alice_1").delete());
+});
+
+test("notifications support expiresAt & fcmStatus and admin delete removes notifications and app_broadcasts/latest", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID, {
+    email: OWNER_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const now = new Date(Date.now() - 1000);
+  const expires = new Date(Date.now() + 86400 * 1000);
+
+  await assertSucceeds(ownerDb.collection("notifications").doc("notif_del_1").set({
+    title: "Flash Coins",
+    message: "Claim your coins now!",
+    target: "all",
+    active: true,
+    autoSent: false,
+    expiresAt: expires,
+    fcmStatus: "queued",
+    createdAt: now,
+  }));
+  await assertSucceeds(ownerDb.collection("app_broadcasts").doc("latest").set({
+    notifId: "notif_del_1",
+    title: "Flash Coins",
+    message: "Claim your coins now!",
+    active: true,
+    sentAt: now,
+  }));
+
+  await assertFails(aliceDb.collection("notifications").doc("notif_del_1").delete());
+  await assertFails(aliceDb.collection("app_broadcasts").doc("latest").delete());
+  await assertSucceeds(ownerDb.collection("notifications").doc("notif_del_1").delete());
+  await assertSucceeds(ownerDb.collection("app_broadcasts").doc("latest").delete());
+});
+
+

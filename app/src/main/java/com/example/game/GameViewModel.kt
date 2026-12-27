@@ -5,7 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
 import com.example.cloud.CloudFirebaseRepository
-import com.example.cloud.CloudPlayerSaveDoc
+import com.example.cloud.LumiSortMessagingService
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestoreException
 import java.util.Calendar
@@ -48,10 +48,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   @Volatile private var currentUserEmailVerified = false
   @Volatile private var hasRestoredCloudSaveForUid: String? = null
   @Volatile private var dismissedUpdateVersion: String = ""
-  @Volatile private var lastSeenNotifId: String = ""
   @Volatile private var lastAppliedAdminLevelSyncId: Int = 0
   @Volatile private var pendingAdminLevelToLoad: Int? = null
-  var onShowSystemNotification: ((InAppNotification) -> Unit)? = null
+  @Volatile private var wasNewUpdateEnabled: Boolean? = null
 
   init {
     viewModelScope.launch {
@@ -73,7 +72,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       }
       val persistedPending = runCatching { repository.getPendingCloudSync() }.getOrDefault(false)
       val persistedSyncMs = runCatching { repository.getLastCloudSyncMs() }.getOrDefault(0L)
-      lastSeenNotifId = runCatching { repository.getLastSeenNotifId() }.getOrDefault("")
       dismissedUpdateVersion = runCatching { repository.getDismissedUpdateVersion() }.getOrDefault("")
       lastAppliedAdminLevelSyncId = runCatching { repository.getLastAdminLevelSyncId() }.getOrDefault(0)
       isProgressLoaded = true
@@ -90,6 +88,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       settled.second?.let { showToast(it) }
       startAppConfigSync()
       startBroadcastSync()
+      syncFcmToken()
       startTournamentEndWatcher()
       startSplashSequence()
     }
@@ -133,14 +132,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  private fun updateSignature(config: AdminConfig): String {
+    val v = config.updateVersion.trim().ifBlank { "latest" }
+    val m = config.updateMessage.trim().hashCode()
+    return "${v}_$m"
+  }
+
   private fun shouldShowUpdateModal(config: AdminConfig, screen: ScreenRoute): Boolean {
     if (screen == ScreenRoute.SPLASH) return false
     if (!config.newUpdateEnabled) return false
-    val key = config.updateVersion.ifBlank { "latest" }
-    return key != dismissedUpdateVersion
+    return updateSignature(config) != dismissedUpdateVersion
   }
 
   private fun applyRemoteConfig(remoteConfig: AdminConfig) {
+    val prevEnabled = wasNewUpdateEnabled
+    wasNewUpdateEnabled = remoteConfig.newUpdateEnabled
+    // If Admin turned update popup OFF and later turns it ON again, clear local dismiss flag so users see it immediately.
+    if (prevEnabled == false && remoteConfig.newUpdateEnabled) {
+      dismissedUpdateVersion = ""
+      viewModelScope.launch { runCatching { repository.setDismissedUpdateVersion("") } }
+    }
     var updatedToPersist: SavedProgress? = null
     _uiState.update { state ->
       val nextProgress = state.progress.copy(adminConfig = remoteConfig)
@@ -218,6 +229,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     hasRestoredCloudSaveForUid = null
   }
 
+  fun syncFcmToken() {
+    val repo = cloudRepo
+    viewModelScope.launch {
+      runCatching {
+        LumiSortMessagingService.subscribeAndSyncToken(
+          context = getApplication(),
+          cloudRepo = repo,
+          appVersion = BuildConfig.VERSION_NAME,
+        )
+      }
+    }
+  }
+
   private fun startBroadcastSync() {
     val repo = cloudRepo ?: return
     broadcastJob?.cancel()
@@ -232,12 +256,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 .firstOrNull()
             if (firestoreError == null && error is CancellationException) throw error
           }
-          .collect { notif ->
-            if (notif != null && notif.notifId.isNotBlank() && notif.notifId != lastSeenNotifId) {
-              lastSeenNotifId = notif.notifId
-              runCatching { repository.setLastSeenNotifId(notif.notifId) }
-              _uiState.update { it.copy(activeNotification = notif) }
-              onShowSystemNotification?.invoke(notif)
+          .collect { doc ->
+            val appCtx = getApplication<Application>()
+            if (doc == null || !doc.active || doc.notifId.isBlank()) {
+              // Deleted or disabled in Admin Panel -> cancel from notification bar and block forever.
+              val deletedId = doc?.notifId.orEmpty()
+              if (deletedId.isNotBlank()) {
+                LumiSortMessagingService.cancelAndBlockNotification(appCtx, deletedId)
+              }
+              LumiSortMessagingService.clearAllIfDeleted(appCtx, activeNotifId = null)
+            } else {
+              // Keep notification bar clean by removing any previously deleted notifications.
+              LumiSortMessagingService.clearAllIfDeleted(appCtx, activeNotifId = doc.notifId)
             }
           }
       }
@@ -302,12 +332,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     refreshTutorialGuide()
   }
 
-  fun dismissActiveNotification() {
-    _uiState.update { it.copy(activeNotification = null) }
-  }
-
   fun dismissUpdateModal() {
-    val versionKey = _uiState.value.progress.adminConfig.updateVersion.ifBlank { "latest" }
+    val versionKey = updateSignature(_uiState.value.progress.adminConfig)
     dismissedUpdateVersion = versionKey
     viewModelScope.launch { runCatching { repository.setDismissedUpdateVersion(versionKey) } }
     _uiState.update { it.copy(showUpdateModal = false) }
@@ -480,6 +506,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     // 0. Permanently restore & monotonically merge full cloud save (never overwrites cloud on error!)
     syncAndMergeCloudNow()
+    syncFcmToken()
     if (_uiState.value.screen == ScreenRoute.HOME || _uiState.value.screen == ScreenRoute.SPLASH) {
       viewModelScope.launch { runCatching { repo.logScreenView("home", todayKey()) } }
     }

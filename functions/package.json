@@ -1,0 +1,16 @@
+{
+  "name": "lumisort-fcm-functions",
+  "version": "1.0.0",
+  "description": "Firebase Cloud Functions for LumiSort real FCM push notifications, deletion sync, and scheduled auto-posts.",
+  "main": "index.js",
+  "engines": {
+    "node": "20"
+  },
+  "scripts": {
+    "deploy": "firebase deploy --only functions"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.2.0"
+  }
+}

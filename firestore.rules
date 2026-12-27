@@ -194,7 +194,21 @@ service cloud.firestore {
              data.target is string && data.target.size() >= 1 && data.target.size() <= 40 &&
              data.active is bool &&
              (!('autoSent' in data) || data.autoSent is bool) &&
+             (!('expiresAt' in data) || data.expiresAt is timestamp) &&
+             (!('fcmStatus' in data) || data.fcmStatus in ['queued', 'sent', 'failed', 'expired']) &&
+             (!('fcmMessageId' in data) || (data.fcmMessageId is string && data.fcmMessageId.size() <= 160)) &&
+             (!('fcmError' in data) || (data.fcmError is string && data.fcmError.size() <= 240)) &&
              data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidFcmToken(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.token is string && data.token.size() >= 20 && data.token.size() <= 500 &&
+             data.platform == 'android' &&
+             data.topic == 'lumisort_all' &&
+             data.enabled is bool &&
+             data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 24 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
     function isValidAppBroadcast(data) {
@@ -643,16 +657,36 @@ service cloud.firestore {
       allow create: if isAdmin() &&
                        isValidId(notifId) &&
                        incoming().keys().hasAll(['title', 'message', 'target', 'active', 'createdAt']) &&
-                       incoming().keys().hasOnly(['title', 'message', 'target', 'active', 'autoSent', 'createdAt']) &&
+                       incoming().keys().hasOnly(['title', 'message', 'target', 'active', 'autoSent', 'expiresAt', 'fcmStatus', 'fcmMessageId', 'fcmError', 'createdAt']) &&
                        isValidNotificationItem(incoming());
 
       allow update: if isAdmin() &&
                        isValidId(notifId) &&
                        incoming().createdAt == existing().createdAt &&
                        isValidNotificationItem(incoming()) &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'target', 'active', 'autoSent']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'target', 'active', 'autoSent', 'expiresAt', 'fcmStatus', 'fcmMessageId', 'fcmError']);
 
       allow delete: if isAdmin() && isValidId(notifId);
+    }
+
+    // 9a. Registered Device FCM Tokens (Admin-only read/list; users write/delete strictly their own device doc)
+    match /fcm_tokens/{tokenDocId} {
+      allow get: if isAdmin() && isValidId(tokenDocId);
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(tokenDocId) &&
+                       incoming().keys().hasAll(['userId', 'token', 'platform', 'topic', 'enabled', 'appVersion', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'token', 'platform', 'topic', 'enabled', 'appVersion', 'updatedAt']) &&
+                       isValidFcmToken(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(tokenDocId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().keys().hasOnly(['userId', 'token', 'platform', 'topic', 'enabled', 'appVersion', 'updatedAt']) &&
+                       isValidFcmToken(incoming());
+
+      allow delete: if isValidId(tokenDocId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
     }
 
     // 9b. Public Latest App Broadcast (non-PII single doc so even signed-out players receive live admin notices)

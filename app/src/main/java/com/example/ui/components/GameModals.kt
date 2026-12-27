@@ -955,36 +955,3 @@ fun NewUpdateModal(
   }
 }
 
-@Composable
-fun InAppNotificationModal(
-  title: String,
-  message: String,
-  onDismiss: () -> Unit,
-) {
-  ModalContainer(onDismiss = onDismiss, showCloseButton = true) {
-    Icon(
-      imageVector = Icons.Filled.NotificationsActive,
-      contentDescription = "Announcement",
-      tint = GoldAccent,
-      modifier = Modifier.size(46.dp),
-    )
-    Text(
-      text = title.ifBlank { "LumiSort Notice" },
-      color = Color.White,
-      style = MaterialTheme.typography.titleLarge,
-      fontWeight = FontWeight.Black,
-      textAlign = TextAlign.Center,
-    )
-    Text(
-      text = message,
-      color = TextMuted,
-      style = MaterialTheme.typography.bodyMedium,
-      textAlign = TextAlign.Center,
-    )
-    ModalPrimaryButton(
-      text = "OK",
-      testTag = "notification_ok_button",
-      onClick = onDismiss,
-    )
-  }
-}

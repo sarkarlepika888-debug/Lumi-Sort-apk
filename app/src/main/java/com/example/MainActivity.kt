@@ -2,8 +2,6 @@ package com.example
 
 import android.Manifest
 import android.app.Activity
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
@@ -17,7 +15,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -70,6 +67,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cloud.LumiSortMessagingService
 import com.example.cloud.attemptSilentSignIn
 import com.example.cloud.authStateFlow
 import com.example.cloud.onGoogleSignInClicked
@@ -78,7 +76,6 @@ import com.example.game.AdPromptState
 import com.example.game.CloudSaveMerger
 import com.example.game.GameConstants
 import com.example.game.GameViewModel
-import com.example.game.InAppNotification
 import com.example.game.NetworkStatus
 import com.example.game.RewardType
 import com.example.game.ScreenRoute
@@ -87,7 +84,6 @@ import com.example.ui.components.AuthFeedbackModal
 import com.example.ui.components.BonusCongratsModal
 import com.example.ui.components.CoinModal
 import com.example.ui.components.DailyBonusModal
-import com.example.ui.components.InAppNotificationModal
 import com.example.ui.components.LeaderboardModal
 import com.example.ui.components.NewUpdateModal
 import com.example.ui.components.NoInternetModal
@@ -408,38 +404,15 @@ fun LumiSortApp(
   val effectiveRewardedId = viewModel.resolveRewardedAdId(deviceId)
 
   val notificationPermissionLauncher =
-    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
+    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+      if (granted) {
+        viewModel.syncFcmToken()
+      }
+    }
 
   LaunchedEffect(viewModel, context) {
-    val channelId = "lumisort_updates"
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      runCatching {
-        val manager = context.getSystemService(NotificationManager::class.java)
-        manager?.createNotificationChannel(
-          NotificationChannel(channelId, "LumiSort Updates", NotificationManager.IMPORTANCE_DEFAULT)
-        )
-      }
-    }
-    viewModel.onShowSystemNotification = { notif: InAppNotification ->
-      runCatching {
-        val hasPerm =
-          Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-              PackageManager.PERMISSION_GRANTED
-        if (hasPerm) {
-          val manager = context.getSystemService(NotificationManager::class.java)
-          val built =
-            NotificationCompat.Builder(context, channelId)
-              .setSmallIcon(R.mipmap.ic_launcher)
-              .setContentTitle(notif.title)
-              .setContentText(notif.message)
-              .setAutoCancel(true)
-              .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-              .build()
-          manager?.notify(notif.notifId.hashCode(), built)
-        }
-      }
-    }
+    LumiSortMessagingService.createPushNotificationChannel(context)
+    viewModel.syncFcmToken()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
           PackageManager.PERMISSION_GRANTED) {
@@ -857,14 +830,6 @@ fun LumiSortApp(
         )
       }
 
-      val activeNotif = uiState.activeNotification
-      if (activeNotif != null && uiState.screen != ScreenRoute.SPLASH) {
-        InAppNotificationModal(
-          title = activeNotif.title,
-          message = activeNotif.message,
-          onDismiss = { viewModel.dismissActiveNotification() },
-        )
-      }
 
       when (uiState.adPromptState) {
         AdPromptState.NO_INTERNET -> {

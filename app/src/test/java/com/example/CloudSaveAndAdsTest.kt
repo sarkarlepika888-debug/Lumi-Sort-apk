@@ -215,4 +215,77 @@ class CloudSaveAndAdsTest {
     assertFalse(CloudSaveMerger.isSafeUpdateUrl(""))
     assertFalse(CloudSaveMerger.isSafeUpdateUrl("   "))
   }
+
+  @Test
+  fun notificationDeliveryGuardBlocksDeletedExpiredAndDuplicateIds() {
+    val now = 1_800_000_000_000L
+
+    assertTrue(
+      com.example.cloud.NotificationDeliveryGuard.shouldDisplay(
+        notifId = "notif_fresh_1",
+        expiresAtMs = now + 60_000L,
+        deletedIds = emptySet(),
+        shownIds = emptySet(),
+        nowMs = now,
+      )
+    )
+    // Deleted notification must never display again
+    assertFalse(
+      com.example.cloud.NotificationDeliveryGuard.shouldDisplay(
+        notifId = "notif_del_1",
+        expiresAtMs = now + 60_000L,
+        deletedIds = setOf("notif_del_1"),
+        shownIds = emptySet(),
+        nowMs = now,
+      )
+    )
+    // Already-shown notification must not re-fire on app reopen
+    assertFalse(
+      com.example.cloud.NotificationDeliveryGuard.shouldDisplay(
+        notifId = "notif_seen_1",
+        expiresAtMs = now + 60_000L,
+        deletedIds = emptySet(),
+        shownIds = setOf("notif_seen_1"),
+        nowMs = now,
+      )
+    )
+    // Expired notification must be dropped
+    assertFalse(
+      com.example.cloud.NotificationDeliveryGuard.shouldDisplay(
+        notifId = "notif_old_1",
+        expiresAtMs = now - 1_000L,
+        deletedIds = emptySet(),
+        shownIds = emptySet(),
+        nowMs = now,
+      )
+    )
+    // No expiry (0L) is allowed when unseen and not deleted
+    assertTrue(
+      com.example.cloud.NotificationDeliveryGuard.shouldDisplay(
+        notifId = "notif_perm_1",
+        expiresAtMs = 0L,
+        deletedIds = emptySet(),
+        shownIds = emptySet(),
+        nowMs = now,
+      )
+    )
+    // Blank ID is rejected
+    assertFalse(
+      com.example.cloud.NotificationDeliveryGuard.shouldDisplay(
+        notifId = "   ",
+        expiresAtMs = 0L,
+        deletedIds = emptySet(),
+        shownIds = emptySet(),
+        nowMs = now,
+      )
+    )
+
+    val id1 = com.example.cloud.NotificationDeliveryGuard.tokenDocId("sample_fcm_token_abc")
+    val id2 = com.example.cloud.NotificationDeliveryGuard.tokenDocId("sample_fcm_token_abc")
+    val id3 = com.example.cloud.NotificationDeliveryGuard.tokenDocId("different_fcm_token_xyz")
+    assertEquals(id1, id2)
+    assertEquals(64, id1.length)
+    assertTrue(id1.matches(Regex("^[a-f0-9]{64}$")))
+    assertFalse(id1 == id3)
+  }
 }

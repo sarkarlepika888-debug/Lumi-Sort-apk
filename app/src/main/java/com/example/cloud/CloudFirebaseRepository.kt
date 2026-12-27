@@ -7,7 +7,6 @@ import com.example.R
 import com.example.game.AdminConfig
 import com.example.game.CloudLeaderboardPlayer
 import com.example.game.GameConstants
-import com.example.game.InAppNotification
 import com.example.game.PlayerAvatar
 import com.example.game.SavedProgress
 import com.google.firebase.Firebase
@@ -186,31 +185,20 @@ class CloudFirebaseRepository(
   }
 
   /**
-   * Public live broadcast listener (`app_broadcasts/latest`) so all app users
-   * receive Admin Panel push notifications inside the app even if not signed in.
+   * Watches `app_broadcasts/latest` ONLY to clear/cancel deleted or inactive notifications
+   * from the phone notification tray. Never shows an in-app popup or re-posts old alerts.
    */
-  fun observeLatestBroadcast(): Flow<InAppNotification?> = flow {
+  fun observeLatestBroadcast(): Flow<CloudBroadcastDoc?> = flow {
     val docRef = db.collection("app_broadcasts").document("latest")
     emitAll(
       docRef
         .snapshots()
         .map { snapshot ->
           if (snapshot.exists()) {
-            val doc =
-              snapshot.toObject(
-                CloudBroadcastDoc::class.java,
-                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
-              )
-            if (doc != null && doc.active && doc.notifId.isNotBlank() && doc.title.isNotBlank()) {
-              InAppNotification(
-                notifId = doc.notifId,
-                title = doc.title,
-                message = doc.message,
-                sentAtMs = doc.sentAt?.toDate()?.time ?: 0L,
-              )
-            } else {
-              null
-            }
+            snapshot.toObject(
+              CloudBroadcastDoc::class.java,
+              DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+            )
           } else {
             null
           }
@@ -228,6 +216,38 @@ class CloudFirebaseRepository(
           throw error
         }
     )
+  }
+
+  /**
+   * Registers this device's real FCM push token in `fcm_tokens/{sha256(token)}`
+   * so Admin Panel can see registered devices and send targeted/broadcast pushes.
+   */
+  suspend fun registerFcmToken(token: String, appVersion: String): Result<Unit> {
+    val uid = auth.currentUser?.uid ?: return Result.success(Unit)
+    val cleanToken = token.trim()
+    if (cleanToken.length < 20 || cleanToken.length > 500) return Result.success(Unit)
+    val docId = NotificationDeliveryGuard.tokenDocId(cleanToken)
+    val docRef = db.collection("fcm_tokens").document(docId)
+    return try {
+      val cleanVersion = appVersion.trim().ifBlank { "1.0.5" }.take(24)
+      val payload =
+        mapOf(
+          "userId" to uid,
+          "token" to cleanToken,
+          "platform" to "android",
+          "topic" to LumiSortMessagingService.FCM_TOPIC_ALL,
+          "enabled" to true,
+          "appVersion" to cleanVersion,
+          "updatedAt" to FieldValue.serverTimestamp(),
+        )
+      docRef.set(payload).await()
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.WRITE, docRef.path)
+      Result.failure(e)
+    }
   }
 
   /**
