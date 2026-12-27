@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.lumisort.kmpqzx"
     minSdk = 24
     targetSdk = 36
-    versionCode = 8
-    versionName = "1.0.7"
+    versionCode = 9
+    versionName = "1.0.8"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -110,6 +110,7 @@ dependencies {
   // implementation(libs.firebase.ai)
   implementation(libs.firebase.firestore)
   implementation(libs.firebase.messaging)
+  implementation(libs.onesignal)
 
   implementation(libs.firebase.auth)
   implementation(libs.androidx.credentials)

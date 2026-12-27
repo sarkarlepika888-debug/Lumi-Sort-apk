@@ -30,8 +30,18 @@ data class NotificationItemRow(
   val target: String,
   val fcmStatus: String,
   val fcmError: String,
+  val pushProvider: String = "",
+  val pushStatus: String = "",
+  val pushError: String = "",
   val expiresAtMs: Long,
   val createdAtMs: Long = 0L,
+)
+
+data class OneSignalConfigState(
+  val appId: String = "",
+  val restApiKey: String = "",
+  val enabled: Boolean = false,
+  val existsInDb: Boolean = false,
 )
 
 data class AdFormatStats(
@@ -111,9 +121,10 @@ data class GameAdControlsState(
   val testAdsEnabled: Boolean = false,
   val testAdsDeviceId: String = "",
   val newUpdateEnabled: Boolean = false,
-  val updateVersion: String = "1.0.7",
+  val updateVersion: String = "1.0.8",
   val updateMessage: String = "",
   val updateLink: String = "https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/",
+  val oneSignalAppId: String = "",
   val existsInDb: Boolean = false,
 )
 
@@ -156,6 +167,7 @@ data class AdminUiState(
   val adControls: GameAdControlsState = GameAdControlsState(),
   val adEarnings: AdEarningsState = AdEarningsState(),
   val notifications: List<NotificationItemRow> = emptyList(),
+  val oneSignal: OneSignalConfigState = OneSignalConfigState(),
   val fcmDeviceCount: Int = 0,
   val adminCurrentLevel: Int = 1,
   val adminUnlockedLevel: Int = 1,

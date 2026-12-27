@@ -87,6 +87,7 @@ class ProgressRepository(private val context: Context) {
     val UPDATE_VERSION = stringPreferencesKey("admin_update_version")
     val UPDATE_MESSAGE = stringPreferencesKey("admin_update_message")
     val UPDATE_LINK = stringPreferencesKey("admin_update_link")
+    val ONESIGNAL_APP_ID = stringPreferencesKey("admin_onesignal_app_id")
     val PENDING_CLOUD_SYNC = booleanPreferencesKey("pending_cloud_sync")
     val LAST_CLOUD_SYNC_MS = longPreferencesKey("last_cloud_sync_ms")
     val LAST_SEEN_NOTIF_ID = stringPreferencesKey("last_seen_notif_id")
@@ -175,6 +176,7 @@ class ProgressRepository(private val context: Context) {
             updateVersion = prefs[Keys.UPDATE_VERSION] ?: "",
             updateMessage = prefs[Keys.UPDATE_MESSAGE] ?: "",
             updateLink = prefs[Keys.UPDATE_LINK] ?: "",
+            oneSignalAppId = prefs[Keys.ONESIGNAL_APP_ID] ?: "",
           ),
       )
     }
@@ -340,6 +342,7 @@ class ProgressRepository(private val context: Context) {
       prefs[Keys.UPDATE_VERSION] = admin.updateVersion
       prefs[Keys.UPDATE_MESSAGE] = admin.updateMessage
       prefs[Keys.UPDATE_LINK] = admin.updateLink
+      prefs[Keys.ONESIGNAL_APP_ID] = admin.oneSignalAppId
     }
   }
 }

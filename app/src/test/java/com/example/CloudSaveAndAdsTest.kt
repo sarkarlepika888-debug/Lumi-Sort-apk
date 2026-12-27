@@ -303,4 +303,14 @@ class CloudSaveAndAdsTest {
     assertFalse(CloudSaveMerger.isUpdateAvailable("1.1.0", "1.0.9"))
     assertFalse(CloudSaveMerger.isUpdateAvailable("2.0", "1.9.9"))
   }
+
+  @Test
+  fun oneSignalAppIdValidationAcceptsValidUuidOnly() {
+    assertTrue(com.example.cloud.OneSignalPushManager.isValidAppId("12345678-1234-1234-1234-123456789abc"))
+    assertTrue(com.example.cloud.OneSignalPushManager.isValidAppId("  ABCDEF01-2345-6789-abcd-EF0123456789  "))
+    assertFalse(com.example.cloud.OneSignalPushManager.isValidAppId(""))
+    assertFalse(com.example.cloud.OneSignalPushManager.isValidAppId(null))
+    assertFalse(com.example.cloud.OneSignalPushManager.isValidAppId("not-a-uuid"))
+    assertFalse(com.example.cloud.OneSignalPushManager.isValidAppId("12345678-1234-1234-1234-123456789ab"))
+  }
 }

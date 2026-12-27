@@ -310,6 +310,7 @@ data class AdminConfig(
   val updateVersion: String = "",
   val updateMessage: String = "",
   val updateLink: String = "",
+  val oneSignalAppId: String = "",
 )
 
 data class CloudLeaderboardPlayer(

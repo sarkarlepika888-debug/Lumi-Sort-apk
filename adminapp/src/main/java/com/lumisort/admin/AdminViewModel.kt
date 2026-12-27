@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 class AdminViewModel(application: Application) : AndroidViewModel(application) {
@@ -414,9 +415,10 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                   testAdsEnabled = d["test_ads_enabled"] as? Boolean ?: false,
                   testAdsDeviceId = d["test_ads_device_id"] as? String ?: "",
                   newUpdateEnabled = d["new_update_enabled"] as? Boolean ?: false,
-                  updateVersion = d["update_version"] as? String ?: "1.0.7",
+                  updateVersion = d["update_version"] as? String ?: "1.0.8",
                   updateMessage = d["update_message"] as? String ?: "",
                   updateLink = d["update_link"] as? String ?: "",
+                  oneSignalAppId = d["onesignal_app_id"] as? String ?: "",
                   existsInDb = true,
                 )
             )
@@ -483,6 +485,9 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
               target = (d["target"] as? String).orEmpty().ifBlank { "all" },
               fcmStatus = (d["fcmStatus"] as? String).orEmpty().ifBlank { "queued" },
               fcmError = (d["fcmError"] as? String).orEmpty(),
+              pushProvider = (d["pushProvider"] as? String).orEmpty(),
+              pushStatus = (d["pushStatus"] as? String).orEmpty(),
+              pushError = (d["pushError"] as? String).orEmpty(),
               expiresAtMs = expMs,
               createdAtMs = createdMs,
             )
@@ -524,6 +529,23 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           val lvl = (snap.getLong("targetLevel") ?: 1L).toInt().coerceIn(1, 100)
           if (sync >= adminLevelSyncCounter) adminLevelSyncCounter = sync + 1
           _ui.update { it.copy(adminTargetLevel = lvl) }
+        }
+      }
+
+    listeners +=
+      db.collection("admin_private").document("onesignal_config").addSnapshotListener { snap, _ ->
+        if (snap != null && snap.exists()) {
+          _ui.update { s ->
+            s.copy(
+              oneSignal =
+                OneSignalConfigState(
+                  appId = snap.getString("appId").orEmpty().trim(),
+                  restApiKey = snap.getString("restApiKey").orEmpty().trim(),
+                  enabled = snap.getBoolean("enabled") ?: false,
+                  existsInDb = true,
+                )
+            )
+          }
         }
       }
   }
@@ -822,6 +844,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             "update_version" to next.updateVersion.trim().take(40),
             "update_message" to next.updateMessage.trim().take(400),
             "update_link" to next.updateLink.trim().take(500),
+            "onesignal_app_id" to next.oneSignalAppId.trim().take(80),
             "updatedAt" to FieldValue.serverTimestamp(),
           )
         val ref = db.collection("adminControls").document("global")
@@ -830,6 +853,102 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         _ui.update { it.copy(statusMessage = "Ad & Update controls saved live!") }
       } catch (e: Exception) {
         _ui.update { it.copy(statusMessage = "Ad save failed: ${e.localizedMessage}") }
+      }
+    }
+  }
+
+  private fun isValidUuid(raw: String): Boolean =
+    Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+      .matches(raw.trim())
+
+  fun saveOneSignalConfig(appId: String, restApiKey: String, enabled: Boolean) {
+    val cleanAppId = appId.trim().take(80)
+    val cleanKey = restApiKey.trim().take(240)
+    if (cleanAppId.isNotEmpty() && !isValidUuid(cleanAppId)) {
+      _ui.update { it.copy(statusMessage = "OneSignal App ID must be a valid UUID (e.g. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx).") }
+      return
+    }
+    if (enabled && (cleanAppId.isEmpty() || cleanKey.isEmpty())) {
+      _ui.update { it.copy(statusMessage = "Enter both OneSignal App ID and REST API Key before enabling.") }
+      return
+    }
+    viewModelScope.launch {
+      try {
+        val privPayload =
+          mapOf(
+            "appId" to cleanAppId,
+            "restApiKey" to cleanKey,
+            "enabled" to enabled,
+            "updatedAt" to FieldValue.serverTimestamp(),
+          )
+        db.collection("admin_private").document("onesignal_config").set(privPayload).await()
+
+        val pubAppId = if (enabled) cleanAppId else ""
+        val ctrlRef = db.collection("adminControls").document("global")
+        if (_ui.value.adControls.existsInDb) {
+          ctrlRef.update(
+            mapOf(
+              "onesignal_app_id" to pubAppId,
+              "updatedAt" to FieldValue.serverTimestamp(),
+            )
+          ).await()
+        } else {
+          val cur = _ui.value.adControls.copy(oneSignalAppId = pubAppId)
+          ctrlRef.set(
+            mapOf(
+              "ads_on" to cur.adsOn,
+              "banner_ads_on" to cur.bannerAdsOn,
+              "interstitial_ads_on" to cur.interstitialAdsOn,
+              "rewarded_ads_on" to cur.rewardedAdsOn,
+              "admob_enabled" to cur.admobEnabled,
+              "monetag_enabled" to cur.monetagEnabled,
+              "adsterra_enabled" to cur.adsterraEnabled,
+              "banner_ad_unit_id" to cur.bannerAdUnitId.take(120),
+              "interstitial_ad_unit_id" to cur.interstitialAdUnitId.take(120),
+              "rewarded_ad_unit_id" to cur.rewardedAdUnitId.take(120),
+              "monetag_zone_id" to cur.monetagZoneId.take(120),
+              "adsterra_key" to cur.adsterraKey.take(120),
+              "interstitial_after_level" to cur.interstitialAfterLevel.coerceIn(1, 20),
+              "level_win_coins" to cur.levelWinCoins.coerceIn(1, 5000),
+              "daily_bonus_coins" to cur.dailyBonusCoins.coerceIn(1, 5000),
+              "double_coin_multiplier" to cur.doubleCoinMultiplier.coerceIn(1, 10),
+              "special_offer_coins" to cur.specialOfferCoins.coerceIn(1, 5000),
+              "free_coins_bonus" to cur.freeCoinsBonus.coerceIn(1, 2000),
+              "tournament_prize_pool" to cur.tournamentPrizePool.coerceIn(100, 1000000),
+              "store_discount_percent" to cur.storeDiscountPercent.coerceIn(0, 90),
+              "daily_bonus_enabled" to cur.dailyBonusEnabled,
+              "store_enabled" to cur.storeEnabled,
+              "leaderboard_enabled" to cur.leaderboardEnabled,
+              "special_offer_enabled" to cur.specialOfferEnabled,
+              "hints_enabled" to cur.hintsEnabled,
+              "extra_glass_enabled" to cur.extraGlassEnabled,
+              "skip_level_enabled" to cur.skipLevelEnabled,
+              "maintenance_mode" to cur.maintenanceMode,
+              "maintenance_message" to cur.maintenanceMessage.take(240),
+              "home_notice_enabled" to cur.homeNoticeEnabled,
+              "home_notice_banner" to cur.homeNoticeBanner.take(200),
+              "test_ads_enabled" to cur.testAdsEnabled,
+              "test_ads_device_id" to cur.testAdsDeviceId.trim().take(120),
+              "new_update_enabled" to cur.newUpdateEnabled,
+              "update_version" to cur.updateVersion.trim().take(40),
+              "update_message" to cur.updateMessage.trim().take(400),
+              "update_link" to cur.updateLink.trim().take(500),
+              "onesignal_app_id" to pubAppId,
+              "updatedAt" to FieldValue.serverTimestamp(),
+            )
+          ).await()
+        }
+        _ui.update {
+          it.copy(
+            oneSignal = OneSignalConfigState(cleanAppId, cleanKey, enabled, true),
+            adControls = it.adControls.copy(oneSignalAppId = pubAppId),
+            statusMessage =
+              if (enabled) "OneSignal free push saved & activated!"
+              else "OneSignal push config saved (currently disabled).",
+          )
+        }
+      } catch (e: Exception) {
+        _ui.update { it.copy(statusMessage = "OneSignal save failed: ${e.localizedMessage}") }
       }
     }
   }
@@ -890,6 +1009,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             "update_version" to cleanVer,
             "update_message" to cleanMsg,
             "update_link" to cleanLink,
+            "onesignal_app_id" to nextCtrl.oneSignalAppId.trim().take(80),
             "updatedAt" to FieldValue.serverTimestamp(),
           )
         val ref = db.collection("adminControls").document("global")
@@ -900,8 +1020,14 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             if (cleanVer.isNotEmpty()) "New Update Available (v${cleanVer.removePrefix("v").removePrefix("V")})"
             else "New Update Available"
           val notifMsg = cleanMsg.ifBlank { "A new version of LumiSort is ready to download!" }.take(240)
-          sendNotificationInternal(notifTitle, notifMsg, "all", 72)
-          _ui.update { it.copy(statusMessage = "Update published & phone notification queued!") }
+          val (pushStatus, pushError) = sendNotificationInternal(notifTitle, notifMsg, "all", 72)
+          val summary =
+            when (pushStatus) {
+              "sent" -> "Update published & OneSignal push sent to closed/background phones!"
+              "not_configured" -> "Update saved! In-app alert is live. Add OneSignal keys to enable closed-app push."
+              else -> "Update saved, but OneSignal push failed: $pushError"
+            }
+          _ui.update { it.copy(statusMessage = summary) }
         } else {
           _ui.update { it.copy(statusMessage = "New Update Popup turned OFF and hidden.") }
         }
@@ -911,10 +1037,89 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  private suspend fun sendNotificationInternal(title: String, message: String, target: String, expiryHours: Int) {
+  private suspend fun sendOneSignalPush(
+    appId: String,
+    restApiKey: String,
+    notifId: String,
+    title: String,
+    message: String,
+  ): Triple<String, String, String> {
+    if (!isValidUuid(appId) || restApiKey.isBlank()) {
+      return Triple("none", "not_configured", "OneSignal App ID or REST API Key not configured.")
+    }
+    return withContext(Dispatchers.IO) {
+      var conn: HttpURLConnection? = null
+      try {
+        val bodyObj =
+          JSONObject()
+            .put("app_id", appId.trim())
+            .put("target_channel", "push")
+            .put("included_segments", JSONArray().put("Total Subscriptions"))
+            .put("headings", JSONObject().put("en", title))
+            .put("contents", JSONObject().put("en", message))
+            .put("data", JSONObject().put("notifId", notifId).put("action", "notify"))
+        val bytes = bodyObj.toString().toByteArray(Charsets.UTF_8)
+
+        conn = (URL("https://api.onesignal.com/notifications").openConnection() as HttpURLConnection).apply {
+          requestMethod = "POST"
+          connectTimeout = 10_000
+          readTimeout = 12_000
+          doOutput = true
+          setRequestProperty("Content-Type", "application/json; charset=utf-8")
+          setRequestProperty("Authorization", "Key ${restApiKey.trim()}")
+        }
+        conn.outputStream.use { it.write(bytes) }
+        val code = conn.responseCode
+        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+        val respText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+
+        if (code in 200..299) {
+          val json = runCatching { JSONObject(respText) }.getOrNull()
+          val pushId = json?.optString("id").orEmpty()
+          val errors = json?.opt("errors")
+          if (pushId.isBlank() && errors != null) {
+            Triple("onesignal", "failed", errors.toString().take(240))
+          } else {
+            Triple("onesignal", "sent", "")
+          }
+        } else {
+          Triple("onesignal", "failed", "HTTP $code: ${respText.take(180)}")
+        }
+      } catch (e: Exception) {
+        Triple("onesignal", "failed", (e.message ?: "Network error").take(240))
+      } finally {
+        runCatching { conn?.disconnect() }
+      }
+    }
+  }
+
+  private suspend fun sendNotificationInternal(
+    title: String,
+    message: String,
+    target: String,
+    expiryHours: Int,
+  ): Pair<String, String> {
     val cleanTitle = title.trim().take(80)
     val cleanMsg = message.trim().take(240)
-    if (cleanTitle.isEmpty() || cleanMsg.isEmpty()) return
+    if (cleanTitle.isEmpty() || cleanMsg.isEmpty()) return "failed" to "Empty title or message."
+
+    var osCfg = _ui.value.oneSignal
+    if (!osCfg.existsInDb) {
+      runCatching {
+        val snap = db.collection("admin_private").document("onesignal_config").get(Source.SERVER).await()
+        if (snap.exists()) {
+          osCfg =
+            OneSignalConfigState(
+              appId = snap.getString("appId").orEmpty().trim(),
+              restApiKey = snap.getString("restApiKey").orEmpty().trim(),
+              enabled = snap.getBoolean("enabled") ?: false,
+              existsInDb = true,
+            )
+          _ui.update { it.copy(oneSignal = osCfg) }
+        }
+      }
+    }
+
     val payload =
       mutableMapOf<String, Any>(
         "title" to cleanTitle,
@@ -923,6 +1128,9 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         "active" to true,
         "autoSent" to false,
         "fcmStatus" to "queued",
+        "pushProvider" to if (osCfg.enabled) "onesignal" else "none",
+        "pushStatus" to if (osCfg.enabled) "queued" else "not_configured",
+        "pushError" to "",
         "createdAt" to FieldValue.serverTimestamp(),
       )
     if (expiryHours > 0) {
@@ -940,6 +1148,24 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         )
       )
       .await()
+
+    val (provider, status, error) =
+      if (osCfg.enabled) {
+        sendOneSignalPush(osCfg.appId, osCfg.restApiKey, docRef.id, cleanTitle, cleanMsg)
+      } else {
+        Triple("none", "not_configured", "Configure OneSignal below for closed-app push.")
+      }
+
+    runCatching {
+      docRef.update(
+        mapOf(
+          "pushProvider" to provider,
+          "pushStatus" to status,
+          "pushError" to error.take(240),
+        )
+      ).await()
+    }
+    return status to error
   }
 
   fun sendPushNotification(title: String, message: String, target: String, expiryHours: Int) {
@@ -949,8 +1175,14 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     }
     viewModelScope.launch {
       try {
-        sendNotificationInternal(title, message, target, expiryHours)
-        _ui.update { it.copy(statusMessage = "Notification queued for FCM phone push!") }
+        val (status, error) = sendNotificationInternal(title, message, target, expiryHours)
+        val msg =
+          when (status) {
+            "sent" -> "Notification sent via OneSignal (reaches closed/background phones)!"
+            "not_configured" -> "Saved for in-app banner & active phones. Set up OneSignal below for closed-app push."
+            else -> "Saved in Firestore, but OneSignal push failed: $error"
+          }
+        _ui.update { it.copy(statusMessage = msg) }
       } catch (e: Exception) {
         _ui.update { it.copy(statusMessage = "Send failed: ${e.localizedMessage}") }
       }

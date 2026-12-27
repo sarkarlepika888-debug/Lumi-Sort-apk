@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
 import com.example.cloud.CloudFirebaseRepository
 import com.example.cloud.LumiSortMessagingService
+import com.example.cloud.OneSignalPushManager
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestoreException
 import java.util.Calendar
@@ -44,6 +45,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private var tournamentWatcherJob: Job? = null
   private var broadcastJob: Job? = null
   private var adminLevelJob: Job? = null
+  private val notifAutoHideJobs = mutableMapOf<String, Job>()
   @Volatile private var isProgressLoaded = false
   @Volatile private var currentUserEmailVerified = false
   @Volatile private var hasRestoredCloudSaveForUid: String? = null
@@ -158,6 +160,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     updatedToPersist?.let { toSave ->
       viewModelScope.launch { runCatching { repository.saveProgress(toSave) } }
     }
+    OneSignalPushManager.initIfConfigured(
+      context = getApplication(),
+      appId = remoteConfig.oneSignalAppId,
+      externalUserId = _uiState.value.signedInUid,
+      requestPermissionIfNeeded = false,
+    )
   }
 
   private fun refreshRemoteConfigNow() {
@@ -222,6 +230,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   fun syncFcmToken() {
     val repo = cloudRepo
+    val oneSignalId = _uiState.value.progress.adminConfig.oneSignalAppId
+    val uid = _uiState.value.signedInUid
+    OneSignalPushManager.initIfConfigured(
+      context = getApplication(),
+      appId = oneSignalId,
+      externalUserId = uid,
+      requestPermissionIfNeeded = false,
+    )
     viewModelScope.launch {
       runCatching {
         LumiSortMessagingService.subscribeAndSyncToken(
@@ -283,6 +299,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
               val activeIds = activeItems.map { it.id }.toSet()
               val removedIds = lastSeenActiveNotifIds - activeIds
               for (removedId in removedIds) {
+                notifAutoHideJobs.remove(removedId)?.cancel()
                 LumiSortMessagingService.cancelAndBlockNotification(appCtx, removedId)
               }
               LumiSortMessagingService.clearAllIfDeleted(appCtx, activeIds)
@@ -303,6 +320,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
               val visibleItems = activeItems.filter { it.id !in currentDismissed }
               _uiState.update { it.copy(activeNotifications = visibleItems) }
+              scheduleNotifAutoHide(visibleItems.map { it.id })
             }
           if (!shouldRetry) break
           delay(4_000L)
@@ -310,17 +328,42 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       }
   }
 
-  fun dismissNotification(notifId: String) {
+  private fun scheduleNotifAutoHide(visibleIds: List<String>) {
+    if (_uiState.value.screen == ScreenRoute.SPLASH) return
+    val visibleSet = visibleIds.toSet()
+    val staleIds = notifAutoHideJobs.keys.filter { it !in visibleSet }
+    for (stale in staleIds) {
+      notifAutoHideJobs.remove(stale)?.cancel()
+    }
+    for (id in visibleSet) {
+      if (id in dismissedNotifIds || notifAutoHideJobs.containsKey(id)) continue
+      notifAutoHideJobs[id] =
+        viewModelScope.launch {
+          delay(10_000L)
+          notifAutoHideJobs.remove(id)
+          hideNotificationInAppOnly(id)
+        }
+    }
+  }
+
+  private fun hideNotificationInAppOnly(notifId: String) {
     val cleanId = notifId.trim()
-    if (cleanId.isEmpty()) return
+    if (cleanId.isEmpty() || cleanId in dismissedNotifIds) return
     dismissedNotifIds = dismissedNotifIds + cleanId
     _uiState.update { state ->
       state.copy(activeNotifications = state.activeNotifications.filterNot { it.id == cleanId })
     }
-    LumiSortMessagingService.cancelAndBlockNotification(getApplication(), cleanId)
+    // Keep the notification in the mobile notification tray until the user swipes it away or Admin deletes it.
     viewModelScope.launch {
       runCatching { repository.addDismissedNotifId(cleanId) }
     }
+  }
+
+  fun dismissNotification(notifId: String) {
+    val cleanId = notifId.trim()
+    if (cleanId.isEmpty()) return
+    notifAutoHideJobs.remove(cleanId)?.cancel()
+    hideNotificationInAppOnly(cleanId)
   }
 
   private fun startAdminLevelOverrideListener() {
@@ -530,6 +573,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   fun onAuthUserChanged(user: FirebaseUser?) {
     stopUserCloudListeners()
     if (user == null || user.uid.isBlank()) {
+      OneSignalPushManager.logoutUser()
       _uiState.update {
         it.copy(
           signedInUid = null,
@@ -669,6 +713,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           showUpdateModal = shouldShowUpdateModal(state.progress.adminConfig, ScreenRoute.HOME),
         )
       }
+      scheduleNotifAutoHide(_uiState.value.activeNotifications.map { it.id })
       pendingAdminLevelToLoad?.let { adminLevel ->
         pendingAdminLevelToLoad = null
         openGameForAdminTest(adminLevel)

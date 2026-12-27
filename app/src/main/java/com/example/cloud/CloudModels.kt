@@ -49,6 +49,7 @@ data class CloudAdminControlsDoc(
   val update_version: String = "",
   val update_message: String = "",
   val update_link: String = "",
+  val onesignal_app_id: String = "",
   @ServerTimestamp val updatedAt: Timestamp? = null,
 ) {
   fun toDomain(): AdminConfig =
@@ -92,6 +93,7 @@ data class CloudAdminControlsDoc(
       updateVersion = update_version.trim().take(40),
       updateMessage = update_message.trim().take(400),
       updateLink = update_link.trim().take(500),
+      oneSignalAppId = onesignal_app_id.trim().take(80),
     )
 }
 

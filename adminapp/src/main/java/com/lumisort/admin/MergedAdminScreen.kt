@@ -69,6 +69,7 @@ fun MergedAdminScreen(
   onPublishNewUpdate: (enabled: Boolean, version: String, message: String, link: String) -> Unit,
   onSendNotification: (title: String, message: String, target: String, expiryHours: Int) -> Unit,
   onDeleteNotification: (notifId: String) -> Unit,
+  onSaveOneSignalConfig: (appId: String, restApiKey: String, enabled: Boolean) -> Unit,
   onSetAdminLevel: (Int) -> Unit,
   onUpdateCoins: (PlayerRow, Long) -> Unit,
   onToggleBan: (PlayerRow) -> Unit,
@@ -103,7 +104,7 @@ fun MergedAdminScreen(
               color = Color(0xFF0F172A),
             )
             Text(
-              "Website + App Merged Panel (v1.2.0)",
+              "Website + App Merged Panel (v1.3.0)",
               style = MaterialTheme.typography.labelMedium,
               color = Color(0xFF64748B),
             )
@@ -163,6 +164,7 @@ fun MergedAdminScreen(
         onPublishNewUpdate = onPublishNewUpdate,
         onSendNotification = onSendNotification,
         onDeleteNotification = onDeleteNotification,
+        onSaveOneSignalConfig = onSaveOneSignalConfig,
         onSetAdminLevel = onSetAdminLevel,
         onConvertToRupees = onConvertToRupees,
         onSaveEarnings = onSaveEarnings,
@@ -305,6 +307,7 @@ private fun AppAdminSection(
   onPublishNewUpdate: (Boolean, String, String, String) -> Unit,
   onSendNotification: (String, String, String, Int) -> Unit,
   onDeleteNotification: (String) -> Unit,
+  onSaveOneSignalConfig: (String, String, Boolean) -> Unit,
   onSetAdminLevel: (Int) -> Unit,
   onConvertToRupees: () -> Unit,
   onSaveEarnings: (Double, Double, Double, Double) -> Unit,
@@ -320,6 +323,9 @@ private fun AppAdminSection(
   var notifTitle by remember { mutableStateOf("") }
   var notifMessage by remember { mutableStateOf("") }
   var notifExpiryHours by remember { mutableStateOf("24") }
+  var osAppId by remember(state.oneSignal.appId) { mutableStateOf(state.oneSignal.appId) }
+  var osRestKey by remember(state.oneSignal.restApiKey) { mutableStateOf(state.oneSignal.restApiKey) }
+  var osEnabled by remember(state.oneSignal.enabled) { mutableStateOf(state.oneSignal.enabled) }
   var adminLevelText by remember(state.adminTargetLevel) { mutableStateOf(state.adminTargetLevel.toString()) }
   var rewText by remember(state.adEarnings.rewardedRevenueUsd) { mutableStateOf(String.format(Locale.US, "%.2f", state.adEarnings.rewardedRevenueUsd)) }
   var intText by remember(state.adEarnings.interstitialRevenueUsd) { mutableStateOf(String.format(Locale.US, "%.2f", state.adEarnings.interstitialRevenueUsd)) }
@@ -366,7 +372,7 @@ private fun AppAdminSection(
         OutlinedTextField(
           value = updVersion,
           onValueChange = { updVersion = it },
-          label = { Text("Update Version (e.g. 1.0.7)") },
+          label = { Text("Update Version (e.g. 1.0.8)") },
           singleLine = true,
           modifier = Modifier.fillMaxWidth().testTag("update_version_input"),
         )
@@ -386,7 +392,7 @@ private fun AppAdminSection(
         OutlinedButton(
           onClick = {
             updLink = WEBSITE_DOWNLOAD_PAGE_URL
-            if (updVersion.isBlank()) updVersion = "1.0.7"
+            if (updVersion.isBlank()) updVersion = "1.0.8"
           },
           modifier = Modifier.fillMaxWidth().height(48.dp),
         ) { Text("Use Website Download Page Link") }
@@ -407,10 +413,53 @@ private fun AppAdminSection(
       }
     }
 
-    // Notifications (Real FCM Push)
+    // Notifications (Free Closed-App Push via OneSignal)
     item {
       SectionCard(
-        title = "Notifications (FCM Phone Push)",
+        title = "OneSignal Free Push Setup (No Blaze Plan)",
+        subtitle = "Delivers phone tray notifications even when the game is fully closed",
+      ) {
+        val osReady = osEnabled && osAppId.isNotBlank() && osRestKey.isNotBlank()
+        StatusBadge(
+          if (osReady) "CONNECTED" else "SETUP NEEDED",
+          if (osReady) Color(0xFF059669) else Color(0xFFD97706),
+        )
+        Text(
+          "1. Create a free account at onesignal.com and add an Android app.\n" +
+            "2. Upload your Firebase Service Account JSON inside OneSignal → Android (FCM).\n" +
+            "3. Paste App ID & REST API Key below (stored strictly admin-only).",
+          style = MaterialTheme.typography.labelSmall,
+          color = Color(0xFF475569),
+        )
+        ToggleRow("Enable OneSignal Closed-App Push", "Sends directly from this Admin App without CORS limits", osEnabled) {
+          osEnabled = it
+        }
+        OutlinedTextField(
+          value = osAppId,
+          onValueChange = { osAppId = it.trim() },
+          label = { Text("OneSignal App ID (UUID)") },
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth().testTag("onesignal_app_id_input"),
+        )
+        OutlinedTextField(
+          value = osRestKey,
+          onValueChange = { osRestKey = it.trim() },
+          label = { Text("OneSignal REST API Key (Admin-Only)") },
+          visualTransformation = PasswordVisualTransformation(),
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth().testTag("onesignal_rest_key_input"),
+        )
+        Button(
+          onClick = { onSaveOneSignalConfig(osAppId, osRestKey, osEnabled) },
+          modifier = Modifier.fillMaxWidth().height(48.dp).testTag("save_onesignal_button"),
+          colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F766E)),
+        ) { Text("Save OneSignal Setup", fontWeight = FontWeight.Bold) }
+      }
+    }
+
+    item {
+      SectionCard(
+        title = "Notifications (Phone Push)",
         subtitle = "Active devices registered: ${state.fcmDeviceCount}",
       ) {
         OutlinedTextField(
@@ -454,6 +503,15 @@ private fun AppAdminSection(
               } else {
                 "No expiry"
               }
+            val effectiveStatus = n.pushStatus.ifBlank { n.fcmStatus }.uppercase(Locale.ROOT)
+            val statusColor =
+              when (effectiveStatus) {
+                "SENT" -> Color(0xFF059669)
+                "FAILED" -> Color(0xFFDC2626)
+                "NOT_CONFIGURED" -> Color(0xFFD97706)
+                else -> Color(0xFF64748B)
+              }
+            val providerLabel = if (n.pushProvider.isNotBlank()) " via ${n.pushProvider.uppercase(Locale.ROOT)}" else ""
             Row(
               modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
               verticalAlignment = Alignment.CenterVertically,
@@ -463,10 +521,13 @@ private fun AppAdminSection(
                 Text(n.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
                 Text(n.message, style = MaterialTheme.typography.labelSmall, color = Color(0xFF475569))
                 Text(
-                  "Status: ${n.fcmStatus.uppercase(Locale.ROOT)} • $expLabel",
+                  "Push: $effectiveStatus$providerLabel • $expLabel",
                   style = MaterialTheme.typography.labelSmall,
-                  color = Color(0xFF64748B),
+                  color = statusColor,
                 )
+                if (n.pushError.isNotBlank()) {
+                  Text(n.pushError, style = MaterialTheme.typography.labelSmall, color = Color(0xFFDC2626))
+                }
               }
               IconButton(onClick = { onDeleteNotification(n.id) }) {
                 Icon(Icons.Default.Delete, contentDescription = "Delete Notification", tint = Color(0xFFEF4444))

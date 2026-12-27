@@ -107,6 +107,7 @@ class MainActivity : ComponentActivity() {
                 onPublishNewUpdate = { en, ver, msg, link -> vm.publishNewUpdate(en, ver, msg, link) },
                 onSendNotification = { t, m, tgt, exp -> vm.sendPushNotification(t, m, tgt, exp) },
                 onDeleteNotification = { vm.deleteNotification(it) },
+                onSaveOneSignalConfig = { appId, key, enabled -> vm.saveOneSignalConfig(appId, key, enabled) },
                 onSetAdminLevel = { vm.setAdminTargetLevel(it) },
                 onUpdateCoins = { p, c -> vm.updatePlayerCoins(p, c) },
                 onToggleBan = { vm.togglePlayerBan(it) },

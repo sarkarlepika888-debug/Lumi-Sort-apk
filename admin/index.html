@@ -1561,7 +1561,7 @@
               </div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.7 • 30 MB)</button>
+                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.8 • 30 MB)</button>
                 <button id="useGithubLatestApkBtn" class="btn btn-ghost btn-sm" type="button">Use GitHub Release Latest Link</button>
               </div>
 
@@ -2199,7 +2199,7 @@
 
               <div class="field">
                 <label for="update_version">Version</label>
-                <input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.7" />
+                <input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.8" />
               </div>
 
               <div class="field">
@@ -2230,7 +2230,7 @@
               <div id="newUpdatePreviewBox" style="background:#0f172a; color:#f8fafc; border-radius:16px; padding:22px; text-align:center; border:1px solid #334155;">
                 <div style="font-size:12px; font-weight:800; color:#34d399; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;" id="previewUpdateState">Currently OFF (Hidden)</div>
                 <div style="font-size:19px; font-weight:900; margin-bottom:4px;">New Update Available</div>
-                <div style="font-size:13px; font-weight:800; color:#fbbf24; margin-bottom:10px;" id="previewUpdateVersion">Version 1.0.7</div>
+                <div style="font-size:13px; font-weight:800; color:#fbbf24; margin-bottom:10px;" id="previewUpdateVersion">Version 1.0.8</div>
                 <div style="font-size:13.5px; color:#cbd5e1; margin-bottom:16px;" id="previewUpdateMessage">A newer version of LumiSort is ready with improvements and fixes.</div>
                 <div style="display:inline-block; background:#10b981; color:#fff; font-weight:800; padding:10px 22px; border-radius:10px; font-size:13.5px;">Get It</div>
               </div>
@@ -2242,17 +2242,46 @@
         <section id="tab-notifications" class="tab-section hidden">
           <div class="page-head">
             <div>
-              <h1>Notifications (Real Phone Push)</h1>
-              <p>Sends real Android notification bar alerts with sound via Firebase Cloud Messaging (FCM) — no in-app popup.</p>
+              <h1>Notifications (Free Closed-App Push)</h1>
+              <p>Uses free OneSignal push (no Firebase Blaze plan needed). In-app banners auto-hide after 10 seconds while keeping the phone notification bar intact.</p>
             </div>
             <span class="tag blue" id="fcmDeviceCountBadge">0 devices registered</span>
           </div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-head">
+              <div>
+                <h3>OneSignal Free Push Setup (No Blaze Plan)</h3>
+                <small>App ID syncs to players automatically. REST API Key is stored strictly admin-only.</small>
+              </div>
+              <span class="tag" id="oneSignalStatusBadge">SETUP NEEDED</span>
+            </div>
+            <div class="web-note-warn" style="margin-bottom:12px;">
+              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>LumiSort Admin App APK (v1.3.0)</strong> after saving your keys here or there.
+            </div>
+            <form id="oneSignalConfigForm">
+              <div class="toggle-row" style="margin-bottom:10px;">
+                <div>
+                  <div class="toggle-title">Enable OneSignal Closed-App Push</div>
+                  <div class="toggle-sub">Connect free OneSignal + FCM so alerts arrive even when the game is closed</div>
+                </div>
+                <label class="switch"><input id="oneSignalEnabled" type="checkbox" /><span class="slider"></span></label>
+              </div>
+              <div class="num-grid" style="margin-bottom:10px;">
+                <div class="field" style="margin-bottom:0;">
+                  <label for="oneSignalAppId">OneSignal App ID (UUID)</label>
+                  <input id="oneSignalAppId" class="input" type="text" maxlength="80" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+                </div>
+                <div class="field" style="margin-bottom:0;">
+                  <label for="oneSignalRestKey">OneSignal REST API Key (Admin-Only)</label>
+                  <input id="oneSignalRestKey" class="input" type="password" maxlength="240" placeholder="Paste REST API Key" />
+                </div>
+              </div>
+              <button class="btn btn-primary" style="width:100%;" type="submit">Save OneSignal Setup</button>
+            </form>
+          </div>
           <div class="grid-2">
             <div class="card">
-              <div class="card-head"><div><h3>Send Push Notification</h3><small>Delivered to phone tray via FCM topic <code>lumisort_all</code></small></div></div>
-              <div class="web-note-warn" style="margin-bottom:12px;">
-                <strong>Requires FCM Cloud Function deployed once:</strong> Sending writes to Firebase <code>notifications</code>, and your Cloud Function delivers it through FCM to all phones even when the app is closed.
-              </div>
+              <div class="card-head"><div><h3>Send Push Notification</h3><small>Writes to Firebase &amp; triggers OneSignal closed-app push when configured</small></div></div>
               <form id="notificationForm">
                 <div class="field"><label for="notifTitle">Title</label><input id="notifTitle" class="input" type="text" maxlength="80" placeholder="e.g. Weekend Double Coins!" required /></div>
                 <div class="field"><label for="notifMessage">Message</label><textarea id="notifMessage" class="textarea" maxlength="240" placeholder="Message shown in phone notification bar..." required></textarea></div>
@@ -2753,6 +2782,7 @@
       update_version: "",
       update_message: "",
       update_link: "",
+      onesignal_app_id: "",
     };
 
     const app = initializeApp(firebaseConfig);
@@ -2849,6 +2879,7 @@
       reports: [],
       chats: [],
       notifications: [],
+      oneSignal: { appId: "", restApiKey: "", enabled: false, existsInDb: false },
       fcmTokens: [],
       autoPosts: [],
       adEvents: [],
@@ -3049,6 +3080,7 @@
         update_version: String(r.update_version || "").slice(0, 40),
         update_message: String(r.update_message || "").slice(0, 400),
         update_link: String(r.update_link || "").slice(0, 500),
+        onesignal_app_id: String(r.onesignal_app_id || "").trim().slice(0, 80),
       };
     }
 
@@ -3066,6 +3098,7 @@
       "home_notice_enabled", "home_notice_banner",
       "test_ads_enabled", "test_ads_device_id",
       "new_update_enabled", "update_version", "update_message", "update_link",
+      "onesignal_app_id",
     ];
 
     function populateControlsForm(ctrl) {
@@ -3083,7 +3116,7 @@
 
     function renderNewUpdateStatusUI() {
       const enabled = Boolean($("new_update_enabled")?.checked);
-      const version = ($("update_version")?.value || "").trim() || "1.0.7";
+      const version = ($("update_version")?.value || "").trim() || "1.0.8";
       const message = ($("update_message")?.value || "").trim() || "A newer version of LumiSort is ready with improvements and fixes.";
       if ($("newUpdateStatusBadge")) {
         $("newUpdateStatusBadge").textContent = enabled ? "ON — LIVE" : "OFF — HIDDEN";
@@ -3152,6 +3185,7 @@
         update_version: ($("update_version")?.value || "").trim().slice(0, 40),
         update_message: ($("update_message")?.value || "").trim().slice(0, 400),
         update_link: safeUpdateLink,
+        onesignal_app_id: (liveState.oneSignal?.enabled ? liveState.oneSignal.appId : (liveState.controls?.onesignal_app_id || "")).trim().slice(0, 80),
         updatedAt: serverTimestamp(),
       };
     }
@@ -3672,15 +3706,18 @@
       el.innerHTML = list.map((n) => {
         const expMs = tsToMillis(n.expiresAt);
         const isExpired = expMs > 0 && nowMs > expMs;
-        const statusRaw = isExpired ? "expired" : String(n.fcmStatus || "queued");
+        const statusRaw = isExpired ? "expired" : String(n.pushStatus || n.fcmStatus || "queued");
+        const providerRaw = String(n.pushProvider || "").toUpperCase();
         const statusLabel =
-          statusRaw === "sent" ? "SENT VIA FCM" :
-          statusRaw === "failed" ? "FCM FAILED" :
-          statusRaw === "expired" ? "EXPIRED" : "QUEUED FOR FCM";
+          statusRaw === "sent" ? `SENT${providerRaw ? ` (${providerRaw})` : ""}` :
+          statusRaw === "not_configured" ? "SETUP NEEDED" :
+          statusRaw === "failed" ? `FAILED${providerRaw ? ` (${providerRaw})` : ""}` :
+          statusRaw === "expired" ? "EXPIRED" : "QUEUED";
         const statusClass =
           statusRaw === "sent" ? "live" :
           statusRaw === "failed" ? "off" : "blue";
         const expiryText = expMs > 0 ? `Expires: ${new Date(expMs).toLocaleString()}` : "No expiry";
+        const errDetail = n.pushError || n.fcmError || "";
         return `
         <div style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
@@ -3691,7 +3728,7 @@
             </div>
           </div>
           <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">${escHtml(n.message)}</div>
-          <div style="font-size:11px;color:#64748b;margin-bottom:8px;">${escHtml(expiryText)}${n.fcmError ? ` • ${escHtml(n.fcmError)}` : ""}</div>
+          <div style="font-size:11px;color:#64748b;margin-bottom:8px;">${escHtml(expiryText)}${errDetail ? ` • ${escHtml(errDetail)}` : ""}</div>
           <button class="btn btn-danger btn-sm" data-action="delete-notif" data-id="${escHtml(n.id)}" type="button">Delete</button>
         </div>
       `;
@@ -4339,6 +4376,21 @@
           const n = liveState.fcmTokens.filter((t) => t.enabled !== false).length;
           $("fcmDeviceCountBadge").textContent = `${n} ${n === 1 ? "device" : "devices"} registered`;
         }
+      }, () => {}));
+
+      unsubscribers.push(onSnapshot(doc(db, "admin_private", "onesignal_config"), (snap) => {
+        if (snap.exists()) {
+          const d = snap.data() || {};
+          liveState.oneSignal = {
+            appId: String(d.appId || "").trim(),
+            restApiKey: String(d.restApiKey || "").trim(),
+            enabled: Boolean(d.enabled),
+            existsInDb: true,
+          };
+        } else {
+          liveState.oneSignal = { appId: "", restApiKey: "", enabled: false, existsInDb: false };
+        }
+        renderOneSignalStatusUI();
       }, () => {}));
 
       unsubscribers.push(onSnapshot(collection(db, "auto_posts"), (snap) => {
@@ -5102,11 +5154,11 @@
     if ($("useRepoPagesApkBtn")) {
       $("useRepoPagesApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = REPO_PAGES_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.7";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "8";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.8";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "9";
         if ($("apkFileSizeInput")) $("apkFileSizeInput").value = "30 MB";
         if ($("apkReleaseNotesInput") && !$("apkReleaseNotesInput").value) {
-          $("apkReleaseNotesInput").value = "Official LumiSort Android APK — 100 levels, daily rewards, coins leaderboard, themes, and collectible glasses.";
+          $("apkReleaseNotesInput").value = "Official LumiSort Android APK — 100 levels, daily rewards, coins leaderboard, and collectible glasses.";
         }
         showToast("Filled current repo APK link (30 MB) — tap PUBLISH APK LIVE.");
       });
@@ -5114,8 +5166,8 @@
     if ($("useGithubLatestApkBtn")) {
       $("useGithubLatestApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = GITHUB_LATEST_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.7";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "8";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.8";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "9";
         if ($("apkFileSizeInput") && !$("apkFileSizeInput").value) $("apkFileSizeInput").value = "30 MB";
         showToast("Filled GitHub Releases latest link — verify release exists, then publish.");
       });
@@ -5140,8 +5192,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.7").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 8),
+              versionName: String(old.versionName || "1.0.8").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 9),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -5197,8 +5249,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.7").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 8),
+              versionName: String(old.versionName || "1.0.8").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 9),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -5390,10 +5442,99 @@
       finally { btn.disabled = false; }
     });
 
+    const ONE_SIGNAL_UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+    function renderOneSignalStatusUI() {
+      const cfg = liveState.oneSignal || { appId: "", restApiKey: "", enabled: false };
+      if ($("oneSignalAppId") && document.activeElement !== $("oneSignalAppId")) $("oneSignalAppId").value = cfg.appId || "";
+      if ($("oneSignalRestKey") && document.activeElement !== $("oneSignalRestKey")) $("oneSignalRestKey").value = cfg.restApiKey || "";
+      if ($("oneSignalEnabled")) $("oneSignalEnabled").checked = Boolean(cfg.enabled);
+      const badge = $("oneSignalStatusBadge");
+      if (badge) {
+        const ready = Boolean(cfg.enabled && ONE_SIGNAL_UUID_RE.test(cfg.appId || "") && (cfg.restApiKey || "").length > 0);
+        badge.textContent = ready ? "CONNECTED" : "SETUP NEEDED";
+        badge.className = `tag ${ready ? "live" : "blue"}`;
+      }
+    }
+
+    if ($("oneSignalConfigForm")) {
+      $("oneSignalConfigForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const appId = String($("oneSignalAppId")?.value || "").trim().slice(0, 80);
+        const restApiKey = String($("oneSignalRestKey")?.value || "").trim().slice(0, 240);
+        const enabled = Boolean($("oneSignalEnabled")?.checked);
+        if (appId && !ONE_SIGNAL_UUID_RE.test(appId)) {
+          showToast("OneSignal App ID must be a valid UUID.");
+          return;
+        }
+        if (enabled && (!appId || !restApiKey)) {
+          showToast("Enter both OneSignal App ID and REST API Key before enabling.");
+          return;
+        }
+        try {
+          await setDoc(doc(db, "admin_private", "onesignal_config"), {
+            appId,
+            restApiKey,
+            enabled,
+            updatedAt: serverTimestamp(),
+          });
+          const pubAppId = enabled ? appId : "";
+          liveState.oneSignal = { appId, restApiKey, enabled, existsInDb: true };
+          liveState.controls.onesignal_app_id = pubAppId;
+          await publishAllControlsLive();
+          renderOneSignalStatusUI();
+          showToast(enabled ? "OneSignal free push saved & activated!" : "OneSignal config saved (disabled).");
+        } catch (err) {
+          showToast(`OneSignal save failed: ${err.message}`);
+        }
+      });
+    }
+
+    async function trySendOneSignalPushFromBrowser(notifId, title, message) {
+      const cfg = liveState.oneSignal || {};
+      if (!cfg.enabled || !ONE_SIGNAL_UUID_RE.test(cfg.appId || "") || !cfg.restApiKey) {
+        return { pushProvider: "none", pushStatus: "not_configured", pushError: "Set up OneSignal keys for closed-app push." };
+      }
+      try {
+        const res = await fetch("https://api.onesignal.com/notifications", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Authorization": `Key ${cfg.restApiKey.trim()}`,
+          },
+          body: JSON.stringify({
+            app_id: cfg.appId.trim(),
+            target_channel: "push",
+            included_segments: ["Total Subscriptions"],
+            headings: { en: title },
+            contents: { en: message },
+            data: { notifId, action: "notify" },
+          }),
+        });
+        const text = await res.text();
+        if (!res.ok) {
+          return { pushProvider: "onesignal", pushStatus: "failed", pushError: `HTTP ${res.status}: ${text.slice(0, 160)}` };
+        }
+        let parsed = null;
+        try { parsed = JSON.parse(text); } catch {}
+        if (parsed && !parsed.id && parsed.errors) {
+          return { pushProvider: "onesignal", pushStatus: "failed", pushError: JSON.stringify(parsed.errors).slice(0, 220) };
+        }
+        return { pushProvider: "onesignal", pushStatus: "sent", pushError: "" };
+      } catch (err) {
+        return {
+          pushProvider: "onesignal",
+          pushStatus: "failed",
+          pushError: "Browser blocked request (CORS). Send from Admin App APK (v1.3.0) for direct push.",
+        };
+      }
+    }
+
     async function dispatchBroadcastNotification(title, message, target = "all", autoSent = false, expiryHours = 24) {
       const cleanTitle = String(title || "").trim().slice(0, 80);
       const cleanMsg = String(message || "").trim().slice(0, 240);
-      if (!cleanTitle || !cleanMsg) return;
+      if (!cleanTitle || !cleanMsg) return { id: "", pushStatus: "failed", pushError: "Empty title or message." };
+      const osEnabled = Boolean(liveState.oneSignal?.enabled);
       const payload = {
         title: cleanTitle,
         message: cleanMsg,
@@ -5401,6 +5542,9 @@
         active: true,
         autoSent: Boolean(autoSent),
         fcmStatus: "queued",
+        pushProvider: osEnabled ? "onesignal" : "none",
+        pushStatus: osEnabled ? "queued" : "not_configured",
+        pushError: "",
         createdAt: serverTimestamp(),
       };
       const hrs = Number(expiryHours);
@@ -5415,7 +5559,13 @@
         active: true,
         sentAt: serverTimestamp(),
       });
-      return docRef.id;
+      const result = await trySendOneSignalPushFromBrowser(docRef.id, cleanTitle, cleanMsg);
+      await updateDoc(docRef, {
+        pushProvider: result.pushProvider,
+        pushStatus: result.pushStatus,
+        pushError: String(result.pushError || "").slice(0, 240),
+      }).catch(() => {});
+      return { id: docRef.id, ...result };
     }
 
     let adminLevelSyncCounter = 1;
@@ -5465,7 +5615,7 @@
     if ($("fillUpdateApkLinkBtn")) {
       $("fillUpdateApkLinkBtn").addEventListener("click", () => {
         if ($("update_link")) $("update_link").value = WEBSITE_DOWNLOAD_PAGE_URL;
-        if ($("update_version") && !$("update_version").value) $("update_version").value = "1.0.7";
+        if ($("update_version") && !$("update_version").value) $("update_version").value = "1.0.8";
         renderNewUpdateStatusUI();
         markDirty(true);
         showToast("Filled website download page link — tap Send / Publish Update to notify app users.");
@@ -5494,8 +5644,14 @@
           const notifTitle = ver ? `New Update Available (v${ver.replace(/^v/i, "")})` : "New Update Available";
           const notifMsg = msg || "A new version of LumiSort is ready to download!";
           try {
-            await dispatchBroadcastNotification(notifTitle, notifMsg, "all", false, 72);
-            showToast("Update Popup published & phone notification queued!");
+            const pushRes = await dispatchBroadcastNotification(notifTitle, notifMsg, "all", false, 72);
+            if (pushRes.pushStatus === "sent") {
+              showToast("Update Popup published & OneSignal push sent!");
+            } else if (pushRes.pushStatus === "not_configured") {
+              showToast("Update Popup published! Add OneSignal keys to enable closed-app push.");
+            } else {
+              showToast(`Update Popup published, but push failed: ${pushRes.pushError}`);
+            }
           } catch (notifErr) {
             showToast(`Update Popup published (notification failed: ${notifErr.message})`);
           }
@@ -5549,13 +5705,19 @@
       const expiryHours = Number($("notifExpiryHours")?.value ?? 24);
       if (!title || !message) return;
       try {
-        await dispatchBroadcastNotification(title, message, target, false, expiryHours);
+        const pushRes = await dispatchBroadcastNotification(title, message, target, false, expiryHours);
         if ($("notifPushHome")?.checked) {
           $("home_notice_enabled").checked = true;
           $("home_notice_banner").value = `${title}: ${message}`.slice(0, 200);
           await publishAllControlsLive();
         }
-        showToast("Notification queued for FCM phone push delivery!");
+        if (pushRes.pushStatus === "sent") {
+          showToast("Notification sent via OneSignal (closed-app push delivered)!");
+        } else if (pushRes.pushStatus === "not_configured") {
+          showToast("Saved for in-app banner & active phones. Set up OneSignal for closed-app push.");
+        } else {
+          showToast(`Saved in Firestore, push failed: ${pushRes.pushError}`);
+        }
         $("notifTitle").value = ""; $("notifMessage").value = "";
       } catch (err) { showToast(`Failed: ${err.message}`); }
     });

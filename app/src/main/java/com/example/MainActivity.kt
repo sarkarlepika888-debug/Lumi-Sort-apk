@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cloud.LumiSortMessagingService
+import com.example.cloud.OneSignalPushManager
 import com.example.cloud.attemptSilentSignIn
 import com.example.cloud.authStateFlow
 import com.example.cloud.onGoogleSignInClicked
@@ -408,11 +409,23 @@ fun LumiSortApp(
     rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
       if (granted) {
         viewModel.syncFcmToken()
+        OneSignalPushManager.initIfConfigured(
+          context = context,
+          appId = admin.oneSignalAppId,
+          externalUserId = uiState.signedInUid,
+          requestPermissionIfNeeded = false,
+        )
       }
     }
 
   LaunchedEffect(viewModel, context) {
     LumiSortMessagingService.createPushNotificationChannel(context)
+    OneSignalPushManager.initIfConfigured(
+      context = context,
+      appId = admin.oneSignalAppId,
+      externalUserId = uiState.signedInUid,
+      requestPermissionIfNeeded = false,
+    )
     viewModel.syncFcmToken()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -622,7 +635,6 @@ fun LumiSortApp(
               onBack = { viewModel.navigateTo(ScreenRoute.HOME) },
               onOpenCoins = { viewModel.openCoinModal() },
               onSelectOrBuyGlass = { viewModel.selectOrBuyGlass(it) },
-              onSelectOrBuyTheme = { viewModel.selectOrBuyTheme(it) },
             )
           }
           ScreenRoute.LEVELS -> {

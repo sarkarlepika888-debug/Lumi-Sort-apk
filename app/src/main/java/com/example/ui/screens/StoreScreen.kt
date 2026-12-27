@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -33,16 +31,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.game.BgTheme
 import com.example.game.GlassDesign
 import com.example.game.SavedProgress
 import com.example.game.TubeState
@@ -53,7 +48,6 @@ import com.example.ui.components.StylishCoinIcon
 import com.example.ui.theme.EmeraldAccent
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.PanelBorder
-import com.example.ui.theme.SkyAccent
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -66,7 +60,6 @@ fun StoreScreen(
   onBack: () -> Unit,
   onOpenCoins: () -> Unit,
   onSelectOrBuyGlass: (GlassDesign) -> Unit,
-  onSelectOrBuyTheme: (BgTheme) -> Unit,
 ) {
   BackHandler(onBack = onBack)
 
@@ -139,28 +132,6 @@ fun StoreScreen(
           owned = owned,
           price = discountedPrice(design.price),
           onClick = { onSelectOrBuyGlass(design) },
-        )
-      }
-
-      item(key = "hdr_themes", contentType = "header") {
-        Spacer(modifier = Modifier.height(10.dp))
-        SectionHeader(
-          title = stringResource(R.string.store_themes_title),
-          subtitle = stringResource(R.string.store_themes_sub),
-          subtitleColor = SkyAccent,
-        )
-      }
-
-      // Themes section directly below glasses with crisp cropped background artwork
-      items(BgTheme.entries, key = { "theme_${it.id}" }, contentType = { "theme" }) { theme ->
-        val owned = theme.id in progress.unlockedThemes
-        val active = progress.activeTheme == theme
-        ThemeStoreRowCard(
-          theme = theme,
-          active = active,
-          owned = owned,
-          price = discountedPrice(theme.price),
-          onClick = { onSelectOrBuyTheme(theme) },
         )
       }
 
@@ -311,114 +282,6 @@ private fun GlassStoreRowCard(
       testTag = "store_glass_${design.id}",
       onClick = onClick,
     )
-  }
-}
-
-@Composable
-private fun ThemeStoreRowCard(
-  theme: BgTheme,
-  active: Boolean,
-  owned: Boolean,
-  price: Int,
-  onClick: () -> Unit,
-) {
-  val cardShape = RoundedCornerShape(22.dp)
-  val borderColor =
-    when {
-      active -> EmeraldAccent
-      theme == BgTheme.ROYAL_GOLD -> GoldAccent.copy(alpha = 0.78f)
-      else -> PanelBorder
-    }
-
-  Box(
-    modifier =
-      Modifier.fillMaxWidth()
-        .height(104.dp)
-        .clip(cardShape)
-        .border(if (active) 2.dp else 1.dp, borderColor, cardShape),
-  ) {
-    if (theme.drawableRes != null) {
-      Image(
-        painter = painterResource(id = theme.drawableRes),
-        contentDescription = theme.displayName,
-        contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxSize(),
-      )
-    } else {
-      Box(
-        modifier =
-          Modifier.fillMaxSize()
-            .background(
-              Brush.linearGradient(listOf(theme.midColor, theme.topColor, theme.bottomColor))
-            )
-      )
-    }
-
-    // Contrast scrim so title, price, and button stay crisp on bright artwork
-    Box(
-      modifier =
-        Modifier.fillMaxSize()
-          .background(
-            Brush.horizontalGradient(
-              listOf(
-                Color(0xB8070B18),
-                Color(0x70070B18),
-                Color(0x99070B18),
-              )
-            )
-          )
-    )
-
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.SpaceBetween,
-      modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-      Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.weight(1f),
-      ) {
-        Text(
-          text = theme.displayName,
-          style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.Black,
-          color = Color.White,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-        if (!owned && price > 0) {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-          ) {
-            StylishCoinIcon(size = 15.dp)
-            Text(
-              text = "${formatStorePrice(price)} Coins",
-              fontSize = 12.sp,
-              fontWeight = FontWeight.ExtraBold,
-              color = Color(0xFFFEF08A),
-            )
-          }
-        } else {
-          Text(
-            text = if (active) "Applied on Home & Game" else "Unlocked Theme",
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (active) EmeraldAccent else Color(0xFFE2E8F0),
-          )
-        }
-      }
-
-      Spacer(modifier = Modifier.width(12.dp))
-
-      StoreActionPill(
-        active = active,
-        owned = owned,
-        price = price,
-        testTag = "store_theme_${theme.id}",
-        onClick = onClick,
-      )
-    }
   }
 }
 
