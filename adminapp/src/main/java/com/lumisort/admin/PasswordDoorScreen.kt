@@ -201,7 +201,30 @@ fun PasswordDoorScreen(
       }
 
       val errMsg = state.passwordError
-      if (!errMsg.isNullOrBlank()) {
+      val authErrMsg = state.authError
+      if (!authErrMsg.isNullOrBlank() && state.door == AdminDoor.AUTH_GATE) {
+        Spacer(Modifier.height(12.dp))
+        Text(
+          text = authErrMsg,
+          color = Color(0xFFB45309),
+          style = MaterialTheme.typography.bodySmall,
+          textAlign = TextAlign.Center,
+          modifier = Modifier.testTag("auth_error_text"),
+        )
+        Spacer(Modifier.height(8.dp))
+        TextButton(
+          onClick = onGoogleSignIn,
+          enabled = !state.isLoading,
+          modifier = Modifier.testTag("retry_google_signin_button"),
+        ) {
+          Text(
+            text = "Verify Google Account",
+            color = Color(0xFF111827),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+          )
+        }
+      } else if (!errMsg.isNullOrBlank()) {
         Spacer(Modifier.height(12.dp))
         Text(
           text = errMsg,

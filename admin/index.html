@@ -2263,7 +2263,7 @@
               <span class="tag" id="oneSignalStatusBadge">SETUP NEEDED</span>
             </div>
             <div class="web-note-warn" style="margin-bottom:12px;">
-              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>LumiSort Admin App APK (v1.3.2)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
+              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>LumiSort Admin App APK (v1.3.3)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
             </div>
             <form id="oneSignalConfigForm">
               <div class="toggle-row" style="margin-bottom:10px;">
@@ -5595,7 +5595,7 @@
         return {
           pushProvider: "onesignal",
           pushStatus: "failed",
-          pushError: "Browser blocked request (CORS). Send from Admin App APK (v1.3.2) or OneSignal Dashboard for direct background push.",
+          pushError: "Browser blocked request (CORS). Send from Admin App APK (v1.3.3) or OneSignal Dashboard for direct background push.",
         };
       }
     }
@@ -5849,7 +5849,7 @@
     });
 
     async function checkIsAdmin(user) {
-      if (user.email === OWNER_EMAIL && user.emailVerified) return true;
+      if (String(user.email || "").trim().toLowerCase() === OWNER_EMAIL.toLowerCase() && user.emailVerified) return true;
       try {
         const snap = await getDoc(doc(db, "admins", user.uid));
         return snap.exists();
@@ -6231,9 +6231,15 @@
         await signInWithPopup(auth, provider);
       } catch (err) {
         if (errorBoxEl) {
-          errorBoxEl.textContent = err.code === "auth/unauthorized-domain"
-            ? `Unauthorized Domain (${location.hostname}): Add "${location.hostname}" in Firebase Authentication → Authorized domains.`
-            : err.message;
+          if (err.code === "auth/unauthorized-domain") {
+            errorBoxEl.textContent = `Unauthorized Domain (${location.hostname}): Add "${location.hostname}" in Firebase Authentication → Authorized domains.`;
+          } else if (err.code === "auth/popup-blocked") {
+            errorBoxEl.textContent = "Google sign-in popup was blocked by your browser. Allow popups for this site and tap Verify again.";
+          } else if (err.code === "auth/popup-closed-by-user" || err.code === "auth/cancelled-popup-request") {
+            errorBoxEl.textContent = "Google sign-in was closed before finishing. Tap Verify below to try again.";
+          } else {
+            errorBoxEl.textContent = err.message || "Google sign-in failed.";
+          }
           errorBoxEl.classList.remove("hidden");
         }
       }
@@ -6345,12 +6351,15 @@
         const cachedDoc = loadCachedSecurityFallback();
         if (cachedDoc) {
           const okLocal = await verifySecretAgainstDoc(rawPw, false);
-          if (!okLocal) {
-            showWrongPasswordState(true);
-            return;
-          }
           pendingUnlockSecret = rawPw;
           pendingUnlockIsHint = false;
+          if (!okLocal) {
+            $("pwError").textContent = "Password did not match this browser's cached copy. If you changed it on another device, verify your saved Gmail once below to refresh from the cloud.";
+            $("pwError").classList.remove("hidden");
+            if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.remove("hidden");
+            if ($("openHintWrap")) $("openHintWrap").classList.remove("hidden");
+            return;
+          }
           $("pwError").textContent = "Password verified — browser cleared your Gmail session, so verify your saved Gmail once to unlock.";
           $("pwError").classList.remove("hidden");
           if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.remove("hidden");
@@ -6484,7 +6493,7 @@
           const reAuthProvider = new GoogleAuthProvider();
           if (user.email) reAuthProvider.setCustomParameters({ login_hint: user.email });
           const cred = await reauthenticateWithPopup(user, reAuthProvider);
-          if (cred?.user?.email !== user.email) {
+          if (String(cred?.user?.email || "").trim().toLowerCase() !== String(user.email || "").trim().toLowerCase()) {
             throw new Error("Please verify with the same Gmail account you logged in with.");
           }
           passwordChangeVerifiedUntil = Date.now() + 10 * 60 * 1000;

@@ -47,8 +47,34 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   private var hasPrunedOldAdEvents = false
   private var adminLevelSyncCounter = 1
 
-  private fun normalizeHint(raw: String): String =
-    raw.trim().replace(Regex("\\s+"), " ").lowercase(Locale.ROOT)
+  private fun normalizeHint(raw: String): String = AdminFirebase.normalizeHint(raw)
+
+  private fun cacheSecurity(hash: String?, hint: String) {
+    val editor = authPrefs.edit()
+    if (!hash.isNullOrBlank() && hash.length == 64) {
+      editor.putString(KEY_CACHED_HASH, hash)
+      editor.putBoolean(KEY_SECURITY_CONFIGURED, true)
+    }
+    if (hint.isNotBlank()) {
+      editor.putString(KEY_CACHED_HINT, hint.trim())
+    }
+    editor.apply()
+  }
+
+  private fun loadCachedSecurity() {
+    val cachedHash = authPrefs.getString(KEY_CACHED_HASH, null)
+    if (!cachedHash.isNullOrBlank() && cachedHash.length == 64 && storedAdminHash.isNullOrBlank()) {
+      storedAdminHash = cachedHash
+    }
+    val cachedHint = authPrefs.getString(KEY_CACHED_HINT, "").orEmpty().trim()
+    if (cachedHint.isNotEmpty() && storedHint.isEmpty()) {
+      storedHint = cachedHint
+    }
+  }
+
+  private fun hasCachedSecurityConfigured(): Boolean =
+    authPrefs.getBoolean(KEY_SECURITY_CONFIGURED, false) ||
+      (authPrefs.getString(KEY_CACHED_HASH, null)?.length == 64)
 
   init {
     refreshAuthState()
@@ -59,9 +85,8 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     if (user == null) {
       stopListeners()
       stopSecurityListener()
-      authPrefs.edit().remove("verified_owner_uid").apply()
-      storedAdminHash = null
-      storedHint = ""
+      authPrefs.edit().remove(KEY_VERIFIED_UID).apply()
+      loadCachedSecurity()
       _ui.value = AdminUiState(door = AdminDoor.AUTH_GATE)
       return
     }
@@ -74,32 +99,43 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       )
     }
     viewModelScope.launch {
-      val cachedUid = authPrefs.getString("verified_owner_uid", null)
+      val cachedUid = authPrefs.getString(KEY_VERIFIED_UID, null)
       val authorized =
         try {
           when {
-            user.email == AdminFirebase.OWNER_EMAIL && user.isEmailVerified -> true
+            AdminFirebase.isOwnerEmail(user.email) && user.isEmailVerified -> true
             cachedUid == user.uid -> true
             else -> db.collection("admins").document(user.uid).get().await().exists()
           }
         } catch (_: Exception) {
-          cachedUid == user.uid
+          cachedUid == user.uid || AdminFirebase.isOwnerEmail(user.email)
         }
       if (!authorized) {
-        authPrefs.edit().remove("verified_owner_uid").apply()
+        authPrefs.edit().remove(KEY_VERIFIED_UID).apply()
+        pendingUnlockInput = null
+        pendingUnlockIsHint = false
         _ui.update {
           it.copy(
             isLoading = false,
             isAuthorizedOwner = false,
             door = AdminDoor.AUTH_GATE,
-            authError = "Access denied for ${user.email ?: user.uid}. Use the authorized owner account.",
+            authError = "Access denied for ${user.email ?: user.uid}. Use the authorized owner account (${AdminFirebase.OWNER_EMAIL}).",
+            passwordError = null,
+            hasWrongAttempt = false,
           )
         }
         return@launch
       }
-      authPrefs.edit().putString("verified_owner_uid", user.uid).apply()
+      authPrefs.edit().putString(KEY_VERIFIED_UID, user.uid).apply()
       loadSecurityConfig()
     }
+  }
+
+  companion object {
+    private const val KEY_VERIFIED_UID = "verified_owner_uid"
+    private const val KEY_CACHED_HASH = "cached_pw_hash"
+    private const val KEY_CACHED_HINT = "cached_pw_hint"
+    private const val KEY_SECURITY_CONFIGURED = "security_configured"
   }
 
   private fun stopSecurityListener() {
@@ -115,20 +151,25 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           storedAdminHash = snap.getString("passwordHash") ?: storedAdminHash
           val nextHint = snap.getString("hint").orEmpty().trim()
           if (nextHint.isNotEmpty()) storedHint = nextHint
-          val configured = storedAdminHash?.length == 64
+          cacheSecurity(storedAdminHash, storedHint)
+          val configured = storedAdminHash?.length == 64 || hasCachedSecurityConfigured()
           _ui.update { it.copy(isSecurityConfigured = configured, securityHint = storedHint) }
         }
       }
   }
 
   private suspend fun loadSecurityConfig() {
+    loadCachedSecurity()
     try {
       val docRef = db.collection("admin_private").document("security")
       val snap = runCatching { docRef.get(Source.SERVER).await() }.getOrElse { docRef.get().await() }
-      storedAdminHash = snap.getString("passwordHash")
-      val hint = snap.getString("hint").orEmpty().trim()
-      storedHint = hint
-      val configured = storedAdminHash?.length == 64
+      if (snap.exists()) {
+        storedAdminHash = snap.getString("passwordHash") ?: storedAdminHash
+        val hint = snap.getString("hint").orEmpty().trim()
+        if (hint.isNotEmpty()) storedHint = hint
+        cacheSecurity(storedAdminHash, storedHint)
+      }
+      val configured = storedAdminHash?.length == 64 || hasCachedSecurityConfigured()
       startSecurityListener()
       val queued = pendingUnlockInput
       val queuedIsHint = pendingUnlockIsHint
@@ -140,7 +181,8 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             isLoading = false,
             isAuthorizedOwner = true,
             isSecurityConfigured = true,
-            securityHint = hint,
+            securityHint = storedHint,
+            authError = null,
             passwordError = null,
             hasWrongAttempt = false,
             door = AdminDoor.PASSWORD_GATE,
@@ -154,21 +196,41 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           isLoading = false,
           isAuthorizedOwner = true,
           isSecurityConfigured = configured,
-          securityHint = hint,
+          securityHint = storedHint,
+          authError = null,
           passwordError = null,
           hasWrongAttempt = false,
           door = AdminDoor.PASSWORD_GATE,
         )
       }
     } catch (e: Exception) {
+      val cachedConfigured = hasCachedSecurityConfigured() && storedAdminHash?.length == 64
+      val queued = pendingUnlockInput
+      val queuedIsHint = pendingUnlockIsHint
       pendingUnlockInput = null
       pendingUnlockIsHint = false
+      if (cachedConfigured && !queued.isNullOrBlank()) {
+        _ui.update {
+          it.copy(
+            isLoading = false,
+            isAuthorizedOwner = true,
+            isSecurityConfigured = true,
+            securityHint = storedHint,
+            authError = null,
+            passwordError = null,
+            door = AdminDoor.PASSWORD_GATE,
+          )
+        }
+        if (queuedIsHint) submitHintUnlock(queued) else submitUnlockPassword(queued)
+        return
+      }
       _ui.update {
         it.copy(
           isLoading = false,
           isAuthorizedOwner = true,
-          isSecurityConfigured = false,
-          passwordError = e.localizedMessage ?: "Failed to load password settings.",
+          isSecurityConfigured = cachedConfigured || hasCachedSecurityConfigured(),
+          securityHint = storedHint,
+          passwordError = e.localizedMessage ?: "Failed to load password settings. Check internet connection.",
           door = AdminDoor.PASSWORD_GATE,
         )
       }
@@ -176,15 +238,16 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun queueUnlockBeforeSignIn(rawText: String, isHint: Boolean) {
-    pendingUnlockInput = rawText.trim()
+    pendingUnlockInput = AdminFirebase.normalizePasswordUnicode(rawText)
     pendingUnlockIsHint = isHint
-    _ui.update { it.copy(isLoading = true, passwordError = null) }
+    _ui.update { it.copy(isLoading = true, passwordError = null, authError = null) }
   }
 
   fun setupAdminPassword(adminPw: String, confirmAdminPw: String, hint: String) {
-    val cleanAdmin = adminPw.trim()
-    val cleanConfirm = confirmAdminPw.trim()
+    val cleanAdmin = AdminFirebase.normalizePasswordUnicode(adminPw)
+    val cleanConfirm = AdminFirebase.normalizePasswordUnicode(confirmAdminPw)
     when {
+      hasCachedSecurityConfigured() -> setPasswordError("Password already exists. Reconnect to internet to sign in instead of resetting.")
       cleanAdmin.length < 4 -> setPasswordError("Password must be at least 4 characters.")
       cleanAdmin != cleanConfirm -> setPasswordError("Passwords do not match.")
       else -> {
@@ -197,11 +260,12 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                 "passwordHash" to adminHash,
                 "updatedAt" to FieldValue.serverTimestamp(),
               )
-            val cleanHint = hint.trim().take(60)
+            val cleanHint = AdminFirebase.normalizePasswordUnicode(hint).take(60)
             if (cleanHint.isNotEmpty()) payload["hint"] = cleanHint
             db.collection("admin_private").document("security").set(payload).await()
             storedAdminHash = adminHash
             storedHint = cleanHint
+            cacheSecurity(adminHash, cleanHint)
             startSecurityListener()
             _ui.update {
               it.copy(
@@ -229,33 +293,48 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun submitUnlockPassword(rawPw: String) {
-    val clean = rawPw.trim()
-    if (clean.isEmpty() || auth.currentUser == null || !_ui.value.isAuthorizedOwner) {
-      markWrongAttempt()
+    val clean = AdminFirebase.normalizePasswordUnicode(rawPw)
+    if (clean.isEmpty()) {
+      setPasswordError("Please enter your password.")
+      return
+    }
+    if (auth.currentUser == null || !_ui.value.isAuthorizedOwner) {
+      _ui.update {
+        it.copy(
+          isLoading = false,
+          authError = "Please verify your owner Google account (${AdminFirebase.OWNER_EMAIL}) first.",
+          passwordError = null,
+          hasWrongAttempt = false,
+        )
+      }
       return
     }
     viewModelScope.launch {
-      val adminCandidate = AdminFirebase.hashAdminPassword(clean)
-      val cleanHintNorm = normalizeHint(clean)
-      var ok =
-        (storedAdminHash != null && adminCandidate == storedAdminHash) ||
-          (storedHint.isNotEmpty() && cleanHintNorm == normalizeHint(storedHint))
+      loadCachedSecurity()
+      var ok = AdminFirebase.verifyAdminSecret(rawPw, storedAdminHash, storedHint, isHintOnly = false)
       if (!ok) {
-        runCatching {
-          val snap = db.collection("admin_private").document("security").get(Source.SERVER).await()
-          if (snap.exists()) {
-            storedAdminHash = snap.getString("passwordHash") ?: storedAdminHash
-            val nextHint = snap.getString("hint").orEmpty().trim()
-            if (nextHint.isNotEmpty()) storedHint = nextHint
-          }
+        val fetched =
+          runCatching {
+            val ref = db.collection("admin_private").document("security")
+            runCatching { ref.get(Source.SERVER).await() }.getOrElse { ref.get().await() }
+          }.getOrNull()
+        if (fetched != null && fetched.exists()) {
+          storedAdminHash = fetched.getString("passwordHash") ?: storedAdminHash
+          val nextHint = fetched.getString("hint").orEmpty().trim()
+          if (nextHint.isNotEmpty()) storedHint = nextHint
+          cacheSecurity(storedAdminHash, storedHint)
         }
-        ok =
-          (storedAdminHash != null && adminCandidate == storedAdminHash) ||
-            (storedHint.isNotEmpty() && cleanHintNorm == normalizeHint(storedHint))
+        ok = AdminFirebase.verifyAdminSecret(rawPw, storedAdminHash, storedHint, isHintOnly = false)
       }
       if (ok) {
         _ui.update {
-          it.copy(passwordError = null, hasWrongAttempt = false, isLoading = false, door = AdminDoor.ADMIN_PANEL)
+          it.copy(
+            authError = null,
+            passwordError = null,
+            hasWrongAttempt = false,
+            isLoading = false,
+            door = AdminDoor.ADMIN_PANEL,
+          )
         }
         startLiveListeners()
       } else {
@@ -265,28 +344,48 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun submitHintUnlock(rawHint: String) {
-    val clean = rawHint.trim()
-    if (clean.isEmpty() || auth.currentUser == null || !_ui.value.isAuthorizedOwner) {
-      markWrongHint()
+    val clean = AdminFirebase.normalizePasswordUnicode(rawHint)
+    if (clean.isEmpty()) {
+      setPasswordError("Please enter your hint.")
+      return
+    }
+    if (auth.currentUser == null || !_ui.value.isAuthorizedOwner) {
+      _ui.update {
+        it.copy(
+          isLoading = false,
+          authError = "Please verify your owner Google account (${AdminFirebase.OWNER_EMAIL}) first.",
+          passwordError = null,
+          hasWrongAttempt = false,
+        )
+      }
       return
     }
     viewModelScope.launch {
-      val enteredNorm = normalizeHint(clean)
-      var ok = storedHint.isNotEmpty() && enteredNorm == normalizeHint(storedHint)
+      loadCachedSecurity()
+      var ok = AdminFirebase.verifyAdminSecret(rawHint, storedAdminHash, storedHint, isHintOnly = true)
       if (!ok) {
-        runCatching {
-          val snap = db.collection("admin_private").document("security").get(Source.SERVER).await()
-          if (snap.exists()) {
-            storedAdminHash = snap.getString("passwordHash") ?: storedAdminHash
-            val nextHint = snap.getString("hint").orEmpty().trim()
-            if (nextHint.isNotEmpty()) storedHint = nextHint
-          }
+        val fetched =
+          runCatching {
+            val ref = db.collection("admin_private").document("security")
+            runCatching { ref.get(Source.SERVER).await() }.getOrElse { ref.get().await() }
+          }.getOrNull()
+        if (fetched != null && fetched.exists()) {
+          storedAdminHash = fetched.getString("passwordHash") ?: storedAdminHash
+          val nextHint = fetched.getString("hint").orEmpty().trim()
+          if (nextHint.isNotEmpty()) storedHint = nextHint
+          cacheSecurity(storedAdminHash, storedHint)
         }
-        ok = storedHint.isNotEmpty() && enteredNorm == normalizeHint(storedHint)
+        ok = AdminFirebase.verifyAdminSecret(rawHint, storedAdminHash, storedHint, isHintOnly = true)
       }
       if (ok) {
         _ui.update {
-          it.copy(passwordError = null, hasWrongAttempt = false, isLoading = false, door = AdminDoor.ADMIN_PANEL)
+          it.copy(
+            authError = null,
+            passwordError = null,
+            hasWrongAttempt = false,
+            isLoading = false,
+            door = AdminDoor.ADMIN_PANEL,
+          )
         }
         startLiveListeners()
       } else {
@@ -314,7 +413,14 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   fun setAuthError(msg: String) {
     pendingUnlockInput = null
     pendingUnlockIsHint = false
-    _ui.update { it.copy(isLoading = false, authError = msg, passwordError = ctx.getString(R.string.wrong_password), hasWrongAttempt = true) }
+    _ui.update {
+      it.copy(
+        isLoading = false,
+        authError = msg,
+        passwordError = null,
+        hasWrongAttempt = false,
+      )
+    }
   }
 
   private fun setPasswordError(msg: String) {
@@ -1351,7 +1457,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun updateAdminPassword(newAdminPw: String, hint: String) {
-    val cleanAdmin = newAdminPw.trim()
+    val cleanAdmin = AdminFirebase.normalizePasswordUnicode(newAdminPw)
     if (cleanAdmin.length < 4) {
       _ui.update { it.copy(statusMessage = "Admin Password must be at least 4 characters.") }
       return
@@ -1364,11 +1470,12 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             "passwordHash" to nextAdminHash,
             "updatedAt" to FieldValue.serverTimestamp(),
           )
-        val nextHint = hint.trim().take(60).ifEmpty { storedHint }
+        val nextHint = AdminFirebase.normalizePasswordUnicode(hint).take(60).ifEmpty { storedHint }
         if (nextHint.isNotEmpty()) payload["hint"] = nextHint
         db.collection("admin_private").document("security").set(payload).await()
         storedAdminHash = nextAdminHash
         storedHint = nextHint
+        cacheSecurity(nextAdminHash, nextHint)
         _ui.update { it.copy(securityHint = nextHint, statusMessage = "Admin password updated!") }
       } catch (e: Exception) {
         _ui.update { it.copy(statusMessage = "Password update failed: ${e.localizedMessage}") }

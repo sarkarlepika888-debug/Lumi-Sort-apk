@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,12 +46,24 @@ class MainActivity : ComponentActivity() {
         val scope = rememberCoroutineScope()
         val credentialManager = remember(context) { CredentialManager.create(context) }
 
+        LaunchedEffect(Unit) {
+          if (AdminFirebase.auth(context).currentUser == null) {
+            attemptSilentAdminSignIn(
+              context = context,
+              credentialManager = credentialManager,
+              scope = scope,
+              onRestored = { vm.refreshAuthState() },
+            )
+          }
+        }
+
         Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
           when (state.door) {
             AdminDoor.AUTH_GATE, AdminDoor.PASSWORD_GATE -> {
               PasswordDoorScreen(
                 state = state,
                 onGoogleSignIn = {
+                  vm.clearMessages()
                   launchGoogleSignIn(
                     context = context,
                     credentialManager = credentialManager,
@@ -66,28 +79,38 @@ class MainActivity : ComponentActivity() {
                 },
                 onUnlock = { entered ->
                   if (state.door == AdminDoor.AUTH_GATE) {
-                    vm.queueUnlockBeforeSignIn(entered, isHint = false)
-                    launchGoogleSignIn(
-                      context = context,
-                      credentialManager = credentialManager,
-                      scope = scope,
-                      onSuccess = { vm.refreshAuthState() },
-                      onError = { msg -> vm.setAuthError(msg) },
-                    )
+                    if (state.authError != null) {
+                      vm.setAuthError(state.authError ?: "Tap Verify Google Account first.")
+                    } else if (entered.isBlank()) {
+                      vm.setAuthError("Please enter your password, or tap Verify Google Account.")
+                    } else {
+                      vm.queueUnlockBeforeSignIn(entered, isHint = false)
+                      launchGoogleSignIn(
+                        context = context,
+                        credentialManager = credentialManager,
+                        scope = scope,
+                        onSuccess = { vm.refreshAuthState() },
+                        onError = { msg -> vm.setAuthError(msg) },
+                      )
+                    }
                   } else {
                     vm.submitUnlockPassword(entered)
                   }
                 },
                 onHintUnlock = { enteredHint ->
                   if (state.door == AdminDoor.AUTH_GATE) {
-                    vm.queueUnlockBeforeSignIn(enteredHint, isHint = true)
-                    launchGoogleSignIn(
-                      context = context,
-                      credentialManager = credentialManager,
-                      scope = scope,
-                      onSuccess = { vm.refreshAuthState() },
-                      onError = { msg -> vm.setAuthError(msg) },
-                    )
+                    if (state.authError != null) {
+                      vm.setAuthError(state.authError ?: "Tap Verify Google Account first.")
+                    } else {
+                      vm.queueUnlockBeforeSignIn(enteredHint, isHint = true)
+                      launchGoogleSignIn(
+                        context = context,
+                        credentialManager = credentialManager,
+                        scope = scope,
+                        onSuccess = { vm.refreshAuthState() },
+                        onError = { msg -> vm.setAuthError(msg) },
+                      )
+                    }
                   } else {
                     vm.submitHintUnlock(enteredHint)
                   }
