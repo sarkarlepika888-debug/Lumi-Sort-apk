@@ -1561,7 +1561,7 @@
               </div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.9 • 31 MB)</button>
+                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.10 • 31 MB)</button>
                 <button id="useGithubLatestApkBtn" class="btn btn-ghost btn-sm" type="button">Use GitHub Release Latest Link</button>
               </div>
 
@@ -2199,7 +2199,7 @@
 
               <div class="field">
                 <label for="update_version">Version</label>
-                <input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.9" />
+                <input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.10" />
               </div>
 
               <div class="field">
@@ -2230,7 +2230,7 @@
               <div id="newUpdatePreviewBox" style="background:#0f172a; color:#f8fafc; border-radius:16px; padding:22px; text-align:center; border:1px solid #334155;">
                 <div style="font-size:12px; font-weight:800; color:#34d399; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;" id="previewUpdateState">Currently OFF (Hidden)</div>
                 <div style="font-size:19px; font-weight:900; margin-bottom:4px;">New Update Available</div>
-                <div style="font-size:13px; font-weight:800; color:#fbbf24; margin-bottom:10px;" id="previewUpdateVersion">Version 1.0.9</div>
+                <div style="font-size:13px; font-weight:800; color:#fbbf24; margin-bottom:10px;" id="previewUpdateVersion">Version 1.0.10</div>
                 <div style="font-size:13.5px; color:#cbd5e1; margin-bottom:16px;" id="previewUpdateMessage">A newer version of LumiSort is ready with improvements and fixes.</div>
                 <div style="display:inline-block; background:#10b981; color:#fff; font-weight:800; padding:10px 22px; border-radius:10px; font-size:13.5px;">Get It</div>
               </div>
@@ -2256,7 +2256,7 @@
               <span class="tag" id="oneSignalStatusBadge">SETUP NEEDED</span>
             </div>
             <div class="web-note-warn" style="margin-bottom:12px;">
-              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>LumiSort Admin App APK (v1.3.0)</strong> after saving your keys here or there.
+              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>LumiSort Admin App APK (v1.3.1)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
             </div>
             <form id="oneSignalConfigForm">
               <div class="toggle-row" style="margin-bottom:10px;">
@@ -3116,7 +3116,7 @@
 
     function renderNewUpdateStatusUI() {
       const enabled = Boolean($("new_update_enabled")?.checked);
-      const version = ($("update_version")?.value || "").trim() || "1.0.9";
+      const version = ($("update_version")?.value || "").trim() || "1.0.10";
       const message = ($("update_message")?.value || "").trim() || "A newer version of LumiSort is ready with improvements and fixes.";
       if ($("newUpdateStatusBadge")) {
         $("newUpdateStatusBadge").textContent = enabled ? "ON — LIVE" : "OFF — HIDDEN";
@@ -5154,8 +5154,8 @@
     if ($("useRepoPagesApkBtn")) {
       $("useRepoPagesApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = REPO_PAGES_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.9";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "10";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.10";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "11";
         if ($("apkFileSizeInput")) $("apkFileSizeInput").value = "31 MB";
         if ($("apkReleaseNotesInput") && !$("apkReleaseNotesInput").value) {
           $("apkReleaseNotesInput").value = "Official LumiSort Android APK — 100 levels, daily rewards, coins leaderboard, and collectible glasses.";
@@ -5166,8 +5166,8 @@
     if ($("useGithubLatestApkBtn")) {
       $("useGithubLatestApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = GITHUB_LATEST_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.9";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "10";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.10";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "11";
         if ($("apkFileSizeInput") && !$("apkFileSizeInput").value) $("apkFileSizeInput").value = "31 MB";
         showToast("Filled GitHub Releases latest link — verify release exists, then publish.");
       });
@@ -5192,8 +5192,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.9").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 10),
+              versionName: String(old.versionName || "1.0.10").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 11),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -5249,8 +5249,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.9").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 10),
+              versionName: String(old.versionName || "1.0.10").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 11),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -5490,17 +5490,26 @@
       });
     }
 
-    async function trySendOneSignalPushFromBrowser(notifId, title, message) {
+    function buildOneSignalAuthHeader(rawKey) {
+      const clean = String(rawKey || "").trim();
+      if (/^(Key|Basic)\s+/i.test(clean)) return clean;
+      return /^os_v2_/i.test(clean) ? `Key ${clean}` : `Basic ${clean}`;
+    }
+
+    async function trySendOneSignalPushFromBrowser(notifId, title, message, expiryHours = 24) {
       const cfg = liveState.oneSignal || {};
       if (!cfg.enabled || !ONE_SIGNAL_UUID_RE.test(cfg.appId || "") || !cfg.restApiKey) {
         return { pushProvider: "none", pushStatus: "not_configured", pushError: "Set up OneSignal keys for closed-app push." };
       }
+      const hrs = Number(expiryHours);
+      const ttlSeconds = Number.isFinite(hrs) && hrs > 0 ? Math.min(2419200, Math.max(60, Math.round(hrs * 3600))) : 86400;
       try {
         const res = await fetch("https://api.onesignal.com/notifications", {
           method: "POST",
           headers: {
             "Content-Type": "application/json; charset=utf-8",
-            "Authorization": `Key ${cfg.restApiKey.trim()}`,
+            "Accept": "application/json",
+            "Authorization": buildOneSignalAuthHeader(cfg.restApiKey),
           },
           body: JSON.stringify({
             app_id: cfg.appId.trim(),
@@ -5508,6 +5517,10 @@
             included_segments: ["Total Subscriptions"],
             headings: { en: title },
             contents: { en: message },
+            priority: 10,
+            android_visibility: 1,
+            ttl: ttlSeconds,
+            existing_android_channel_id: "lumisort_push_channel",
             data: { notifId, action: "notify" },
           }),
         });
@@ -5520,12 +5533,15 @@
         if (parsed && !parsed.id && parsed.errors) {
           return { pushProvider: "onesignal", pushStatus: "failed", pushError: JSON.stringify(parsed.errors).slice(0, 220) };
         }
+        if (parsed && Number(parsed.recipients) === 0) {
+          return { pushProvider: "onesignal", pushStatus: "failed", pushError: "0 subscribed phones in OneSignal. Open LumiSort v1.0.10+ once and allow notifications." };
+        }
         return { pushProvider: "onesignal", pushStatus: "sent", pushError: "" };
       } catch (err) {
         return {
           pushProvider: "onesignal",
           pushStatus: "failed",
-          pushError: "Browser blocked request (CORS). Send from Admin App APK (v1.3.0) for direct push.",
+          pushError: "Browser blocked request (CORS). Send from Admin App APK (v1.3.1) or OneSignal Dashboard for direct background push.",
         };
       }
     }
@@ -5559,7 +5575,7 @@
         active: true,
         sentAt: serverTimestamp(),
       });
-      const result = await trySendOneSignalPushFromBrowser(docRef.id, cleanTitle, cleanMsg);
+      const result = await trySendOneSignalPushFromBrowser(docRef.id, cleanTitle, cleanMsg, expiryHours);
       await updateDoc(docRef, {
         pushProvider: result.pushProvider,
         pushStatus: result.pushStatus,
@@ -5615,7 +5631,7 @@
     if ($("fillUpdateApkLinkBtn")) {
       $("fillUpdateApkLinkBtn").addEventListener("click", () => {
         if ($("update_link")) $("update_link").value = WEBSITE_DOWNLOAD_PAGE_URL;
-        if ($("update_version") && !$("update_version").value) $("update_version").value = "1.0.9";
+        if ($("update_version") && !$("update_version").value) $("update_version").value = "1.0.10";
         renderNewUpdateStatusUI();
         markDirty(true);
         showToast("Filled website download page link — tap Send / Publish Update to notify app users.");

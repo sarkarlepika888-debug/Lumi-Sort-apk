@@ -306,18 +306,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
               lastSeenActiveNotifIds = activeIds
 
               val currentDismissed = dismissedNotifIds
-              for (item in activeItems) {
-                if (item.id !in currentDismissed) {
-                  LumiSortMessagingService.showSystemPushNotification(
-                    context = appCtx,
-                    notifId = item.id,
-                    title = item.title,
-                    message = item.message,
-                    expiresAtMs = item.expiresAtMs,
-                  )
-                }
-              }
-
               val visibleItems = activeItems.filter { it.id !in currentDismissed }
               _uiState.update { it.copy(activeNotifications = visibleItems) }
               scheduleNotifAutoHide(visibleItems.map { it.id })

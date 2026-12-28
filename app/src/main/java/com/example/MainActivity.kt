@@ -405,17 +405,6 @@ fun LumiSortApp(
   val effectiveInterstitialId = viewModel.resolveInterstitialAdId(deviceId)
   val effectiveRewardedId = viewModel.resolveRewardedAdId(deviceId)
 
-  val notificationPermissionLauncher =
-    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-      if (granted) {
-        viewModel.syncFcmToken()
-        OneSignalPushManager.onNotificationPermissionGranted(
-          context = context,
-          externalUserId = uiState.signedInUid,
-        )
-      }
-    }
-
   LaunchedEffect(viewModel, context) {
     LumiSortMessagingService.createPushNotificationChannel(context)
     OneSignalPushManager.initIfConfigured(
@@ -424,18 +413,13 @@ fun LumiSortApp(
       externalUserId = uiState.signedInUid,
       requestPermissionIfNeeded = false,
     )
-    viewModel.syncFcmToken()
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-          PackageManager.PERMISSION_GRANTED) {
-      runCatching {
-        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    OneSignalPushManager.requestPermissionAndOptIn(
+      context = context,
+      externalUserId = uiState.signedInUid,
+    ) { granted ->
+      if (granted) {
+        viewModel.syncFcmToken()
       }
-    } else {
-      OneSignalPushManager.onNotificationPermissionGranted(
-        context = context,
-        externalUserId = uiState.signedInUid,
-      )
     }
   }
 

@@ -1037,16 +1037,28 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  private fun buildOneSignalAuthHeader(rawKey: String): String {
+    val clean = rawKey.trim()
+    if (clean.startsWith("Key ", ignoreCase = true) || clean.startsWith("Basic ", ignoreCase = true)) {
+      return clean
+    }
+    return if (clean.startsWith("os_v2_", ignoreCase = true)) "Key $clean" else "Basic $clean"
+  }
+
   private suspend fun sendOneSignalPush(
     appId: String,
     restApiKey: String,
     notifId: String,
     title: String,
     message: String,
+    expiryHours: Int = 24,
   ): Triple<String, String, String> {
     if (!isValidUuid(appId) || restApiKey.isBlank()) {
       return Triple("none", "not_configured", "OneSignal App ID or REST API Key not configured.")
     }
+    val ttlSeconds =
+      if (expiryHours > 0) (expiryHours.toLong() * 3600L).coerceIn(60L, 2_419_200L)
+      else 86_400L
     return withContext(Dispatchers.IO) {
       var conn: HttpURLConnection? = null
       try {
@@ -1057,6 +1069,10 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             .put("included_segments", JSONArray().put("Total Subscriptions"))
             .put("headings", JSONObject().put("en", title))
             .put("contents", JSONObject().put("en", message))
+            .put("priority", 10)
+            .put("android_visibility", 1)
+            .put("ttl", ttlSeconds)
+            .put("existing_android_channel_id", "lumisort_push_channel")
             .put("data", JSONObject().put("notifId", notifId).put("action", "notify"))
         val bytes = bodyObj.toString().toByteArray(Charsets.UTF_8)
 
@@ -1066,7 +1082,8 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           readTimeout = 12_000
           doOutput = true
           setRequestProperty("Content-Type", "application/json; charset=utf-8")
-          setRequestProperty("Authorization", "Key ${restApiKey.trim()}")
+          setRequestProperty("Accept", "application/json")
+          setRequestProperty("Authorization", buildOneSignalAuthHeader(restApiKey))
         }
         conn.outputStream.use { it.write(bytes) }
         val code = conn.responseCode
@@ -1077,10 +1094,18 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           val json = runCatching { JSONObject(respText) }.getOrNull()
           val pushId = json?.optString("id").orEmpty()
           val errors = json?.opt("errors")
-          if (pushId.isBlank() && errors != null) {
-            Triple("onesignal", "failed", errors.toString().take(240))
-          } else {
-            Triple("onesignal", "sent", "")
+          val recipients = json?.optInt("recipients", -1) ?: -1
+          when {
+            pushId.isBlank() && errors != null ->
+              Triple("onesignal", "failed", errors.toString().take(240))
+            recipients == 0 ->
+              Triple(
+                "onesignal",
+                "failed",
+                "0 subscribed phones in OneSignal. Open LumiSort v1.0.10+ once and allow notifications.",
+              )
+            else ->
+              Triple("onesignal", "sent", "")
           }
         } else {
           Triple("onesignal", "failed", "HTTP $code: ${respText.take(180)}")
@@ -1151,7 +1176,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
 
     val (provider, status, error) =
       if (osCfg.enabled) {
-        sendOneSignalPush(osCfg.appId, osCfg.restApiKey, docRef.id, cleanTitle, cleanMsg)
+        sendOneSignalPush(osCfg.appId, osCfg.restApiKey, docRef.id, cleanTitle, cleanMsg, expiryHours)
       } else {
         Triple("none", "not_configured", "Configure OneSignal below for closed-app push.")
       }

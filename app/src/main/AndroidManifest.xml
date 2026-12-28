@@ -29,7 +29,7 @@
 
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
-            android:value="@mipmap/ic_launcher" />
+            android:value="@drawable/ic_stat_onesignal_default" />
 
         <service
             android:name=".cloud.LumiSortMessagingService"

@@ -150,6 +150,7 @@ class LumiSortMessagingService : FirebaseMessagingService() {
                 description = "Live updates, events, and alerts from LumiSort"
                 enableVibration(true)
                 enableLights(true)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
                 setSound(soundUri, audioAttrs)
               }
           manager.createNotificationChannel(channel)
@@ -226,7 +227,7 @@ class LumiSortMessagingService : FirebaseMessagingService() {
 
         val notification =
           NotificationCompat.Builder(context, PUSH_CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_onesignal_default)
             .setContentTitle(title.ifBlank { context.getString(R.string.app_name) })
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
@@ -234,6 +235,7 @@ class LumiSortMessagingService : FirebaseMessagingService() {
             .setSound(soundUri)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setContentIntent(contentIntent)
             .build()

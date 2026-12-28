@@ -68,6 +68,23 @@ object OneSignalPushManager {
       .apply()
   }
 
+  private fun hasOsNotificationPermission(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+      ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+
+  private fun logSubscriptionState(contextLabel: String) {
+    if (!BuildConfig.DEBUG) return
+    runCatching {
+      val sub = OneSignal.User.pushSubscription
+      Log.d(
+        TAG,
+        "[$contextLabel] permission=${OneSignal.Notifications.permission}, optedIn=${sub.optedIn}, " +
+          "hasSubId=${sub.id.isNotBlank()}, hasPushToken=${sub.token.isNotBlank()}",
+      )
+    }
+  }
+
   fun initOnAppStart(context: Context) {
     if (BuildConfig.DEBUG) {
       runCatching { OneSignal.Debug.logLevel = LogLevel.VERBOSE }
@@ -97,7 +114,7 @@ object OneSignalPushManager {
         runCatching {
           OneSignal.initWithContext(appCtx, cleanId)
           initializedAppId = cleanId
-          Log.i(TAG, "OneSignal initialized for push notifications.")
+          Log.i(TAG, "OneSignal initialized for background push notifications.")
         }.onFailure { err ->
           Log.w(TAG, "OneSignal init failed: ${err.message}")
           return
@@ -105,20 +122,11 @@ object OneSignalPushManager {
       }
     }
 
-    val hasNotificationPermission =
-      Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-        ContextCompat.checkSelfPermission(appCtx, Manifest.permission.POST_NOTIFICATIONS) ==
-          PackageManager.PERMISSION_GRANTED
-    if (hasNotificationPermission) {
+    if (hasOsNotificationPermission(appCtx)) {
       runCatching { OneSignal.User.pushSubscription.optIn() }
+      logSubscriptionState("init-opted-in")
     } else if (requestPermissionIfNeeded) {
-      scope.launch {
-        runCatching {
-          if (!OneSignal.Notifications.permission) {
-            OneSignal.Notifications.requestPermission(false)
-          }
-        }
-      }
+      requestPermissionAndOptIn(appCtx, externalUserId)
     }
 
     val uid = externalUserId?.trim().orEmpty()
@@ -132,10 +140,43 @@ object OneSignalPushManager {
     }
   }
 
+  /**
+   * Uses OneSignal v5's native permission handshake so the SDK immediately syncs
+   * the FCM registration token and marks the device as opted-in for background pushes.
+   */
+  fun requestPermissionAndOptIn(
+    context: Context,
+    externalUserId: String? = null,
+    onResult: ((Boolean) -> Unit)? = null,
+  ) {
+    val appCtx = context.applicationContext
+    initIfConfigured(appCtx, resolveAppId(appCtx), externalUserId, requestPermissionIfNeeded = false)
+
+    if (hasOsNotificationPermission(appCtx)) {
+      runCatching { OneSignal.User.pushSubscription.optIn() }
+      logSubscriptionState("already-granted")
+      onResult?.invoke(true)
+      return
+    }
+
+    scope.launch {
+      val granted =
+        runCatching { OneSignal.Notifications.requestPermission(false) }
+          .onFailure { err -> Log.w(TAG, "OneSignal permission request failed: ${err.message}") }
+          .getOrDefault(false)
+      if (granted || hasOsNotificationPermission(appCtx)) {
+        runCatching { OneSignal.User.pushSubscription.optIn() }
+      }
+      logSubscriptionState("after-request")
+      onResult?.invoke(granted || hasOsNotificationPermission(appCtx))
+    }
+  }
+
   fun onNotificationPermissionGranted(context: Context, externalUserId: String? = null) {
     val appCtx = context.applicationContext
     initIfConfigured(appCtx, resolveAppId(appCtx), externalUserId, requestPermissionIfNeeded = false)
     runCatching { OneSignal.User.pushSubscription.optIn() }
+    logSubscriptionState("granted-callback")
   }
 
   fun logoutUser() {
