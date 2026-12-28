@@ -85,10 +85,10 @@ import com.example.ui.components.AuthFeedbackModal
 import com.example.ui.components.BonusCongratsModal
 import com.example.ui.components.CoinModal
 import com.example.ui.components.DailyBonusModal
+import com.example.ui.components.InviteFriendModal
 import com.example.ui.components.LeaderboardModal
 import com.example.ui.components.NewUpdateModal
 import com.example.ui.components.NoInternetModal
-import com.example.ui.components.NotificationBannerStack
 import com.example.ui.components.SettingsModal
 import com.example.ui.components.SlowInternetRetryModal
 import com.example.ui.components.SpecialOfferModal
@@ -142,6 +142,20 @@ class MainActivity : ComponentActivity() {
   @Volatile private var rewardedAllowed = true
   private var adTelemetryCallback:
     ((adType: String, status: String, errorCode: Int?, errorMessage: String) -> Unit)? = null
+  private val pendingDeepLinkRefState = mutableStateOf<String?>(null)
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    extractDeepLinkRef(intent)?.let { pendingDeepLinkRefState.value = it }
+  }
+
+  private fun extractDeepLinkRef(intent: Intent?): String? {
+    val uri = intent?.data ?: return null
+    if (!uri.scheme.equals("lumisort", ignoreCase = true)) return null
+    if (!uri.host.equals("invite", ignoreCase = true)) return null
+    return uri.getQueryParameter("ref")?.trim()?.takeIf { it.isNotEmpty() }
+  }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -162,12 +176,17 @@ class MainActivity : ComponentActivity() {
       }
     }
 
+    extractDeepLinkRef(intent)?.let { pendingDeepLinkRefState.value = it }
+
     setContent {
       val isSdkReady by sdkInitializedState
+      val incomingRef by pendingDeepLinkRefState
       LumiSortTheme {
         LumiSortApp(
           activity = this,
           isSdkReady = isSdkReady,
+          incomingReferralCode = incomingRef,
+          onIncomingReferralConsumed = { pendingDeepLinkRefState.value = null },
           isRewardedReady = { rewardedAd != null },
           getRewardedLoadFailure = {
             if (rewardedLoadFailed) (lastRewardedErrorCode to lastRewardedErrorMessage) else null
@@ -352,6 +371,8 @@ class MainActivity : ComponentActivity() {
 fun LumiSortApp(
   activity: Activity,
   isSdkReady: Boolean,
+  incomingReferralCode: String?,
+  onIncomingReferralConsumed: () -> Unit,
   isRewardedReady: () -> Boolean,
   getRewardedLoadFailure: () -> Pair<Int?, String>?,
   onSetAdTelemetry: ((adType: String, status: String, errorCode: Int?, errorMessage: String) -> Unit) -> Unit,
@@ -420,6 +441,18 @@ fun LumiSortApp(
       if (granted) {
         viewModel.syncFcmToken()
       }
+    }
+  }
+
+  LaunchedEffect(viewModel, deviceId) {
+    viewModel.setDeviceIdentifier(deviceId)
+  }
+
+  LaunchedEffect(incomingReferralCode) {
+    val ref = incomingReferralCode?.trim().orEmpty()
+    if (ref.isNotEmpty()) {
+      viewModel.onDeepLinkReferralReceived(ref)
+      onIncomingReferralConsumed()
     }
   }
 
@@ -680,14 +713,16 @@ fun LumiSortApp(
           onReplay = { viewModel.restartLevel() },
           onDoubleCoins = { viewModel.requestReward(RewardType.DOUBLE_COINS) },
           onContinue = {
-            completedCount++
-            val freq = admin.interstitialFrequency.coerceAtLeast(1)
-            if (admin.adsEnabled &&
-                admin.admobEnabled &&
-                admin.interstitialEnabled &&
-                uiState.networkStatus != NetworkStatus.OFFLINE &&
-                completedCount % freq == 0) {
-              onShowInterstitial(effectiveInterstitialId)
+            if (!uiState.isAdminTestMode) {
+              completedCount++
+              val freq = admin.interstitialFrequency.coerceAtLeast(1)
+              if (admin.adsEnabled &&
+                  admin.admobEnabled &&
+                  admin.interstitialEnabled &&
+                  uiState.networkStatus != NetworkStatus.OFFLINE &&
+                  completedCount % freq == 0) {
+                onShowInterstitial(effectiveInterstitialId)
+              }
             }
             viewModel.nextLevel()
           },
@@ -714,10 +749,41 @@ fun LumiSortApp(
               }
             }
           },
+          onOpenInviteFriend = {
+            val shouldShowAd = viewModel.consumeInviteFriendAdSlot()
+            viewModel.openInviteFriendFromOffer()
+            // Strictly alternating: 1st click AD, 2nd click No AD, 3rd click AD, 4th click No AD
+            if (shouldShowAd &&
+                admin.adsEnabled &&
+                admin.admobEnabled &&
+                admin.interstitialEnabled &&
+                uiState.networkStatus != NetworkStatus.OFFLINE) {
+              onShowInterstitial(effectiveInterstitialId)
+            }
+          },
           onWatchAd100 = {
             viewModel.closeSpecialOfferModal()
             viewModel.requestReward(RewardType.WATCH_AD_100_COINS)
           },
+        )
+      }
+
+      if (uiState.showInviteFriendModal) {
+        InviteFriendModal(
+          referralCode = uiState.progress.referralCode.ifBlank {
+            com.example.game.ReferralHelpers.generateReferralCode(
+              uiState.signedInUid ?: uiState.progress.playerName.ifBlank { "guest" }
+            )
+          },
+          referredByCode = uiState.progress.referredByCode,
+          inviteHistory = uiState.inviteHistory,
+          totalPointsEarned = uiState.progress.referralTotalPointsEarned,
+          isLoadingHistory = uiState.inviteHistoryLoading,
+          isSignedIn = uiState.signedInUid != null,
+          onApplyReferralCode = { raw -> viewModel.applyReferralCodeFromInput(raw) },
+          onGoogleSignIn = { triggerGoogleSignIn() },
+          onToast = { msg -> viewModel.showToast(msg) },
+          onDismiss = { viewModel.closeInviteFriendModal() },
         )
       }
 
@@ -853,15 +919,6 @@ fun LumiSortApp(
           AdLoadingModal(onCancel = { viewModel.cancelPendingReward() })
         }
         AdPromptState.NONE -> Unit
-      }
-
-      // Top real-time dismissible notification banners (unlimited, never blocks gameplay)
-      if (uiState.screen != ScreenRoute.SPLASH && uiState.activeNotifications.isNotEmpty()) {
-        NotificationBannerStack(
-          notifications = uiState.activeNotifications,
-          onDismiss = { notifId -> viewModel.dismissNotification(notifId) },
-          modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding(),
-        )
       }
 
       // Floating Toast Banner

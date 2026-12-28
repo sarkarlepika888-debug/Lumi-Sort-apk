@@ -323,4 +323,47 @@ class CloudSaveAndAdsTest {
     assertFalse(com.example.cloud.OneSignalPushManager.isOneSignalPayload(mapOf("custom" to "plain-text")))
     assertFalse(com.example.cloud.OneSignalPushManager.isOneSignalPayload(emptyMap()))
   }
+
+  @Test
+  fun referralModelsEnforceLinkAdScheduleAndRewardRules() {
+    val codeA = com.example.game.ReferralHelpers.generateReferralCode("uid_alice_123")
+    val codeA2 = com.example.game.ReferralHelpers.generateReferralCode("uid_alice_123")
+    val codeB = com.example.game.ReferralHelpers.generateReferralCode("uid_bob_456")
+    assertEquals(codeA, codeA2)
+    assertFalse(codeA == codeB)
+    assertTrue(codeA.matches(Regex("^LM[A-Z0-9]{6}$")))
+
+    val link = com.example.game.ReferralHelpers.buildReferralLink(codeA)
+    assertEquals("https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/?ref=$codeA", link)
+
+    assertEquals(codeA, com.example.game.ReferralHelpers.extractReferralCodeFromInput(link))
+    assertEquals(codeA, com.example.game.ReferralHelpers.extractReferralCodeFromInput("lumisort://invite?ref=$codeA"))
+    assertEquals(codeA, com.example.game.ReferralHelpers.extractReferralCodeFromInput("  ${codeA.lowercase()}  "))
+    assertEquals(null, com.example.game.ReferralHelpers.extractReferralCodeFromInput("bad!"))
+
+    // Alternating ad schedule: 1st click AD, 2nd NO AD, 3rd AD, 4th NO AD
+    assertTrue(com.example.game.ReferralHelpers.shouldShowInviteFriendAd(0))
+    assertFalse(com.example.game.ReferralHelpers.shouldShowInviteFriendAd(1))
+    assertTrue(com.example.game.ReferralHelpers.shouldShowInviteFriendAd(2))
+    assertFalse(com.example.game.ReferralHelpers.shouldShowInviteFriendAd(3))
+
+    // Self-referral, duplicate user, and duplicate device are strictly rejected
+    assertTrue(com.example.game.ReferralHelpers.canApplyReferral("inviter1", "invitee1", false, false))
+    assertFalse(com.example.game.ReferralHelpers.canApplyReferral("sameUid", "sameUid", false, false))
+    assertFalse(com.example.game.ReferralHelpers.canApplyReferral("inviter1", "invitee1", true, false))
+    assertFalse(com.example.game.ReferralHelpers.canApplyReferral("inviter1", "invitee1", false, true))
+
+    // Reward strictly gated on Level 5 completion and single claim
+    assertFalse(com.example.game.ReferralHelpers.isEligibleForReward(false, false, false))
+    assertTrue(com.example.game.ReferralHelpers.isEligibleForReward(true, false, false))
+    assertFalse(com.example.game.ReferralHelpers.isEligibleForReward(true, true, false))
+    assertFalse(com.example.game.ReferralHelpers.isEligibleForReward(true, false, true))
+
+    val h1 = com.example.game.ReferralHelpers.buildDeviceHash("device_abc")
+    val h2 = com.example.game.ReferralHelpers.buildDeviceHash("device_abc")
+    val h3 = com.example.game.ReferralHelpers.buildDeviceHash("device_xyz")
+    assertEquals(h1, h2)
+    assertFalse(h1 == h3)
+    assertEquals(64, h1.length)
+  }
 }

@@ -159,20 +159,31 @@ fun GameScreen(
       }
     }
 
-    // Level Pill
+    // Level Pill (with Admin Test badge when previewing via Admin Level Manage)
+    val isAdminTest = uiState.isAdminTestMode
     Box(
       modifier =
-        Modifier.clip(RoundedCornerShape(999.dp))
-          .background(Color.White.copy(alpha = 0.12f))
-          .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
+        Modifier.testTag(if (isAdminTest) "admin_test_level_pill" else "game_level_pill")
+          .clip(RoundedCornerShape(999.dp))
+          .background(
+            if (isAdminTest) Color(0xFFD97706).copy(alpha = 0.28f)
+            else Color.White.copy(alpha = 0.12f)
+          )
+          .border(
+            1.dp,
+            if (isAdminTest) Color(0xFFFBBF24) else Color.White.copy(alpha = 0.25f),
+            RoundedCornerShape(999.dp),
+          )
           .padding(horizontal = 20.dp, vertical = 6.dp)
     ) {
       Text(
-        text = stringResource(R.string.level_label, progress.currentLevel),
+        text =
+          if (isAdminTest) "ADMIN TEST • LV ${progress.currentLevel}"
+          else stringResource(R.string.level_label, progress.currentLevel),
         style = MaterialTheme.typography.labelMedium,
         fontSize = 14.sp,
         fontWeight = FontWeight.Black,
-        color = Color.White,
+        color = if (isAdminTest) Color(0xFFFDE68A) else Color.White,
         letterSpacing = 0.8.sp,
       )
     }

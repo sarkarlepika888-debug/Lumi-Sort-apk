@@ -1219,6 +1219,13 @@
           </span>
         </button>
 
+        <button class="nav-item" data-tab="level-manage" type="button">
+          <span class="nav-left">
+            <svg class="nav-svg" style="color: #7c3aed;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            Level Manage
+          </span>
+        </button>
+
         <button class="nav-item" data-tab="game-controls" type="button">
           <span class="nav-left">
             <svg class="nav-svg" style="color: #10b981;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15.5" cy="11" r="1"/><circle cx="17.5" cy="13" r="1"/></svg>
@@ -1561,7 +1568,7 @@
               </div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.10 • 31 MB)</button>
+                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.11 • 31 MB)</button>
                 <button id="useGithubLatestApkBtn" class="btn btn-ghost btn-sm" type="button">Use GitHub Release Latest Link</button>
               </div>
 
@@ -2199,7 +2206,7 @@
 
               <div class="field">
                 <label for="update_version">Version</label>
-                <input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.10" />
+                <input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.11" />
               </div>
 
               <div class="field">
@@ -2230,7 +2237,7 @@
               <div id="newUpdatePreviewBox" style="background:#0f172a; color:#f8fafc; border-radius:16px; padding:22px; text-align:center; border:1px solid #334155;">
                 <div style="font-size:12px; font-weight:800; color:#34d399; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;" id="previewUpdateState">Currently OFF (Hidden)</div>
                 <div style="font-size:19px; font-weight:900; margin-bottom:4px;">New Update Available</div>
-                <div style="font-size:13px; font-weight:800; color:#fbbf24; margin-bottom:10px;" id="previewUpdateVersion">Version 1.0.10</div>
+                <div style="font-size:13px; font-weight:800; color:#fbbf24; margin-bottom:10px;" id="previewUpdateVersion">Version 1.0.11</div>
                 <div style="font-size:13.5px; color:#cbd5e1; margin-bottom:16px;" id="previewUpdateMessage">A newer version of LumiSort is ready with improvements and fixes.</div>
                 <div style="display:inline-block; background:#10b981; color:#fff; font-weight:800; padding:10px 22px; border-radius:10px; font-size:13.5px;">Get It</div>
               </div>
@@ -2256,7 +2263,7 @@
               <span class="tag" id="oneSignalStatusBadge">SETUP NEEDED</span>
             </div>
             <div class="web-note-warn" style="margin-bottom:12px;">
-              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>LumiSort Admin App APK (v1.3.1)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
+              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>LumiSort Admin App APK (v1.3.2)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
             </div>
             <form id="oneSignalConfigForm">
               <div class="toggle-row" style="margin-bottom:10px;">
@@ -2495,19 +2502,12 @@
                 <button id="openNewUpdateFromControlsBtn" class="btn btn-live" type="button" style="width:100%;">Open New Update Popup</button>
               </div>
 
-              <div class="card">
+              <div class="card" style="background: linear-gradient(135deg,#f5f3ff,#ffffff); border: 1px solid #ddd6fe;">
                 <div class="card-head">
-                  <div><h3>Level (Admin Only)</h3><small>Stored in private <code>admin_private/level_override</code> — normal users cannot see or read this</small></div>
+                  <div><h3>Level Manage</h3><small>Moved to its own dedicated tab in the sidebar to test any level (1–100)</small></div>
                   <span class="tag gold">ADMIN ONLY</span>
                 </div>
-                <div class="kpi-sub" id="adminCurrentLevelInfo" style="margin-bottom:8px;">Current Admin Level: loading...</div>
-                <div style="display:flex;gap:8px;align-items:flex-end;">
-                  <div class="field" style="flex:1;margin-bottom:0;">
-                    <label for="adminTargetLevelInput">Target Level (1–100)</label>
-                    <input id="adminTargetLevelInput" class="input" type="number" min="1" max="100" value="1" />
-                  </div>
-                  <button id="applyAdminLevelBtn" class="btn btn-primary" type="button" style="white-space:nowrap;">Load Level in Game</button>
-                </div>
+                <button id="openLevelManageFromControlsBtn" class="btn btn-primary" type="button" style="width:100%;">Open Level Manage</button>
               </div>
 
               <div class="card">
@@ -2527,6 +2527,59 @@
                 <button id="openProfileFromControlsBtn" class="btn btn-gold" style="width: 100%;" type="button">Open Profile &amp; Change Password</button>
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- TAB: LEVEL MANAGE (ADMIN TESTING ONLY) -->
+        <section id="tab-level-manage" class="tab-section hidden">
+          <div class="page-head">
+            <div>
+              <h1>Level Manage</h1>
+              <p>Choose any level from 1 to 100 and tap Confirm to test it directly in your owner game app.</p>
+            </div>
+            <span class="tag gold">TEST MODE ONLY</span>
+          </div>
+
+          <div class="card" style="max-width:680px; border:1px solid #ddd6fe; background:linear-gradient(135deg,#ffffff,#f5f3ff);">
+            <div class="card-head">
+              <div>
+                <h3>Play / Preview Any Level (1–100)</h3>
+                <small>Normal players, coins, unlocked levels, and referral rewards are NEVER modified in Admin Test Mode.</small>
+              </div>
+              <span class="tag live" id="adminLevelBadgePreview">Lv 1</span>
+            </div>
+
+            <div class="kpi-sub" id="adminCurrentLevelInfo" style="margin-bottom:14px;">Current Admin Level: loading...</div>
+
+            <div class="field">
+              <label for="adminTargetLevelInput">Level Number (1–100)</label>
+              <input id="adminTargetLevelInput" class="input" type="number" min="1" max="100" value="1" style="font-size:18px;font-weight:800;" />
+            </div>
+
+            <div class="field">
+              <label for="adminTargetLevelSlider" style="display:flex;justify-content:space-between;">
+                <span>Quick Slider</span>
+                <strong id="adminLevelSliderLabel" style="color:#6d28d9;">Level 1 / 100</strong>
+              </label>
+              <input id="adminTargetLevelSlider" type="range" min="1" max="100" value="1" style="width:100%;accent-color:#7c3aed;cursor:pointer;" />
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;">
+              <button type="button" class="btn btn-ghost btn-sm js-admin-lvl-chip" data-lvl="1">Lv 1</button>
+              <button type="button" class="btn btn-ghost btn-sm js-admin-lvl-chip" data-lvl="5">Lv 5</button>
+              <button type="button" class="btn btn-ghost btn-sm js-admin-lvl-chip" data-lvl="10">Lv 10</button>
+              <button type="button" class="btn btn-ghost btn-sm js-admin-lvl-chip" data-lvl="25">Lv 25</button>
+              <button type="button" class="btn btn-ghost btn-sm js-admin-lvl-chip" data-lvl="50">Lv 50</button>
+              <button type="button" class="btn btn-ghost btn-sm js-admin-lvl-chip" data-lvl="75">Lv 75</button>
+              <button type="button" class="btn btn-ghost btn-sm js-admin-lvl-chip" data-lvl="100">Lv 100</button>
+            </div>
+
+            <button id="applyAdminLevelBtn" class="btn btn-primary" type="button" style="width:100%;padding:14px 20px;font-size:15px;font-weight:800;background:linear-gradient(135deg,#7c3aed,#4f46e5);">
+              Confirm
+            </button>
+            <p id="adminLevelConfirmStatus" style="margin:10px 0 0;font-size:12.5px;color:#475569;text-align:center;">
+              When confirmed, your owner LumiSort game app opens that exact level in Admin Test Mode.
+            </p>
           </div>
         </section>
 
@@ -3116,7 +3169,7 @@
 
     function renderNewUpdateStatusUI() {
       const enabled = Boolean($("new_update_enabled")?.checked);
-      const version = ($("update_version")?.value || "").trim() || "1.0.10";
+      const version = ($("update_version")?.value || "").trim() || "1.0.11";
       const message = ($("update_message")?.value || "").trim() || "A newer version of LumiSort is ready with improvements and fixes.";
       if ($("newUpdateStatusBadge")) {
         $("newUpdateStatusBadge").textContent = enabled ? "ON — LIVE" : "OFF — HIDDEN";
@@ -3970,7 +4023,7 @@
       });
 
       const screenRows = [
-        { label: "Store", count: screenBuckets.store, sub: "Glasses, bottles & background themes" },
+        { label: "Store", count: screenBuckets.store, sub: "Glasses & bottles" },
         { label: "Leaderboard", count: screenBuckets.leaderboard, sub: "Daily tournament rankings" },
         { label: "Gameplay / Levels", count: screenBuckets.gameplay + screenBuckets.levels, sub: `Gameplay: ${screenBuckets.gameplay} • Levels: ${screenBuckets.levels}` },
         { label: "Home", count: screenBuckets.home, sub: "Main home screen opens" },
@@ -5114,6 +5167,7 @@
     if ($("jumpToWebsiteAdminBtn")) $("jumpToWebsiteAdminBtn").addEventListener("click", () => switchTab("website-admin"));
     if ($("jumpToNewUpdateBtn")) $("jumpToNewUpdateBtn").addEventListener("click", () => switchTab("new-update"));
     if ($("openNewUpdateFromControlsBtn")) $("openNewUpdateFromControlsBtn").addEventListener("click", () => switchTab("new-update"));
+    if ($("openLevelManageFromControlsBtn")) $("openLevelManageFromControlsBtn").addEventListener("click", () => switchTab("level-manage"));
     if ($("openProfileFromControlsBtn")) $("openProfileFromControlsBtn").addEventListener("click", () => switchTab("profile"));
     if ($("saveWebsiteControlsBtn")) $("saveWebsiteControlsBtn").addEventListener("click", saveWebsiteControlsLive);
     ["web_website_on", "web_download_button_on", "web_website_ads_on"].forEach((id) => {
@@ -5154,11 +5208,11 @@
     if ($("useRepoPagesApkBtn")) {
       $("useRepoPagesApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = REPO_PAGES_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.10";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "11";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.11";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "12";
         if ($("apkFileSizeInput")) $("apkFileSizeInput").value = "31 MB";
         if ($("apkReleaseNotesInput") && !$("apkReleaseNotesInput").value) {
-          $("apkReleaseNotesInput").value = "Official LumiSort Android APK — 100 levels, daily rewards, coins leaderboard, and collectible glasses.";
+          $("apkReleaseNotesInput").value = "Official LumiSort Android APK — 100 levels, daily rewards, coins leaderboard, Invite Friend rewards, and collectible glasses.";
         }
         showToast("Filled current repo APK link (31 MB) — tap PUBLISH APK LIVE.");
       });
@@ -5166,8 +5220,8 @@
     if ($("useGithubLatestApkBtn")) {
       $("useGithubLatestApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = GITHUB_LATEST_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.10";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "11";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.11";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "12";
         if ($("apkFileSizeInput") && !$("apkFileSizeInput").value) $("apkFileSizeInput").value = "31 MB";
         showToast("Filled GitHub Releases latest link — verify release exists, then publish.");
       });
@@ -5192,7 +5246,7 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.10").slice(0, 40),
+              versionName: String(old.versionName || "1.0.11").slice(0, 40),
               versionCode: clampInt(old.versionCode, 1, 1000000, 11),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
@@ -5249,7 +5303,7 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.10").slice(0, 40),
+              versionName: String(old.versionName || "1.0.11").slice(0, 40),
               versionCode: clampInt(old.versionCode, 1, 1000000, 11),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
@@ -5534,14 +5588,14 @@
           return { pushProvider: "onesignal", pushStatus: "failed", pushError: JSON.stringify(parsed.errors).slice(0, 220) };
         }
         if (parsed && Number(parsed.recipients) === 0) {
-          return { pushProvider: "onesignal", pushStatus: "failed", pushError: "0 subscribed phones in OneSignal. Open LumiSort v1.0.10+ once and allow notifications." };
+          return { pushProvider: "onesignal", pushStatus: "failed", pushError: "0 subscribed phones in OneSignal. Open LumiSort v1.0.11+ once and allow notifications." };
         }
         return { pushProvider: "onesignal", pushStatus: "sent", pushError: "" };
       } catch (err) {
         return {
           pushProvider: "onesignal",
           pushStatus: "failed",
-          pushError: "Browser blocked request (CORS). Send from Admin App APK (v1.3.1) or OneSignal Dashboard for direct background push.",
+          pushError: "Browser blocked request (CORS). Send from Admin App APK (v1.3.2) or OneSignal Dashboard for direct background push.",
         };
       }
     }
@@ -5631,7 +5685,7 @@
     if ($("fillUpdateApkLinkBtn")) {
       $("fillUpdateApkLinkBtn").addEventListener("click", () => {
         if ($("update_link")) $("update_link").value = WEBSITE_DOWNLOAD_PAGE_URL;
-        if ($("update_version") && !$("update_version").value) $("update_version").value = "1.0.10";
+        if ($("update_version") && !$("update_version").value) $("update_version").value = "1.0.11";
         renderNewUpdateStatusUI();
         markDirty(true);
         showToast("Filled website download page link — tap Send / Publish Update to notify app users.");
@@ -5693,9 +5747,35 @@
       });
     }
 
+    function syncAdminLevelManageUI(rawVal) {
+      const lvl = clampInt(rawVal, 1, 100, 1);
+      if ($("adminTargetLevelInput")) $("adminTargetLevelInput").value = String(lvl);
+      if ($("adminTargetLevelSlider")) $("adminTargetLevelSlider").value = String(lvl);
+      if ($("adminLevelSliderLabel")) $("adminLevelSliderLabel").textContent = `Level ${lvl} / 100`;
+      if ($("adminLevelBadgePreview")) $("adminLevelBadgePreview").textContent = `Lv ${lvl}`;
+    }
+
+    if ($("adminTargetLevelInput")) {
+      $("adminTargetLevelInput").addEventListener("input", (e) => {
+        const val = clampInt(e.target.value, 1, 100, 1);
+        if ($("adminTargetLevelSlider")) $("adminTargetLevelSlider").value = String(val);
+        if ($("adminLevelSliderLabel")) $("adminLevelSliderLabel").textContent = `Level ${val} / 100`;
+        if ($("adminLevelBadgePreview")) $("adminLevelBadgePreview").textContent = `Lv ${val}`;
+      });
+    }
+    if ($("adminTargetLevelSlider")) {
+      $("adminTargetLevelSlider").addEventListener("input", (e) => {
+        syncAdminLevelManageUI(e.target.value);
+      });
+    }
+    document.querySelectorAll(".js-admin-lvl-chip").forEach((chip) => {
+      chip.addEventListener("click", () => syncAdminLevelManageUI(chip.dataset.lvl));
+    });
+
     if ($("applyAdminLevelBtn")) {
       $("applyAdminLevelBtn").addEventListener("click", async () => {
         const targetLevel = clampInt($("adminTargetLevelInput")?.value, 1, 100, 1);
+        syncAdminLevelManageUI(targetLevel);
         try {
           const ref = doc(db, "admin_private", "level_override");
           const snap = await getDoc(ref);
@@ -5706,7 +5786,10 @@
             syncId: adminLevelSyncCounter,
             updatedAt: serverTimestamp(),
           });
-          showToast(`Admin level set to Level ${targetLevel}. Open the game to play it!`);
+          if ($("adminLevelConfirmStatus")) {
+            $("adminLevelConfirmStatus").textContent = `Confirmed! Level ${targetLevel} sent to your owner game app (Test Mode — progress unchanged).`;
+          }
+          showToast(`Level ${targetLevel} confirmed! Open the game app to test it.`);
         } catch (err) {
           showToast(`Level update failed: ${err.message}`);
         }

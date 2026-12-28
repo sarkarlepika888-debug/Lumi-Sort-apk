@@ -8,6 +8,9 @@ import com.example.game.AdminConfig
 import com.example.game.CloudLeaderboardPlayer
 import com.example.game.GameConstants
 import com.example.game.PlayerAvatar
+import com.example.game.ReferralConstants
+import com.example.game.ReferralHelpers
+import com.example.game.ReferralHistoryItem
 import com.example.game.SavedProgress
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -757,6 +760,240 @@ class CloudFirebaseRepository(
       throw e
     } catch (e: Exception) {
       Log.w("ScreenTelemetry", "Skipped screen_event ($safeScreen): ${e.message}")
+      Result.failure(e)
+    }
+  }
+
+  /**
+   * Registers the current signed-in player's unique referral code in `referral_codes/{code}`
+   * so invited friends can resolve the inviter UID without listing other users.
+   */
+  suspend fun registerReferralCode(code: String, playerName: String): Result<String> {
+    val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
+    val normalized = ReferralHelpers.normalizeCode(code)
+      ?: return Result.failure(IllegalArgumentException("Invalid referral code"))
+    val safeName = playerName.trim().ifBlank { ReferralHelpers.fallbackFriendName(uid) }.take(40)
+    val docRef = db.collection("referral_codes").document(normalized)
+    return try {
+      val existing = docRef.get(Source.SERVER).await()
+      if (!existing.exists()) {
+        docRef
+          .set(
+            mapOf(
+              "code" to normalized,
+              "ownerUid" to uid,
+              "ownerName" to safeName,
+              "createdAt" to FieldValue.serverTimestamp(),
+            )
+          )
+          .await()
+        Result.success(normalized)
+      } else {
+        val ownerUid = existing.getString("ownerUid").orEmpty()
+        if (ownerUid == uid) {
+          Result.success(normalized)
+        } else {
+          // Rare hash collision: append UID tail to keep code unique
+          val fallbackCode = ReferralHelpers.normalizeCode("${normalized.take(6)}${uid.take(2).uppercase(Locale.US)}")
+            ?: normalized
+          val altRef = db.collection("referral_codes").document(fallbackCode)
+          val altExisting = altRef.get(Source.SERVER).await()
+          if (!altExisting.exists()) {
+            altRef
+              .set(
+                mapOf(
+                  "code" to fallbackCode,
+                  "ownerUid" to uid,
+                  "ownerName" to safeName,
+                  "createdAt" to FieldValue.serverTimestamp(),
+                )
+              )
+              .await()
+          }
+          Result.success(fallbackCode)
+        }
+      }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.w("Referral", "Failed to register referral code: ${e.message}")
+      Result.failure(e)
+    }
+  }
+
+  /**
+   * Atomically applies a friend's referral code for the signed-in invitee.
+   * Blocks self-referral, duplicate referral for the same account, and duplicate device hash.
+   */
+  suspend fun applyReferralCode(
+    rawInput: String,
+    inviteeName: String,
+    deviceHash: String,
+  ): Result<String> {
+    val uid = auth.currentUser?.uid
+      ?: return Result.failure(IllegalStateException("Please sign in with Google first"))
+    val code = ReferralHelpers.extractReferralCodeFromInput(rawInput)
+      ?: return Result.failure(IllegalArgumentException("Enter a valid invite code or link"))
+    val cleanDeviceHash = deviceHash.trim().lowercase(Locale.US)
+    if (cleanDeviceHash.length != 64) {
+      return Result.failure(IllegalStateException("Device identifier unavailable"))
+    }
+    return try {
+      val codeSnap = db.collection("referral_codes").document(code).get(Source.SERVER).await()
+      if (!codeSnap.exists()) {
+        return Result.failure(IllegalArgumentException("Invite code not found"))
+      }
+      val inviterUid = codeSnap.getString("ownerUid").orEmpty()
+      val referralRef = db.collection("referrals").document(uid)
+      val deviceRef = db.collection("referral_devices").document(cleanDeviceHash)
+      val existingReferral = referralRef.get(Source.SERVER).await()
+      val existingDevice = deviceRef.get(Source.SERVER).await()
+
+      if (inviterUid == uid) {
+        return Result.failure(IllegalArgumentException("You cannot use your own invite code"))
+      }
+      if (!ReferralHelpers.canApplyReferral(
+          inviterUid = inviterUid,
+          inviteeUid = uid,
+          alreadyReferred = existingReferral.exists(),
+          deviceAlreadyUsed = existingDevice.exists(),
+        )
+      ) {
+        return Result.failure(IllegalStateException("An invite reward was already applied on this account or device"))
+      }
+
+      val safeName = inviteeName.trim().ifBlank { ReferralHelpers.fallbackFriendName(uid) }.take(40)
+      val batch = db.batch()
+      batch.set(
+        deviceRef,
+        mapOf(
+          "deviceHash" to cleanDeviceHash,
+          "inviteeUid" to uid,
+          "inviterUid" to inviterUid,
+          "referralCode" to code,
+          "createdAt" to FieldValue.serverTimestamp(),
+        ),
+      )
+      batch.set(
+        referralRef,
+        mapOf(
+          "inviteeUid" to uid,
+          "inviteeName" to safeName,
+          "inviterUid" to inviterUid,
+          "referralCode" to code,
+          "deviceHash" to cleanDeviceHash,
+          "status" to "joined",
+          "level5Completed" to false,
+          "rewardClaimed" to false,
+          "rewardPoints" to ReferralConstants.REWARD_POINTS,
+          "joinedAt" to FieldValue.serverTimestamp(),
+          "updatedAt" to FieldValue.serverTimestamp(),
+        ),
+      )
+      batch.commit().await()
+      Result.success(code)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.w("Referral", "Failed to apply referral code: ${e.message}")
+      Result.failure(e)
+    }
+  }
+
+  /**
+   * Marks the signed-in invitee's referral doc as Level 5 completed.
+   * Must ONLY be called after a real Level 5 win (never during Admin Level Test mode).
+   */
+  suspend fun markReferralLevel5Completed(): Result<Boolean> {
+    val uid = auth.currentUser?.uid ?: return Result.success(false)
+    val docRef = db.collection("referrals").document(uid)
+    return try {
+      val snap = docRef.get(Source.SERVER).await()
+      if (!snap.exists()) return Result.success(false)
+      if (snap.getBoolean("level5Completed") == true) return Result.success(true)
+      docRef
+        .update(
+          mapOf(
+            "level5Completed" to true,
+            "status" to "level5_completed",
+            "level5CompletedAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp(),
+          )
+        )
+        .await()
+      Result.success(true)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.w("Referral", "Failed to mark Level 5 referral complete: ${e.message}")
+      Result.failure(e)
+    }
+  }
+
+  /**
+   * Observes the current user's invite history (friends who joined via their link).
+   */
+  fun observeMyInvites(): Flow<List<ReferralHistoryItem>> = flow {
+    val uid = auth.currentUser?.uid ?: return@flow
+    emitAll(
+      db.collection("referrals")
+        .whereEqualTo("inviterUid", uid)
+        .snapshots()
+        .map { snapshot ->
+          snapshot.documents
+            .map { doc ->
+              val inviteeUid = doc.getString("inviteeUid").orEmpty().ifBlank { doc.id }
+              val rawName = doc.getString("inviteeName").orEmpty().trim()
+              ReferralHistoryItem(
+                inviteeUid = inviteeUid,
+                inviteeName = rawName.ifBlank { ReferralHelpers.fallbackFriendName(inviteeUid) },
+                joinedAtMs = doc.getTimestamp("joinedAt")?.toDate()?.time ?: 0L,
+                level5Completed = doc.getBoolean("level5Completed") == true,
+                rewardClaimed = doc.getBoolean("rewardClaimed") == true,
+                rewardPoints = (doc.getLong("rewardPoints") ?: ReferralConstants.REWARD_POINTS.toLong()).toInt(),
+              )
+            }
+            .sortedByDescending { it.joinedAtMs }
+        }
+    )
+  }
+
+  /**
+   * Atomically claims a single completed referral reward (+100 points) for the inviter.
+   * Returns true ONLY if this call transitioned `rewardClaimed` from false -> true.
+   */
+  suspend fun claimCompletedReferralReward(inviteeUid: String): Result<Boolean> {
+    val uid = auth.currentUser?.uid ?: return Result.success(false)
+    val cleanInvitee = inviteeUid.trim()
+    if (cleanInvitee.isEmpty()) return Result.success(false)
+    val docRef = db.collection("referrals").document(cleanInvitee)
+    return try {
+      val claimed =
+        db.runTransaction { tx ->
+          val snap = tx.get(docRef)
+          if (!snap.exists()) return@runTransaction false
+          val inviterUid = snap.getString("inviterUid").orEmpty()
+          val level5Done = snap.getBoolean("level5Completed") == true
+          val alreadyClaimed = snap.getBoolean("rewardClaimed") == true
+          if (inviterUid != uid || !level5Done || alreadyClaimed) {
+            return@runTransaction false
+          }
+          tx.update(
+            docRef,
+            mapOf(
+              "rewardClaimed" to true,
+              "status" to "rewarded",
+              "rewardedAt" to FieldValue.serverTimestamp(),
+              "updatedAt" to FieldValue.serverTimestamp(),
+            ),
+          )
+          true
+        }.await()
+      Result.success(claimed)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.w("Referral", "Failed to claim referral reward for $cleanInvitee: ${e.message}")
       Result.failure(e)
     }
   }

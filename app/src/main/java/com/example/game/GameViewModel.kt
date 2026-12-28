@@ -43,17 +43,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private var selfPlayerJob: Job? = null
   private var cloudSyncPlayerJob: Job? = null
   private var tournamentWatcherJob: Job? = null
-  private var broadcastJob: Job? = null
   private var adminLevelJob: Job? = null
-  private val notifAutoHideJobs = mutableMapOf<String, Job>()
+  private var inviteHistoryJob: Job? = null
   @Volatile private var isProgressLoaded = false
   @Volatile private var currentUserEmailVerified = false
   @Volatile private var hasRestoredCloudSaveForUid: String? = null
   @Volatile private var updatePopupDismissedForEntry: Boolean = false
   @Volatile private var lastAppliedAdminLevelSyncId: Int = 0
   @Volatile private var pendingAdminLevelToLoad: Int? = null
-  @Volatile private var dismissedNotifIds: Set<String> = emptySet()
-  @Volatile private var lastSeenActiveNotifIds: Set<String> = emptySet()
+  @Volatile private var claimedReferralIds: Set<String> = emptySet()
+  @Volatile private var currentDeviceHash: String = ""
+  @Volatile private var pendingDeepLinkRef: String = ""
 
   init {
     viewModelScope.launch {
@@ -76,7 +76,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       val persistedPending = runCatching { repository.getPendingCloudSync() }.getOrDefault(false)
       val persistedSyncMs = runCatching { repository.getLastCloudSyncMs() }.getOrDefault(0L)
       lastAppliedAdminLevelSyncId = runCatching { repository.getLastAdminLevelSyncId() }.getOrDefault(0)
-      dismissedNotifIds = runCatching { repository.getDismissedNotifIds() }.getOrDefault(emptySet())
+      claimedReferralIds = runCatching { repository.getClaimedReferralIds() }.getOrDefault(emptySet())
+      pendingDeepLinkRef = runCatching { repository.getPendingDeepLinkRef() }.getOrDefault("")
+      if (initialProgress.referralCode.isBlank()) {
+        initialProgress =
+          initialProgress.copy(referralCode = ReferralHelpers.generateReferralCode(stableName))
+        needsSave = true
+      }
       isProgressLoaded = true
       if (needsSave) {
         runCatching { repository.saveProgress(initialProgress) }
@@ -90,7 +96,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       }
       settled.second?.let { showToast(it) }
       startAppConfigSync()
-      startBroadcastSync()
       syncFcmToken()
       startTournamentEndWatcher()
       startSplashSequence()
@@ -103,9 +108,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           refreshRemoteConfigNow()
           if (cloudConfigJob?.isActive != true) {
             startAppConfigSync()
-          }
-          if (broadcastJob?.isActive != true) {
-            startBroadcastSync()
           }
           syncAndMergeCloudNow()
         }
@@ -220,11 +222,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     selfPlayerJob?.cancel()
     cloudSyncPlayerJob?.cancel()
     adminLevelJob?.cancel()
+    inviteHistoryJob?.cancel()
     cloudLeaderboardJob = null
     heartbeatJob = null
     selfPlayerJob = null
     cloudSyncPlayerJob = null
     adminLevelJob = null
+    inviteHistoryJob = null
     hasRestoredCloudSaveForUid = null
   }
 
@@ -249,109 +253,163 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  private fun startBroadcastSync() {
+  fun setDeviceIdentifier(rawDeviceId: String) {
+    val hashed = ReferralHelpers.buildDeviceHash(rawDeviceId)
+    if (hashed.isNotEmpty()) {
+      currentDeviceHash = hashed
+      tryApplyPendingDeepLinkReferral()
+    }
+  }
+
+  fun onDeepLinkReferralReceived(rawLinkOrCode: String) {
+    val code = ReferralHelpers.extractReferralCodeFromInput(rawLinkOrCode) ?: return
+    pendingDeepLinkRef = code
+    viewModelScope.launch {
+      runCatching { repository.setPendingDeepLinkRef(code) }
+      tryApplyPendingDeepLinkReferral()
+    }
+  }
+
+  private fun tryApplyPendingDeepLinkReferral() {
+    val code = pendingDeepLinkRef.trim()
+    if (code.isEmpty()) return
+    if (_uiState.value.progress.referredByCode.isNotBlank()) {
+      pendingDeepLinkRef = ""
+      viewModelScope.launch { runCatching { repository.setPendingDeepLinkRef("") } }
+      return
+    }
+    if (_uiState.value.signedInUid == null || currentDeviceHash.isEmpty()) return
+    applyReferralCodeInternal(code, showErrors = false)
+  }
+
+  fun applyReferralCodeFromInput(rawInput: String) {
+    val code = ReferralHelpers.extractReferralCodeFromInput(rawInput)
+    if (code == null) {
+      showToast("Enter a valid invite code or link")
+      return
+    }
+    if (_uiState.value.signedInUid == null) {
+      pendingDeepLinkRef = code
+      viewModelScope.launch { runCatching { repository.setPendingDeepLinkRef(code) } }
+      showToast("Invite code saved! Sign in with Google to activate.")
+      return
+    }
+    if (currentDeviceHash.isEmpty()) {
+      showToast("Device info not ready — try again")
+      return
+    }
+    applyReferralCodeInternal(code, showErrors = true)
+  }
+
+  private fun applyReferralCodeInternal(code: String, showErrors: Boolean) {
     val repo = cloudRepo ?: return
-    broadcastJob?.cancel()
-    broadcastJob =
+    val inviteeName = _uiState.value.progress.playerName
+    val deviceHash = currentDeviceHash
+    if (deviceHash.isEmpty()) return
+    viewModelScope.launch {
+      val result = repo.applyReferralCode(code, inviteeName, deviceHash)
+      if (result.isSuccess) {
+        val applied = result.getOrThrow()
+        pendingDeepLinkRef = ""
+        runCatching { repository.setPendingDeepLinkRef("") }
+        saveProgress { it.copy(referredByCode = applied) }
+        showToast("Invite code $applied applied!")
+        // If user already completed Level 5 legitimately before applying, report it now
+        val cur = _uiState.value.progress
+        if (ReferralConstants.REQUIRED_LEVEL in cur.completedLevels && !cur.level5ReferralReported) {
+          reportLevel5CompletedForReferral()
+        }
+      } else if (showErrors) {
+        showToast(result.exceptionOrNull()?.message ?: "Could not apply invite code")
+      } else {
+        // Clear invalid/duplicate pending deep link so it doesn't spam retries
+        val msg = result.exceptionOrNull()?.message.orEmpty()
+        if (msg.contains("own", ignoreCase = true) ||
+            msg.contains("already", ignoreCase = true) ||
+            msg.contains("not found", ignoreCase = true)) {
+          pendingDeepLinkRef = ""
+          runCatching { repository.setPendingDeepLinkRef("") }
+        }
+      }
+    }
+  }
+
+  private fun ensureAndRegisterReferralCode(uid: String) {
+    val repo = cloudRepo ?: return
+    val currentCode =
+      _uiState.value.progress.referralCode.ifBlank {
+        ReferralHelpers.generateReferralCode(uid)
+      }
+    val preferredCode = ReferralHelpers.generateReferralCode(uid)
+    val finalLocalCode =
+      if (currentCode.startsWith("LM") && currentCode == preferredCode) currentCode
+      else preferredCode
+    val name = _uiState.value.progress.playerName
+    viewModelScope.launch {
+      val registered = repo.registerReferralCode(finalLocalCode, name).getOrNull() ?: finalLocalCode
+      if (_uiState.value.progress.referralCode != registered) {
+        saveProgress { it.copy(referralCode = registered) }
+      }
+    }
+  }
+
+  private fun startInviteHistoryListener() {
+    val repo = cloudRepo ?: return
+    inviteHistoryJob?.cancel()
+    _uiState.update { it.copy(inviteHistoryLoading = true) }
+    inviteHistoryJob =
       viewModelScope.launch {
-        while (true) {
-          var shouldRetry = false
-          repo
-            .observeActiveNotifications()
-            .catch { error ->
-              val firestoreError =
-                generateSequence(error) { it.cause }
-                  .filterIsInstance<FirebaseFirestoreException>()
-                  .firstOrNull()
-              if (firestoreError == null && error is CancellationException) throw error
-              shouldRetry = true
-            }
-            .collect { docs ->
-              val appCtx = getApplication<Application>()
-              val nowMs = System.currentTimeMillis()
-              val activeItems =
-                docs
-                  .filter { doc ->
-                    doc.active &&
-                      doc.id.isNotBlank() &&
-                      (doc.title.isNotBlank() || doc.message.isNotBlank()) &&
-                      run {
-                        val expMs = doc.expiresAt?.toDate()?.time ?: 0L
-                        expMs == 0L || nowMs <= expMs
-                      }
-                  }
-                  .map { doc ->
-                    val createdMs = doc.createdAt?.toDate()?.time ?: 0L
-                    val expiresMs = doc.expiresAt?.toDate()?.time ?: 0L
-                    InAppNotificationItem(
-                      id = doc.id,
-                      title = doc.title.trim().ifBlank { "LumiSort" },
-                      message = doc.message.trim(),
-                      createdAtMs = createdMs,
-                      expiresAtMs = expiresMs,
+        repo
+          .observeMyInvites()
+          .catch { error ->
+            val firestoreError =
+              generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError == null && error is CancellationException) throw error
+            _uiState.update { it.copy(inviteHistoryLoading = false) }
+          }
+          .collect { invites ->
+            _uiState.update { it.copy(inviteHistory = invites, inviteHistoryLoading = false) }
+            // Auto-claim any completed Level 5 friend rewards exactly once
+            for (item in invites) {
+              val alreadyLocal = item.inviteeUid in claimedReferralIds
+              if (ReferralHelpers.isEligibleForReward(
+                  level5Completed = item.level5Completed,
+                  rewardClaimed = item.rewardClaimed,
+                  alreadyClaimedLocally = alreadyLocal,
+                )
+              ) {
+                val claimed = repo.claimCompletedReferralReward(item.inviteeUid).getOrDefault(false)
+                if (claimed) {
+                  claimedReferralIds = claimedReferralIds + item.inviteeUid
+                  runCatching { repository.addClaimedReferralId(item.inviteeUid) }
+                  val pts = item.rewardPoints.coerceAtLeast(1)
+                  saveProgress { prog ->
+                    val withCoins = awardEarnedCoins(prog, pts)
+                    withCoins.copy(
+                      referralTotalPointsEarned = withCoins.referralTotalPointsEarned + pts
                     )
                   }
-                  .sortedWith(
-                    compareByDescending<InAppNotificationItem> { it.createdAtMs }
-                      .thenByDescending { it.id }
-                  )
-
-              val activeIds = activeItems.map { it.id }.toSet()
-              val removedIds = lastSeenActiveNotifIds - activeIds
-              for (removedId in removedIds) {
-                notifAutoHideJobs.remove(removedId)?.cancel()
-                LumiSortMessagingService.cancelAndBlockNotification(appCtx, removedId)
+                  soundEffects.playTubeComplete(_uiState.value.progress.soundOn)
+                  showToast("+$pts Points! Friend completed Level ${ReferralConstants.REQUIRED_LEVEL}!")
+                }
               }
-              LumiSortMessagingService.clearAllIfDeleted(appCtx, activeIds)
-              lastSeenActiveNotifIds = activeIds
-
-              val currentDismissed = dismissedNotifIds
-              val visibleItems = activeItems.filter { it.id !in currentDismissed }
-              _uiState.update { it.copy(activeNotifications = visibleItems) }
-              scheduleNotifAutoHide(visibleItems.map { it.id })
             }
-          if (!shouldRetry) break
-          delay(4_000L)
-        }
+          }
       }
   }
 
-  private fun scheduleNotifAutoHide(visibleIds: List<String>) {
-    if (_uiState.value.screen == ScreenRoute.SPLASH) return
-    val visibleSet = visibleIds.toSet()
-    val staleIds = notifAutoHideJobs.keys.filter { it !in visibleSet }
-    for (stale in staleIds) {
-      notifAutoHideJobs.remove(stale)?.cancel()
-    }
-    for (id in visibleSet) {
-      if (id in dismissedNotifIds || notifAutoHideJobs.containsKey(id)) continue
-      notifAutoHideJobs[id] =
-        viewModelScope.launch {
-          delay(10_000L)
-          notifAutoHideJobs.remove(id)
-          hideNotificationInAppOnly(id)
-        }
-    }
-  }
-
-  private fun hideNotificationInAppOnly(notifId: String) {
-    val cleanId = notifId.trim()
-    if (cleanId.isEmpty() || cleanId in dismissedNotifIds) return
-    dismissedNotifIds = dismissedNotifIds + cleanId
-    _uiState.update { state ->
-      state.copy(activeNotifications = state.activeNotifications.filterNot { it.id == cleanId })
-    }
-    // Keep the notification in the mobile notification tray until the user swipes it away or Admin deletes it.
+  private fun reportLevel5CompletedForReferral() {
+    if (_uiState.value.isAdminTestMode) return
+    val repo = cloudRepo ?: return
+    if (_uiState.value.signedInUid == null) return
     viewModelScope.launch {
-      runCatching { repository.addDismissedNotifId(cleanId) }
+      val reported = repo.markReferralLevel5Completed().getOrDefault(false)
+      if (reported && !_uiState.value.progress.level5ReferralReported) {
+        saveProgress { it.copy(level5ReferralReported = true) }
+      }
     }
-  }
-
-  fun dismissNotification(notifId: String) {
-    val cleanId = notifId.trim()
-    if (cleanId.isEmpty()) return
-    notifAutoHideJobs.remove(cleanId)?.cancel()
-    hideNotificationInAppOnly(cleanId)
   }
 
   private fun startAdminLevelOverrideListener() {
@@ -407,9 +465,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         pourAnimation = null,
         showWinModal = false,
         doubleCoinsClaimedThisWin = false,
+        isAdminTestMode = true,
       )
     }
-    showToast("Admin Level #$clamped loaded")
+    showToast("Admin Test Level #$clamped (progress unchanged)")
     refreshTutorialGuide()
   }
 
@@ -504,9 +563,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     _uiState.update { state ->
       state.copy(showUpdateModal = shouldShowUpdateModal(state.progress.adminConfig, state.screen))
     }
-    if (broadcastJob?.isActive != true) {
-      startBroadcastSync()
-    }
     val repo = cloudRepo ?: return
     if (_uiState.value.signedInUid != null) {
       viewModelScope.launch { runCatching { repo.updateOnlineState(true) } }
@@ -567,9 +623,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           signedInUid = null,
           signedInEmail = null,
           cloudLeaderboardPlayers = emptyList(),
+          inviteHistory = emptyList(),
+          inviteHistoryLoading = false,
           isBanned = false,
           banReason = "",
           isAdminVerified = false,
+          isAdminTestMode = false,
         )
       }
       return
@@ -593,6 +652,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     // 0. Permanently restore & monotonically merge full cloud save (never overwrites cloud on error!)
     syncAndMergeCloudNow()
     syncFcmToken()
+    ensureAndRegisterReferralCode(uid)
+    tryApplyPendingDeepLinkReferral()
+    startInviteHistoryListener()
+    if (ReferralConstants.REQUIRED_LEVEL in _uiState.value.progress.completedLevels &&
+        !_uiState.value.progress.level5ReferralReported) {
+      reportLevel5CompletedForReferral()
+    }
     if (_uiState.value.screen == ScreenRoute.HOME || _uiState.value.screen == ScreenRoute.SPLASH) {
       viewModelScope.launch { runCatching { repo.logScreenView("home", todayKey()) } }
     }
@@ -701,7 +767,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           showUpdateModal = shouldShowUpdateModal(state.progress.adminConfig, ScreenRoute.HOME),
         )
       }
-      scheduleNotifAutoHide(_uiState.value.activeNotifications.map { it.id })
       pendingAdminLevelToLoad?.let { adminLevel ->
         pendingAdminLevelToLoad = null
         openGameForAdminTest(adminLevel)
@@ -842,9 +907,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         showBonusCongratsModal = false,
         showSpecialOfferModal = false,
         showLeaderboardModal = false,
+        showInviteFriendModal = false,
         showSettingsModal = false,
         adPromptState = AdPromptState.NONE,
         tutorialTargetIdx = null,
+        isAdminTestMode = if (screen == ScreenRoute.GAME) it.isAdminTestMode else false,
       )
     }
     when (screen) {
@@ -881,6 +948,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         pourAnimation = null,
         showWinModal = false,
         doubleCoinsClaimedThisWin = false,
+        isAdminTestMode = false,
       )
     }
     if (clamped >= highestUnlocked) {
@@ -894,7 +962,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     pourJob?.cancel()
     pourJob = null
     soundEffects.playTap(_uiState.value.progress.soundOn)
-    openGame(_uiState.value.progress.currentLevel)
+    val state = _uiState.value
+    if (state.isAdminTestMode) {
+      openGameForAdminTest(state.progress.currentLevel)
+    } else {
+      openGame(state.progress.currentLevel)
+    }
   }
 
   fun onTubeTapped(idx: Int) {
@@ -1017,7 +1090,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   private fun onLevelCompleted() {
-    val current = _uiState.value.progress
+    val state = _uiState.value
+    if (state.isAdminTestMode) {
+      // Admin preview/testing mode: NEVER grant coins, unlock levels, or trigger referral rewards.
+      _uiState.update {
+        it.copy(
+          showWinModal = true,
+          doubleCoinsClaimedThisWin = true,
+          tutorialTargetIdx = null,
+        )
+      }
+      showToast("Admin Test Complete — progress unchanged")
+      return
+    }
+    val current = state.progress
     val lvl = current.currentLevel
     val rewardCoins = current.adminConfig.levelWinCoins
     val nextUnlocked =
@@ -1033,6 +1119,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       )
     }
 
+    if (lvl == ReferralConstants.REQUIRED_LEVEL) {
+      reportLevel5CompletedForReferral()
+    }
+
     _uiState.update {
       it.copy(
         showWinModal = true,
@@ -1043,8 +1133,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun nextLevel() {
-    val currentLvl = _uiState.value.progress.currentLevel
+    val state = _uiState.value
+    val currentLvl = state.progress.currentLevel
     _uiState.update { it.copy(showWinModal = false) }
+    if (state.isAdminTestMode) {
+      if (currentLvl >= GameConstants.TOTAL_LEVELS) {
+        showToast("Admin Test reached Level 100")
+        navigateTo(ScreenRoute.HOME)
+      } else {
+        openGameForAdminTest(currentLvl + 1)
+      }
+      return
+    }
     if (currentLvl >= GameConstants.TOTAL_LEVELS) {
       showToast("All 100 Levels Completed!")
       navigateTo(ScreenRoute.LEVELS)
@@ -1216,6 +1316,35 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   fun closeLeaderboardModal() {
     _uiState.update { it.copy(showLeaderboardModal = false) }
+  }
+
+  fun openInviteFriendFromOffer() {
+    _uiState.update {
+      it.copy(
+        showSpecialOfferModal = false,
+        showInviteFriendModal = true,
+      )
+    }
+    val uid = _uiState.value.signedInUid
+    if (uid != null) {
+      ensureAndRegisterReferralCode(uid)
+      startInviteHistoryListener()
+    }
+  }
+
+  /**
+   * Persistent strictly alternating ad pattern for Special Offer -> Invite Friend:
+   * Click 1 (counter=0) -> AD, Click 2 (counter=1) -> No Ad, Click 3 (counter=2) -> AD, ...
+   */
+  fun consumeInviteFriendAdSlot(): Boolean {
+    val currentCounter = _uiState.value.progress.inviteFriendAdCounter.coerceAtLeast(0)
+    val shouldShowAd = ReferralHelpers.shouldShowInviteFriendAd(currentCounter)
+    saveProgress { it.copy(inviteFriendAdCounter = currentCounter + 1) }
+    return shouldShowAd
+  }
+
+  fun closeInviteFriendModal() {
+    _uiState.update { it.copy(showInviteFriendModal = false) }
   }
 
   fun openSettingsModal() {
@@ -1481,6 +1610,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         showToast("+$specialCoins Coins added!")
       }
       RewardType.DOUBLE_COINS -> {
+        if (state.isAdminTestMode) {
+          showToast("Admin Test Mode — rewards disabled")
+          return
+        }
         if (!state.doubleCoinsClaimedThisWin) {
           val mult = state.progress.adminConfig.doubleCoinMultiplier.coerceIn(2, 10)
           val extra = winCoins * (mult - 1)

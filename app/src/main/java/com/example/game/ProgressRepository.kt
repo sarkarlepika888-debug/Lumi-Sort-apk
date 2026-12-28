@@ -93,6 +93,13 @@ class ProgressRepository(private val context: Context) {
     val LAST_SEEN_NOTIF_ID = stringPreferencesKey("last_seen_notif_id")
     val DISMISSED_NOTIF_IDS = stringSetPreferencesKey("dismissed_notif_ids")
     val LAST_ADMIN_LEVEL_SYNC_ID = intPreferencesKey("last_admin_level_sync_id")
+    val INVITE_FRIEND_AD_COUNTER = intPreferencesKey("invite_friend_ad_counter")
+    val REFERRAL_CODE = stringPreferencesKey("referral_code")
+    val REFERRED_BY_CODE = stringPreferencesKey("referred_by_code")
+    val PENDING_DEEP_LINK_REF = stringPreferencesKey("pending_deep_link_ref")
+    val CLAIMED_REFERRAL_IDS = stringSetPreferencesKey("claimed_referral_ids")
+    val REFERRAL_TOTAL_POINTS_EARNED = intPreferencesKey("referral_total_points_earned")
+    val LEVEL_5_REFERRAL_REPORTED = booleanPreferencesKey("level_5_referral_reported")
   }
 
   val progressFlow: Flow<SavedProgress> =
@@ -118,6 +125,11 @@ class ProgressRepository(private val context: Context) {
         lastWinnerCoins = prefs[Keys.LAST_WINNER_COINS] ?: 0,
         lastWinnerPrize = prefs[Keys.LAST_WINNER_PRIZE] ?: 0,
         leaderboardAdCounter = (prefs[Keys.LEADERBOARD_AD_COUNTER] ?: 0).coerceAtLeast(0),
+        inviteFriendAdCounter = (prefs[Keys.INVITE_FRIEND_AD_COUNTER] ?: 0).coerceAtLeast(0),
+        referralCode = prefs[Keys.REFERRAL_CODE] ?: "",
+        referredByCode = prefs[Keys.REFERRED_BY_CODE] ?: "",
+        referralTotalPointsEarned = (prefs[Keys.REFERRAL_TOTAL_POINTS_EARNED] ?: 0).coerceAtLeast(0),
+        level5ReferralReported = prefs[Keys.LEVEL_5_REFERRAL_REPORTED] ?: false,
         currentLevel = maxOf(savedCurrent, highestUnlocked),
         unlockedLevel = highestUnlocked,
         completedLevels = completedSet,
@@ -227,6 +239,26 @@ class ProgressRepository(private val context: Context) {
     context.dataStore.edit { prefs -> prefs[Keys.LAST_ADMIN_LEVEL_SYNC_ID] = syncId }
   }
 
+  suspend fun getPendingDeepLinkRef(): String =
+    context.dataStore.data.first()[Keys.PENDING_DEEP_LINK_REF] ?: ""
+
+  suspend fun setPendingDeepLinkRef(code: String) {
+    context.dataStore.edit { prefs -> prefs[Keys.PENDING_DEEP_LINK_REF] = code.trim().uppercase() }
+  }
+
+  suspend fun getClaimedReferralIds(): Set<String> =
+    context.dataStore.data.first()[Keys.CLAIMED_REFERRAL_IDS]?.toSet() ?: emptySet()
+
+  suspend fun addClaimedReferralId(inviteeUid: String) {
+    val clean = inviteeUid.trim()
+    if (clean.isEmpty()) return
+    context.dataStore.edit { prefs ->
+      val next = (prefs[Keys.CLAIMED_REFERRAL_IDS]?.toMutableSet() ?: mutableSetOf())
+      next.add(clean)
+      prefs[Keys.CLAIMED_REFERRAL_IDS] = next
+    }
+  }
+
   /**
    * Atomically guarantees that each installation receives ONE random name and ONE random avatar
    * on first launch, and never regenerates or overwrites them on subsequent launches.
@@ -279,6 +311,15 @@ class ProgressRepository(private val context: Context) {
       prefs[Keys.LAST_WINNER_COINS] = progress.lastWinnerCoins
       prefs[Keys.LAST_WINNER_PRIZE] = progress.lastWinnerPrize
       prefs[Keys.LEADERBOARD_AD_COUNTER] = progress.leaderboardAdCounter.coerceAtLeast(0)
+      prefs[Keys.INVITE_FRIEND_AD_COUNTER] = progress.inviteFriendAdCounter.coerceAtLeast(0)
+      if (progress.referralCode.isNotBlank()) {
+        prefs[Keys.REFERRAL_CODE] = progress.referralCode.trim().uppercase()
+      }
+      if (progress.referredByCode.isNotBlank()) {
+        prefs[Keys.REFERRED_BY_CODE] = progress.referredByCode.trim().uppercase()
+      }
+      prefs[Keys.REFERRAL_TOTAL_POINTS_EARNED] = progress.referralTotalPointsEarned.coerceAtLeast(0)
+      prefs[Keys.LEVEL_5_REFERRAL_REPORTED] = progress.level5ReferralReported
       val existingUnlocked = (prefs[Keys.UNLOCKED_LEVEL] ?: 1).coerceIn(1, GameConstants.TOTAL_LEVELS)
       val completedNext =
         ((progress.completedLevels + progress.skippedLevels).maxOrNull()?.plus(1) ?: 1)

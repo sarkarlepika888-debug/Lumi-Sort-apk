@@ -29,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
@@ -124,40 +123,6 @@ fun HomeScreen(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         CoinPill(coins = coins, onClick = onOpenCoins)
-      }
-
-      // Live Cloud Announcement Banner
-      if (adminConfig.announcementEnabled && adminConfig.announcementText.isNotBlank()) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          modifier =
-            Modifier.fillMaxWidth()
-              .widthIn(max = 520.dp)
-              .clip(RoundedCornerShape(14.dp))
-              .background(
-                Brush.horizontalGradient(
-                  listOf(Color(0xFF0284C7).copy(alpha = 0.35f), Color(0xFF7C3AED).copy(alpha = 0.35f))
-                )
-              )
-              .border(1.dp, SkyAccent.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
-              .padding(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-          Icon(
-            imageVector = Icons.Filled.Campaign,
-            contentDescription = "Announcement",
-            tint = GoldAccent,
-            modifier = Modifier.size(18.dp),
-          )
-          Text(
-            text = adminConfig.announcementText,
-            color = Color.White,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-          )
-        }
       }
 
       // Stylized Title

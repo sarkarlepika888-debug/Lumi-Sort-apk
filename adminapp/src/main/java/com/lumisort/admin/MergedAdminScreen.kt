@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,12 +27,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
@@ -538,25 +542,52 @@ private fun AppAdminSection(
       }
     }
 
-    // Admin-Only Level Selector
+    // Level Manage (Admin Test/Preview Only — does not affect normal player progress)
     item {
+      @OptIn(ExperimentalLayoutApi::class)
       SectionCard(
-        title = "Admin-Only Level Selector",
-        subtitle = "Current Admin Level: Level ${state.adminCurrentLevel} (Unlocked: ${state.adminUnlockedLevel})",
+        title = "Level Manage",
+        subtitle = "Test any level (1–100) in your game app — normal players & points are never affected",
       ) {
+        val currentPick = (adminLevelText.toIntOrNull() ?: 1).coerceIn(1, 100)
+        Text(
+          text = "Current Admin Level: Level ${state.adminCurrentLevel} (Unlocked: ${state.adminUnlockedLevel})",
+          style = MaterialTheme.typography.labelSmall,
+          color = Color(0xFF475569),
+        )
+        Spacer(Modifier.height(6.dp))
         OutlinedTextField(
           value = adminLevelText,
           onValueChange = { adminLevelText = it.filter(Char::isDigit).take(3) },
-          label = { Text("Jump Admin Game to Level (1–100)") },
+          label = { Text("Select Level (1–100)") },
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
           singleLine = true,
           modifier = Modifier.fillMaxWidth().testTag("admin_level_input"),
         )
+        Slider(
+          value = currentPick.toFloat(),
+          onValueChange = { adminLevelText = it.toInt().coerceIn(1, 100).toString() },
+          valueRange = 1f..100f,
+          modifier = Modifier.fillMaxWidth().testTag("admin_level_slider"),
+        )
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          listOf(1, 5, 10, 25, 50, 75, 100).forEach { preset ->
+            FilterChip(
+              selected = currentPick == preset,
+              onClick = { adminLevelText = preset.toString() },
+              label = { Text("Lv $preset") },
+            )
+          }
+        }
+        Spacer(Modifier.height(8.dp))
         Button(
           onClick = { onSetAdminLevel((adminLevelText.toIntOrNull() ?: 1).coerceIn(1, 100)) },
           modifier = Modifier.fillMaxWidth().height(48.dp).testTag("apply_admin_level_button"),
           colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED)),
-        ) { Text("Load Level in Game", fontWeight = FontWeight.Bold) }
+        ) { Text("Confirm", fontWeight = FontWeight.Bold) }
       }
     }
 

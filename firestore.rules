@@ -1012,5 +1012,131 @@ service cloud.firestore {
 
       allow delete: if isAdmin();
     }
+
+    // 22. Referral Codes Registry (One code doc -> inviter UID; direct get only, no enumeration)
+    match /referral_codes/{code} {
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       code.matches('^[A-Z0-9]{6,16}$') &&
+                       incoming().keys().hasAll(['code', 'ownerUid', 'ownerName', 'createdAt']) &&
+                       incoming().keys().hasOnly(['code', 'ownerUid', 'ownerName', 'createdAt']) &&
+                       incoming().code == code &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().ownerName is string &&
+                       incoming().ownerName.size() >= 1 &&
+                       incoming().ownerName.size() <= 40 &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // 23. Referral Device Lock (Prevents duplicate referral rewards from the same device hash)
+    match /referral_devices/{deviceHash} {
+      allow get: if isSignedIn() && deviceHash.matches('^[a-f0-9]{64}$');
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       deviceHash.matches('^[a-f0-9]{64}$') &&
+                       incoming().keys().hasAll(['deviceHash', 'inviteeUid', 'inviterUid', 'referralCode', 'createdAt']) &&
+                       incoming().keys().hasOnly(['deviceHash', 'inviteeUid', 'inviterUid', 'referralCode', 'createdAt']) &&
+                       incoming().deviceHash == deviceHash &&
+                       incoming().inviteeUid == request.auth.uid &&
+                       incoming().inviterUid is string &&
+                       incoming().inviterUid != request.auth.uid &&
+                       incoming().referralCode is string &&
+                       incoming().referralCode.matches('^[A-Z0-9]{6,16}$') &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       !exists(/databases/$(database)/documents/referrals/$(request.auth.uid)) &&
+                       existsAfter(/databases/$(database)/documents/referrals/$(request.auth.uid));
+
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // 24. Referral Records (One doc per inviteeUid; Level 5 gate & single reward claim)
+    match /referrals/{inviteeUid} {
+      allow get: if isSignedIn() && isValidId(inviteeUid) &&
+                    (request.auth.uid == inviteeUid ||
+                     existing().inviterUid == request.auth.uid ||
+                     isAdmin());
+      allow list: if isSignedIn() &&
+                     (resource.data.inviterUid == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(inviteeUid) &&
+                       inviteeUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'inviteeUid', 'inviteeName', 'inviterUid', 'referralCode',
+                         'deviceHash', 'status', 'level5Completed', 'rewardClaimed',
+                         'rewardPoints', 'joinedAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'inviteeUid', 'inviteeName', 'inviterUid', 'referralCode',
+                         'deviceHash', 'status', 'level5Completed', 'rewardClaimed',
+                         'rewardPoints', 'joinedAt', 'updatedAt'
+                       ]) &&
+                       incoming().inviteeUid == request.auth.uid &&
+                       incoming().inviterUid is string &&
+                       incoming().inviterUid.size() >= 1 &&
+                       incoming().inviterUid != request.auth.uid &&
+                       incoming().inviteeName is string &&
+                       incoming().inviteeName.size() >= 1 &&
+                       incoming().inviteeName.size() <= 40 &&
+                       incoming().referralCode is string &&
+                       incoming().referralCode.matches('^[A-Z0-9]{6,16}$') &&
+                       incoming().deviceHash is string &&
+                       incoming().deviceHash.matches('^[a-f0-9]{64}$') &&
+                       incoming().status == 'joined' &&
+                       incoming().level5Completed == false &&
+                       incoming().rewardClaimed == false &&
+                       incoming().rewardPoints == 100 &&
+                       incoming().joinedAt is timestamp && incoming().joinedAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       exists(/databases/$(database)/documents/referral_codes/$(incoming().referralCode)) &&
+                       get(/databases/$(database)/documents/referral_codes/$(incoming().referralCode)).data.ownerUid == incoming().inviterUid &&
+                       !exists(/databases/$(database)/documents/referral_devices/$(incoming().deviceHash)) &&
+                       existsAfter(/databases/$(database)/documents/referral_devices/$(incoming().deviceHash));
+
+      // Two allowed transitions:
+      // (a) Invitee marks Level 5 completed once
+      // (b) Inviter claims the single 100-point reward once after Level 5 completed
+      allow update: if isSignedIn() && isValidId(inviteeUid) && (
+                       (
+                         request.auth.uid == inviteeUid &&
+                         existing().level5Completed == false &&
+                         incoming().level5Completed == true &&
+                         incoming().status == 'level5_completed' &&
+                         incoming().rewardClaimed == false &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'level5Completed', 'status', 'level5CompletedAt', 'updatedAt'
+                         ]) &&
+                         incoming().level5CompletedAt is timestamp &&
+                         incoming().level5CompletedAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time
+                       ) ||
+                       (
+                         request.auth.uid == existing().inviterUid &&
+                         existing().level5Completed == true &&
+                         existing().rewardClaimed == false &&
+                         incoming().rewardClaimed == true &&
+                         incoming().status == 'rewarded' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'rewardClaimed', 'status', 'rewardedAt', 'updatedAt'
+                         ]) &&
+                         incoming().rewardedAt is timestamp &&
+                         incoming().rewardedAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time
+                       )
+                     );
+
+      allow delete: if isAdmin();
+    }
   }
 }
