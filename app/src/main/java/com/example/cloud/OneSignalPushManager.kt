@@ -1,17 +1,23 @@
 package com.example.cloud
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
+import androidx.core.content.ContextCompat
+import com.example.BuildConfig
+import com.example.game.GameConstants
 import com.onesignal.OneSignal
+import com.onesignal.debug.LogLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Manages free closed-app push notifications via OneSignal Android SDK v5.
- * No Firebase Blaze plan is required. The App ID is cached locally and also
- * updated dynamically from Firestore `adminControls/global.onesignal_app_id`.
+ * Manages push notifications via OneSignal Android SDK v5.
+ * Uses only the public OneSignal App ID (never any REST API key or secret key).
  */
 object OneSignalPushManager {
   private const val TAG = "LumiSortOneSignal"
@@ -29,12 +35,29 @@ object OneSignalPushManager {
     return UUID_REGEX.matches(clean)
   }
 
+  /**
+   * OneSignal FCM payloads carry a JSON string under data["custom"] containing the "i" notification UUID.
+   * Custom FirebaseMessagingService handlers must skip these so OneSignal displays them cleanly.
+   */
+  fun isOneSignalPayload(data: Map<String, String>): Boolean {
+    val custom = data["custom"].orEmpty()
+    return custom.isNotEmpty() && (custom.contains("\"i\":") || custom.contains("\"i\" :"))
+  }
+
   fun getCachedAppId(context: Context): String {
     return context.applicationContext
       .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       .getString(KEY_ONESIGNAL_APP_ID, "")
       .orEmpty()
       .trim()
+  }
+
+  private fun resolveAppId(context: Context, candidate: String? = null): String {
+    val cleanCandidate = candidate?.trim().orEmpty()
+    if (isValidAppId(cleanCandidate)) return cleanCandidate
+    val cached = getCachedAppId(context)
+    if (isValidAppId(cached)) return cached
+    return GameConstants.DEFAULT_ONESIGNAL_APP_ID
   }
 
   private fun cacheAppId(context: Context, appId: String) {
@@ -45,11 +68,16 @@ object OneSignalPushManager {
       .apply()
   }
 
-  fun initFromCache(context: Context) {
-    val cached = getCachedAppId(context)
-    if (isValidAppId(cached)) {
-      initIfConfigured(context, cached, externalUserId = null)
+  fun initOnAppStart(context: Context) {
+    if (BuildConfig.DEBUG) {
+      runCatching { OneSignal.Debug.logLevel = LogLevel.VERBOSE }
     }
+    val resolvedId = resolveAppId(context)
+    initIfConfigured(context, resolvedId, externalUserId = null, requestPermissionIfNeeded = false)
+  }
+
+  fun initFromCache(context: Context) {
+    initOnAppStart(context)
   }
 
   fun initIfConfigured(
@@ -58,10 +86,10 @@ object OneSignalPushManager {
     externalUserId: String? = null,
     requestPermissionIfNeeded: Boolean = false,
   ) {
-    val cleanId = appId?.trim().orEmpty()
+    val appCtx = context.applicationContext
+    val cleanId = resolveAppId(appCtx, appId)
     if (!isValidAppId(cleanId)) return
 
-    val appCtx = context.applicationContext
     cacheAppId(appCtx, cleanId)
 
     synchronized(this) {
@@ -69,7 +97,7 @@ object OneSignalPushManager {
         runCatching {
           OneSignal.initWithContext(appCtx, cleanId)
           initializedAppId = cleanId
-          Log.i(TAG, "OneSignal initialized for closed-app push.")
+          Log.i(TAG, "OneSignal initialized for push notifications.")
         }.onFailure { err ->
           Log.w(TAG, "OneSignal init failed: ${err.message}")
           return
@@ -77,7 +105,13 @@ object OneSignalPushManager {
       }
     }
 
-    if (requestPermissionIfNeeded) {
+    val hasNotificationPermission =
+      Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(appCtx, Manifest.permission.POST_NOTIFICATIONS) ==
+          PackageManager.PERMISSION_GRANTED
+    if (hasNotificationPermission) {
+      runCatching { OneSignal.User.pushSubscription.optIn() }
+    } else if (requestPermissionIfNeeded) {
       scope.launch {
         runCatching {
           if (!OneSignal.Notifications.permission) {
@@ -96,6 +130,12 @@ object OneSignalPushManager {
         Log.w(TAG, "OneSignal login failed: ${err.message}")
       }
     }
+  }
+
+  fun onNotificationPermissionGranted(context: Context, externalUserId: String? = null) {
+    val appCtx = context.applicationContext
+    initIfConfigured(appCtx, resolveAppId(appCtx), externalUserId, requestPermissionIfNeeded = false)
+    runCatching { OneSignal.User.pushSubscription.optIn() }
   }
 
   fun logoutUser() {

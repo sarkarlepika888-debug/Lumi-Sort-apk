@@ -17,6 +17,7 @@ object GameConstants {
   const val DEFAULT_BANNER_ID = "ca-app-pub-6686907987632310/7563310455"
   const val DEFAULT_INTERSTITIAL_ID = "ca-app-pub-6686907987632310/4729263558"
   const val DEFAULT_REWARDED_ID = "ca-app-pub-6686907987632310/9761419762"
+  const val DEFAULT_ONESIGNAL_APP_ID = "c4028b6e-6036-4e89-b368-ba85ce21aeca"
 
   // Official Google AdMob test unit IDs — used ONLY when Admin enables Test Ads for Admin device
   const val TEST_BANNER_ID = "ca-app-pub-3940256099942544/6300978111"
@@ -310,7 +311,7 @@ data class AdminConfig(
   val updateVersion: String = "",
   val updateMessage: String = "",
   val updateLink: String = "",
-  val oneSignalAppId: String = "",
+  val oneSignalAppId: String = GameConstants.DEFAULT_ONESIGNAL_APP_ID,
 )
 
 data class CloudLeaderboardPlayer(

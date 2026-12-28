@@ -80,6 +80,10 @@ class LumiSortMessagingService : FirebaseMessagingService() {
   override fun onMessageReceived(remoteMessage: RemoteMessage) {
     super.onMessageReceived(remoteMessage)
     val data = remoteMessage.data
+    if (OneSignalPushManager.isOneSignalPayload(data)) {
+      Log.d(TAG, "Skipping OneSignal payload so OneSignal SDK handles it.")
+      return
+    }
     val action = data["action"].orEmpty().trim().lowercase()
 
     if (action == ACTION_DELETE_NOTIFICATION) {

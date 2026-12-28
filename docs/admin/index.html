@@ -1561,7 +1561,7 @@
               </div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.8 • 30 MB)</button>
+                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.9 • 31 MB)</button>
                 <button id="useGithubLatestApkBtn" class="btn btn-ghost btn-sm" type="button">Use GitHub Release Latest Link</button>
               </div>
 
@@ -1586,7 +1586,7 @@
                 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end;">
                   <div class="field" style="margin-bottom:0;">
                     <label for="apkFileSizeInput">File Size</label>
-                    <input id="apkFileSizeInput" class="input" type="text" maxlength="40" placeholder="30 MB" required />
+                    <input id="apkFileSizeInput" class="input" type="text" maxlength="40" placeholder="31 MB" required />
                   </div>
                   <div>
                     <label class="btn btn-ghost btn-sm" style="cursor:pointer;width:100%;min-height:42px;display:flex;align-items:center;justify-content:center;" title="Reads file size locally on your device only — does NOT upload the APK">
@@ -2199,7 +2199,7 @@
 
               <div class="field">
                 <label for="update_version">Version</label>
-                <input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.8" />
+                <input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.9" />
               </div>
 
               <div class="field">
@@ -2230,7 +2230,7 @@
               <div id="newUpdatePreviewBox" style="background:#0f172a; color:#f8fafc; border-radius:16px; padding:22px; text-align:center; border:1px solid #334155;">
                 <div style="font-size:12px; font-weight:800; color:#34d399; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;" id="previewUpdateState">Currently OFF (Hidden)</div>
                 <div style="font-size:19px; font-weight:900; margin-bottom:4px;">New Update Available</div>
-                <div style="font-size:13px; font-weight:800; color:#fbbf24; margin-bottom:10px;" id="previewUpdateVersion">Version 1.0.8</div>
+                <div style="font-size:13px; font-weight:800; color:#fbbf24; margin-bottom:10px;" id="previewUpdateVersion">Version 1.0.9</div>
                 <div style="font-size:13.5px; color:#cbd5e1; margin-bottom:16px;" id="previewUpdateMessage">A newer version of LumiSort is ready with improvements and fixes.</div>
                 <div style="display:inline-block; background:#10b981; color:#fff; font-weight:800; padding:10px 22px; border-radius:10px; font-size:13.5px;">Get It</div>
               </div>
@@ -3116,7 +3116,7 @@
 
     function renderNewUpdateStatusUI() {
       const enabled = Boolean($("new_update_enabled")?.checked);
-      const version = ($("update_version")?.value || "").trim() || "1.0.8";
+      const version = ($("update_version")?.value || "").trim() || "1.0.9";
       const message = ($("update_message")?.value || "").trim() || "A newer version of LumiSort is ready with improvements and fixes.";
       if ($("newUpdateStatusBadge")) {
         $("newUpdateStatusBadge").textContent = enabled ? "ON — LIVE" : "OFF — HIDDEN";
@@ -5154,21 +5154,21 @@
     if ($("useRepoPagesApkBtn")) {
       $("useRepoPagesApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = REPO_PAGES_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.8";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "9";
-        if ($("apkFileSizeInput")) $("apkFileSizeInput").value = "30 MB";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.9";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "10";
+        if ($("apkFileSizeInput")) $("apkFileSizeInput").value = "31 MB";
         if ($("apkReleaseNotesInput") && !$("apkReleaseNotesInput").value) {
           $("apkReleaseNotesInput").value = "Official LumiSort Android APK — 100 levels, daily rewards, coins leaderboard, and collectible glasses.";
         }
-        showToast("Filled current repo APK link (30 MB) — tap PUBLISH APK LIVE.");
+        showToast("Filled current repo APK link (31 MB) — tap PUBLISH APK LIVE.");
       });
     }
     if ($("useGithubLatestApkBtn")) {
       $("useGithubLatestApkBtn").addEventListener("click", () => {
         if ($("apkUrlInput")) $("apkUrlInput").value = GITHUB_LATEST_APK_URL;
-        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.8";
-        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "9";
-        if ($("apkFileSizeInput") && !$("apkFileSizeInput").value) $("apkFileSizeInput").value = "30 MB";
+        if ($("apkVersionNameInput") && !$("apkVersionNameInput").value) $("apkVersionNameInput").value = "1.0.9";
+        if ($("apkVersionCodeInput") && !$("apkVersionCodeInput").value) $("apkVersionCodeInput").value = "10";
+        if ($("apkFileSizeInput") && !$("apkFileSizeInput").value) $("apkFileSizeInput").value = "31 MB";
         showToast("Filled GitHub Releases latest link — verify release exists, then publish.");
       });
     }
@@ -5192,8 +5192,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.8").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 9),
+              versionName: String(old.versionName || "1.0.9").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 10),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -5249,8 +5249,8 @@
             const old = liveState.publishedApk;
             await addDoc(collection(db, "apk_release_history"), {
               downloadUrl: String(old.downloadUrl).slice(0, 500),
-              versionName: String(old.versionName || "1.0.8").slice(0, 40),
-              versionCode: clampInt(old.versionCode, 1, 1000000, 9),
+              versionName: String(old.versionName || "1.0.9").slice(0, 40),
+              versionCode: clampInt(old.versionCode, 1, 1000000, 10),
               fileSize: String(old.fileSize || "—").slice(0, 40),
               releaseNotes: String(old.releaseNotes || "").slice(0, 1000),
               publishedAt: old.publishedAt || serverTimestamp(),
@@ -5615,7 +5615,7 @@
     if ($("fillUpdateApkLinkBtn")) {
       $("fillUpdateApkLinkBtn").addEventListener("click", () => {
         if ($("update_link")) $("update_link").value = WEBSITE_DOWNLOAD_PAGE_URL;
-        if ($("update_version") && !$("update_version").value) $("update_version").value = "1.0.8";
+        if ($("update_version") && !$("update_version").value) $("update_version").value = "1.0.9";
         renderNewUpdateStatusUI();
         markDirty(true);
         showToast("Filled website download page link — tap Send / Publish Update to notify app users.");

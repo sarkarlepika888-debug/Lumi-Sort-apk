@@ -409,11 +409,9 @@ fun LumiSortApp(
     rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
       if (granted) {
         viewModel.syncFcmToken()
-        OneSignalPushManager.initIfConfigured(
+        OneSignalPushManager.onNotificationPermissionGranted(
           context = context,
-          appId = admin.oneSignalAppId,
           externalUserId = uiState.signedInUid,
-          requestPermissionIfNeeded = false,
         )
       }
     }
@@ -433,6 +431,11 @@ fun LumiSortApp(
       runCatching {
         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
       }
+    } else {
+      OneSignalPushManager.onNotificationPermissionGranted(
+        context = context,
+        externalUserId = uiState.signedInUid,
+      )
     }
   }
 

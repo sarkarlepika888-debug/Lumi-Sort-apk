@@ -8,6 +8,6 @@ class LumiSortApplication : Application() {
   override fun onCreate() {
     super.onCreate()
     LumiSortMessagingService.createPushNotificationChannel(this)
-    OneSignalPushManager.initFromCache(this)
+    OneSignalPushManager.initOnAppStart(this)
   }
 }

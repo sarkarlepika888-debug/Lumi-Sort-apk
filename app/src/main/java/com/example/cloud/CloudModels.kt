@@ -93,7 +93,7 @@ data class CloudAdminControlsDoc(
       updateVersion = update_version.trim().take(40),
       updateMessage = update_message.trim().take(400),
       updateLink = update_link.trim().take(500),
-      oneSignalAppId = onesignal_app_id.trim().take(80),
+      oneSignalAppId = onesignal_app_id.trim().take(80).ifBlank { GameConstants.DEFAULT_ONESIGNAL_APP_ID },
     )
 }
 

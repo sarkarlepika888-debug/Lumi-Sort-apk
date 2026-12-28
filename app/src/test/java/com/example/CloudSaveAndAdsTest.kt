@@ -306,11 +306,21 @@ class CloudSaveAndAdsTest {
 
   @Test
   fun oneSignalAppIdValidationAcceptsValidUuidOnly() {
+    assertTrue(com.example.cloud.OneSignalPushManager.isValidAppId(com.example.game.GameConstants.DEFAULT_ONESIGNAL_APP_ID))
     assertTrue(com.example.cloud.OneSignalPushManager.isValidAppId("12345678-1234-1234-1234-123456789abc"))
     assertTrue(com.example.cloud.OneSignalPushManager.isValidAppId("  ABCDEF01-2345-6789-abcd-EF0123456789  "))
     assertFalse(com.example.cloud.OneSignalPushManager.isValidAppId(""))
     assertFalse(com.example.cloud.OneSignalPushManager.isValidAppId(null))
     assertFalse(com.example.cloud.OneSignalPushManager.isValidAppId("not-a-uuid"))
     assertFalse(com.example.cloud.OneSignalPushManager.isValidAppId("12345678-1234-1234-1234-123456789ab"))
+  }
+
+  @Test
+  fun oneSignalPayloadFilterDetectsCustomNotificationId() {
+    assertTrue(com.example.cloud.OneSignalPushManager.isOneSignalPayload(mapOf("custom" to "{\"i\":\"abc-123\"}")))
+    assertTrue(com.example.cloud.OneSignalPushManager.isOneSignalPayload(mapOf("custom" to "{\"i\" : \"abc-123\"}")))
+    assertFalse(com.example.cloud.OneSignalPushManager.isOneSignalPayload(mapOf("title" to "Hi", "message" to "Hello")))
+    assertFalse(com.example.cloud.OneSignalPushManager.isOneSignalPayload(mapOf("custom" to "plain-text")))
+    assertFalse(com.example.cloud.OneSignalPushManager.isOneSignalPayload(emptyMap()))
   }
 }

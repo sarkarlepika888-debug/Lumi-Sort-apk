@@ -176,7 +176,7 @@ class ProgressRepository(private val context: Context) {
             updateVersion = prefs[Keys.UPDATE_VERSION] ?: "",
             updateMessage = prefs[Keys.UPDATE_MESSAGE] ?: "",
             updateLink = prefs[Keys.UPDATE_LINK] ?: "",
-            oneSignalAppId = prefs[Keys.ONESIGNAL_APP_ID] ?: "",
+            oneSignalAppId = prefs[Keys.ONESIGNAL_APP_ID]?.trim().orEmpty().ifBlank { GameConstants.DEFAULT_ONESIGNAL_APP_ID },
           ),
       )
     }
