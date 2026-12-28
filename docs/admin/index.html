@@ -1568,7 +1568,7 @@
               </div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.11 • 31 MB)</button>
+                <button id="useRepoPagesApkBtn" class="btn btn-ghost btn-sm" type="button">Use Current Repo APK (v1.0.12 • 31 MB)</button>
                 <button id="useGithubLatestApkBtn" class="btn btn-ghost btn-sm" type="button">Use GitHub Release Latest Link</button>
               </div>
 
@@ -2206,7 +2206,7 @@
 
               <div class="field">
                 <label for="update_version">Version</label>
-                <input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.11" />
+                <input id="update_version" class="input" type="text" maxlength="40" placeholder="e.g. 1.0.12" />
               </div>
 
               <div class="field">
@@ -2237,7 +2237,7 @@
               <div id="newUpdatePreviewBox" style="background:#0f172a; color:#f8fafc; border-radius:16px; padding:22px; text-align:center; border:1px solid #334155;">
                 <div style="font-size:12px; font-weight:800; color:#34d399; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;" id="previewUpdateState">Currently OFF (Hidden)</div>
                 <div style="font-size:19px; font-weight:900; margin-bottom:4px;">New Update Available</div>
-                <div style="font-size:13px; font-weight:800; color:#fbbf24; margin-bottom:10px;" id="previewUpdateVersion">Version 1.0.11</div>
+                <div style="font-size:13px; font-weight:800; color:#fbbf24; margin-bottom:10px;" id="previewUpdateVersion">Version 1.0.12</div>
                 <div style="font-size:13.5px; color:#cbd5e1; margin-bottom:16px;" id="previewUpdateMessage">A newer version of LumiSort is ready with improvements and fixes.</div>
                 <div style="display:inline-block; background:#10b981; color:#fff; font-weight:800; padding:10px 22px; border-radius:10px; font-size:13.5px;">Get It</div>
               </div>
@@ -2263,7 +2263,7 @@
               <span class="tag" id="oneSignalStatusBadge">SETUP NEEDED</span>
             </div>
             <div class="web-note-warn" style="margin-bottom:12px;">
-              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>LumiSort Admin App APK (v1.3.3)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
+              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>LumiSort Admin App APK (v1.3.4)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
             </div>
             <form id="oneSignalConfigForm">
               <div class="toggle-row" style="margin-bottom:10px;">
@@ -2688,6 +2688,32 @@
             </div>
           </div>
 
+          <div class="card" style="margin-top:16px;">
+            <div class="card-head">
+              <div>
+                <h3>Admin App Email &amp; Password Login (No Google Popup)</h3>
+                <small>Link your existing admin password once so the Android Admin App logs in with email + password only</small>
+              </div>
+              <span class="tag" id="adminEmailLinkBadge">ONE-TIME</span>
+            </div>
+            <p style="font-size:12.5px;color:var(--text-muted);line-height:1.5;margin:0 0 12px;">
+              <strong>Step 1:</strong> In Firebase Console → Authentication → Sign-in method, turn ON <strong>Email/Password</strong>.<br />
+              <strong>Step 2:</strong> Enter your <strong>existing admin password</strong> below (it is never stored in plain text) to link it to <strong>sarkarlepika888@gmail.com</strong>.
+            </p>
+            <form id="linkAdminAppPwForm" autocomplete="off">
+              <div class="field">
+                <label for="linkAdminAppPwInput">Existing Admin Password (minimum 6 characters for Firebase Auth)</label>
+                <div class="pw-wrap">
+                  <input id="linkAdminAppPwInput" class="input masked-input" type="text" autocomplete="off" spellcheck="false" maxlength="128" placeholder="Enter your existing admin password" />
+                  <button type="button" class="eye-toggle-btn" data-target="linkAdminAppPwInput" aria-label="Show password" aria-pressed="false"></button>
+                </div>
+              </div>
+              <div id="linkAdminAppPwError" class="error-box hidden" style="margin-bottom:10px;"></div>
+              <div id="linkAdminAppPwSuccess" class="verified-badge hidden" style="margin-bottom:10px;"></div>
+              <button id="linkAdminAppPwBtn" class="btn btn-primary" type="submit" style="width:100%;">Link Password for Admin App</button>
+            </form>
+          </div>
+
           <!-- DANGER ZONE: RESET SETUP (ONLY visible inside admin panel AFTER login) -->
           <div class="card danger-zone-card">
             <div class="card-head" style="margin-bottom:8px;">
@@ -2760,6 +2786,9 @@
       setPersistence,
       browserLocalPersistence,
       GoogleAuthProvider,
+      EmailAuthProvider,
+      linkWithCredential,
+      updatePassword,
       signInWithPopup,
       reauthenticateWithPopup,
       signOut,
@@ -3169,7 +3198,7 @@
 
     function renderNewUpdateStatusUI() {
       const enabled = Boolean($("new_update_enabled")?.checked);
-      const version = ($("update_version")?.value || "").trim() || "1.0.11";
+      const version = ($("update_version")?.value || "").trim() || "1.0.12";
       const message = ($("update_message")?.value || "").trim() || "A newer version of LumiSort is ready with improvements and fixes.";
       if ($("newUpdateStatusBadge")) {
         $("newUpdateStatusBadge").textContent = enabled ? "ON — LIVE" : "OFF — HIDDEN";
@@ -5595,7 +5624,7 @@
         return {
           pushProvider: "onesignal",
           pushStatus: "failed",
-          pushError: "Browser blocked request (CORS). Send from Admin App APK (v1.3.3) or OneSignal Dashboard for direct background push.",
+          pushError: "Browser blocked request (CORS). Send from Admin App APK (v1.3.4) or OneSignal Dashboard for direct background push.",
         };
       }
     }
@@ -6566,6 +6595,79 @@
         if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Save / Enter"; }
       }
     });
+
+    if ($("linkAdminAppPwForm")) {
+      $("linkAdminAppPwForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errEl = $("linkAdminAppPwError");
+        const okEl = $("linkAdminAppPwSuccess");
+        const btn = $("linkAdminAppPwBtn");
+        if (errEl) errEl.classList.add("hidden");
+        if (okEl) okEl.classList.add("hidden");
+
+        const user = auth.currentUser;
+        if (!user || !user.email) {
+          if (errEl) { errEl.textContent = "Sign in as the owner account first."; errEl.classList.remove("hidden"); }
+          return;
+        }
+        const rawPw = String($("linkAdminAppPwInput")?.value || "");
+        const cleanPw = normalizePasswordUnicode(rawPw);
+        if (!cleanPw) {
+          if (errEl) { errEl.textContent = "Enter your existing admin password."; errEl.classList.remove("hidden"); }
+          return;
+        }
+        const matchesSaved = await verifySecretAgainstDoc(rawPw, false);
+        if (!matchesSaved) {
+          if (errEl) { errEl.textContent = "That did not match your saved admin password. Nothing was changed."; errEl.classList.remove("hidden"); }
+          return;
+        }
+        if (cleanPw.length < 6) {
+          if (errEl) { errEl.textContent = "Firebase Email/Password requires at least 6 characters. Update your admin password to 6+ characters first using Change Password above."; errEl.classList.remove("hidden"); }
+          return;
+        }
+
+        if (btn) { btn.disabled = true; btn.textContent = "Linking..."; }
+        try {
+          const cred = EmailAuthProvider.credential(user.email, cleanPw);
+          try {
+            await linkWithCredential(user, cred);
+          } catch (linkErr) {
+            if (linkErr?.code === "auth/requires-recent-login") {
+              const reAuthProvider = new GoogleAuthProvider();
+              reAuthProvider.setCustomParameters({ login_hint: user.email });
+              await reauthenticateWithPopup(user, reAuthProvider);
+              try {
+                await linkWithCredential(user, cred);
+              } catch (retryErr) {
+                if (retryErr?.code === "auth/provider-already-linked") {
+                  await updatePassword(user, cleanPw);
+                } else {
+                  throw retryErr;
+                }
+              }
+            } else if (linkErr?.code === "auth/provider-already-linked") {
+              await updatePassword(user, cleanPw);
+            } else {
+              throw linkErr;
+            }
+          }
+          if ($("linkAdminAppPwInput")) $("linkAdminAppPwInput").value = "";
+          if ($("adminEmailLinkBadge")) $("adminEmailLinkBadge").textContent = "LINKED";
+          if (okEl) {
+            okEl.textContent = `Linked! You can now sign in to LumiSort Admin App (v1.3.4) using ${user.email} and your existing admin password — no Google popup.`;
+            okEl.classList.remove("hidden");
+          }
+          showToast("Admin App Email/Password login linked!");
+        } catch (err) {
+          const msg = err?.code === "auth/operation-not-allowed"
+            ? "Turn ON Email/Password in Firebase Console → Authentication → Sign-in method first, then click again."
+            : (err?.message || "Could not link Email/Password login.");
+          if (errEl) { errEl.textContent = msg; errEl.classList.remove("hidden"); }
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = "Link Password for Admin App"; }
+        }
+      });
+    }
 
     async function bootAdminAuth() {
       // Wait for persistent local auth restoration BEFORE deciding any screen — prevents ANY Google Sign-In flash!

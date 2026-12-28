@@ -813,6 +813,8 @@ fun LumiSortApp(
           signedInEmail = uiState.signedInEmail,
           pendingCloudSync = uiState.pendingCloudSync,
           isCloudSyncing = uiState.isCloudSyncing,
+          isAdminVerified = uiState.isAdminVerified,
+          currentLevel = uiState.progress.currentLevel,
           onSaveProfile = { name, avatar ->
             viewModel.updatePlayerProfile(name, avatar)
           },
@@ -820,6 +822,7 @@ fun LumiSortApp(
           onGoogleSignIn = { triggerGoogleSignIn() },
           onSignOut = { triggerSignOut() },
           onSyncNow = { viewModel.manualCloudSyncNow() },
+          onApplyOwnerLevel = { level -> viewModel.applyOwnerLevelFromGame(level) },
           onDismiss = { viewModel.closeSettingsModal() },
         )
       }

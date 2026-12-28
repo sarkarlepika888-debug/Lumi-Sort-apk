@@ -1,23 +1,12 @@
 package com.lumisort.admin
 
-import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
-import androidx.credentials.ClearCredentialStateRequest
-import androidx.credentials.CredentialManager
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
-import androidx.credentials.exceptions.NoCredentialException
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.firestore.FirebaseFirestore
 import java.security.MessageDigest
 import java.text.Normalizer
@@ -102,115 +91,81 @@ object AdminFirebase {
     return false
   }
 
+  fun mapEmailPasswordAuthError(errorCode: String?, rawMessage: String?): String =
+    when (errorCode) {
+      "ERROR_OPERATION_NOT_ALLOWED" ->
+        "Email/Password sign-in is disabled. Enable it in Firebase Console → Authentication → Sign-in method."
+      "ERROR_USER_NOT_FOUND" ->
+        "No Email/Password login found for this account yet. Link your password once in Web Admin → Profile."
+      "ERROR_WRONG_PASSWORD", "ERROR_INVALID_CREDENTIAL" ->
+        "Email/Password did not match. Make sure Email/Password is linked to $OWNER_EMAIL in Web Admin → Profile using your existing password."
+      "ERROR_INVALID_EMAIL" ->
+        "Please enter a valid owner email address."
+      "ERROR_WEAK_PASSWORD" ->
+        "Firebase Email/Password requires at least 6 characters."
+      "ERROR_TOO_MANY_REQUESTS" ->
+        "Too many failed attempts. Wait a minute and try again."
+      "ERROR_NETWORK_REQUEST_FAILED" ->
+        "No internet connection. Please check your network and try again."
+      else ->
+        rawMessage?.takeIf { it.isNotBlank() }
+          ?: "Login failed. Check your email, password, and internet connection."
+    }
+
   private fun sha256Hex(input: String): String {
     val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
     return digest.joinToString("") { "%02x".format(it) }
   }
 }
 
-tailrec fun Context?.findActivity(): Activity? =
-  when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-  }
-
-fun attemptSilentAdminSignIn(
+suspend fun signInAdminWithEmailPassword(
   context: Context,
-  credentialManager: CredentialManager,
-  scope: CoroutineScope,
-  onRestored: () -> Unit,
-) {
-  if (runCatching { AdminFirebase.auth(context).currentUser != null }.getOrDefault(true)) return
-  val activity = context.findActivity() ?: return
-  val clientId = runCatching { context.getString(R.string.default_web_client_id) }.getOrNull() ?: return
-  val googleIdOption =
-    GetGoogleIdOption.Builder()
-      .setServerClientId(clientId)
-      .setFilterByAuthorizedAccounts(true)
-      .setAutoSelectEnabled(true)
-      .build()
-  val request = GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build()
-  scope.launch {
-    try {
-      val cred = credentialManager.getCredential(activity, request).credential
-      if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-        val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-        AdminFirebase.auth(context)
-          .signInWithCredential(GoogleAuthProvider.getCredential(token, null))
-          .await()
-        onRestored()
-      }
-    } catch (_: NoCredentialException) {
-      // No previously authorized account — stay silent
-    } catch (_: GetCredentialCancellationException) {
-      // Dismissed — stay silent
-    } catch (e: CancellationException) {
-      throw e
-    } catch (_: Exception) {
-      // Stay silent on background restore attempt
-    }
+  email: String,
+  password: String,
+): Result<Unit> {
+  val cleanEmail = email.trim()
+  val cleanPw = AdminFirebase.normalizePasswordUnicode(password)
+  if (!AdminFirebase.isOwnerEmail(cleanEmail)) {
+    return Result.failure(
+      IllegalArgumentException("Access denied. Only ${AdminFirebase.OWNER_EMAIL} can sign in.")
+    )
   }
-}
-
-fun launchGoogleSignIn(
-  context: Context,
-  credentialManager: CredentialManager,
-  scope: CoroutineScope,
-  onSuccess: () -> Unit,
-  onError: (String) -> Unit,
-) {
-  val activity =
-    context.findActivity()
-      ?: run {
-        onError("Unable to open Google Sign-In right now.")
-        return
-      }
-  val clientId = context.getString(R.string.default_web_client_id)
-  val option = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
-  val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
-  scope.launch {
-    try {
-      val cred = credentialManager.getCredential(activity, request).credential
-      if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-        val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-        AdminFirebase.auth(context)
-          .signInWithCredential(GoogleAuthProvider.getCredential(token, null))
-          .await()
-        onSuccess()
-      } else {
-        onError("Unexpected Google credential returned.")
-      }
-    } catch (_: GetCredentialCancellationException) {
-      onError("Google Sign-In was cancelled. Tap Verify Google Account to try again.")
-    } catch (_: NoCredentialException) {
-      onError("No Google account found on this phone. Add your owner Google account in Settings.")
-    } catch (_: GetCredentialProviderConfigurationException) {
-      onError("Google Play Services is unavailable on this device.")
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      val raw = e.localizedMessage.orEmpty()
-      val friendly =
-        if (raw.contains("28444") || raw.contains("DEVELOPER_ERROR", ignoreCase = true) || raw.contains("reauth", ignoreCase = true)) {
-          "Google Sign-In app config mismatch (${e.localizedMessage ?: "error"}). Register package com.aistudio.lumisortadmin.xkpqzr in Firebase Console or use the Web Admin Panel."
-        } else {
-          raw.ifBlank { "Google Sign-In failed." }
-        }
-      onError(friendly)
-    }
+  if (cleanPw.isEmpty()) {
+    return Result.failure(IllegalArgumentException("Please enter your password."))
+  }
+  return try {
+    AdminFirebase.auth(context)
+      .signInWithEmailAndPassword(cleanEmail, cleanPw)
+      .await()
+    Result.success(Unit)
+  } catch (e: CancellationException) {
+    throw e
+  } catch (e: FirebaseAuthInvalidUserException) {
+    Result.failure(
+      IllegalStateException(AdminFirebase.mapEmailPasswordAuthError(e.errorCode, e.localizedMessage))
+    )
+  } catch (e: FirebaseAuthInvalidCredentialsException) {
+    Result.failure(
+      IllegalStateException(AdminFirebase.mapEmailPasswordAuthError(e.errorCode, e.localizedMessage))
+    )
+  } catch (e: FirebaseAuthException) {
+    Result.failure(
+      IllegalStateException(AdminFirebase.mapEmailPasswordAuthError(e.errorCode, e.localizedMessage))
+    )
+  } catch (e: Exception) {
+    Result.failure(
+      IllegalStateException(AdminFirebase.mapEmailPasswordAuthError(null, e.localizedMessage))
+    )
   }
 }
 
 fun signOutAdmin(
   context: Context,
-  credentialManager: CredentialManager,
   scope: CoroutineScope,
   onDone: () -> Unit,
 ) {
   scope.launch {
     withContext(NonCancellable) {
-      runCatching { credentialManager.clearCredentialState(ClearCredentialStateRequest()) }
       runCatching { AdminFirebase.auth(context).signOut() }
       onDone()
     }

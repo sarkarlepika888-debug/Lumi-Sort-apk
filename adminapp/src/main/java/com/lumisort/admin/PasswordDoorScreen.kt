@@ -49,22 +49,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * 100% private stealth login screen:
- * Plain white full screen with ONLY:
- * 1. One password input box ("Enter Password")
- * 2. One "Submit" button
- * Plus a tiny hidden "." dot in the bottom-right corner for private owner recovery / sign-in.
+ * Private Admin App login screen — NO Google Sign-In popup.
+ * - AUTH_GATE (signed out): Owner Email + existing Admin Password -> direct Firebase Auth login + hash check.
+ * - PASSWORD_GATE (already authenticated): Stealth white single password box + Submit button.
  */
 @Composable
 fun PasswordDoorScreen(
   state: AdminUiState,
-  onGoogleSignIn: () -> Unit,
+  onEmailPasswordSignIn: (email: String, password: String) -> Unit,
   onSignOut: () -> Unit,
   onUnlock: (String) -> Unit,
   onHintUnlock: (String) -> Unit,
   onSetupAdmin: (adminPw: String, confirmPw: String, hint: String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  var emailInput by remember { mutableStateOf(state.signedInEmail ?: AdminFirebase.OWNER_EMAIL) }
   var password by remember { mutableStateOf("") }
   var confirmAdmin by remember { mutableStateOf("") }
   var hint by remember { mutableStateOf("") }
@@ -74,7 +73,17 @@ fun PasswordDoorScreen(
   var showRecoveryDialog by remember { mutableStateOf(false) }
   var showSetupMode by remember { mutableStateOf(false) }
 
+  val isAuthGate = state.door == AdminDoor.AUTH_GATE
   val isFirstTimeSetup = state.door == AdminDoor.PASSWORD_GATE && !state.isSecurityConfigured
+
+  fun submitCurrent() {
+    when {
+      isAuthGate -> onEmailPasswordSignIn(emailInput, password)
+      isFirstTimeSetup && showSetupMode -> onSetupAdmin(password, confirmAdmin, hint)
+      isFirstTimeSetup -> showSetupMode = true
+      else -> onUnlock(password)
+    }
+  }
 
   Box(
     modifier = modifier.fillMaxSize().background(Color.White),
@@ -88,9 +97,52 @@ fun PasswordDoorScreen(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.Center,
     ) {
+      if (isAuthGate) {
+        Text(
+          text = "Owner Login",
+          color = Color(0xFF111827),
+          fontSize = 22.sp,
+          fontWeight = FontWeight.ExtraBold,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+          text = "Sign in with your owner email and admin password",
+          color = Color(0xFF64748B),
+          fontSize = 12.5.sp,
+          textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(16.dp))
+        OutlinedTextField(
+          value = emailInput,
+          onValueChange = { emailInput = it },
+          label = { Text("Owner Email") },
+          placeholder = { Text(AdminFirebase.OWNER_EMAIL, color = Color(0xFF94A3B8)) },
+          keyboardOptions =
+            KeyboardOptions(
+              keyboardType = KeyboardType.Email,
+              capitalization = KeyboardCapitalization.None,
+              autoCorrectEnabled = false,
+              imeAction = ImeAction.Next,
+            ),
+          singleLine = true,
+          shape = RoundedCornerShape(10.dp),
+          colors =
+            OutlinedTextFieldDefaults.colors(
+              focusedBorderColor = Color(0xFF111827),
+              unfocusedBorderColor = Color(0xFFD1D5DB),
+              focusedTextColor = Color(0xFF111827),
+              unfocusedTextColor = Color(0xFF111827),
+              cursorColor = Color(0xFF111827),
+            ),
+          modifier = Modifier.fillMaxWidth().testTag("door_email_input"),
+        )
+        Spacer(Modifier.height(10.dp))
+      }
+
       OutlinedTextField(
         value = password,
         onValueChange = { password = it },
+        label = if (isAuthGate) ({ Text("Admin Password") }) else null,
         placeholder = { Text("Enter Password", color = Color(0xFF94A3B8)) },
         visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = {
@@ -109,18 +161,7 @@ fun PasswordDoorScreen(
             autoCorrectEnabled = false,
             imeAction = ImeAction.Done,
           ),
-        keyboardActions =
-          KeyboardActions(
-            onDone = {
-              if (!isFirstTimeSetup || showSetupMode) {
-                if (isFirstTimeSetup) {
-                  onSetupAdmin(password, confirmAdmin, hint)
-                } else {
-                  onUnlock(password)
-                }
-              }
-            }
-          ),
+        keyboardActions = KeyboardActions(onDone = { submitCurrent() }),
         singleLine = true,
         shape = RoundedCornerShape(10.dp),
         colors =
@@ -173,17 +214,7 @@ fun PasswordDoorScreen(
       Spacer(Modifier.height(14.dp))
 
       Button(
-        onClick = {
-          if (state.door == AdminDoor.AUTH_GATE) {
-            onUnlock(password)
-          } else if (isFirstTimeSetup && showSetupMode) {
-            onSetupAdmin(password, confirmAdmin, hint)
-          } else if (isFirstTimeSetup) {
-            showSetupMode = true
-          } else {
-            onUnlock(password)
-          }
-        },
+        onClick = { submitCurrent() },
         enabled = !state.isLoading,
         modifier = Modifier.fillMaxWidth().height(50.dp).testTag("unlock_button"),
         shape = RoundedCornerShape(10.dp),
@@ -196,34 +227,21 @@ fun PasswordDoorScreen(
         if (state.isLoading) {
           CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
         } else {
-          Text("Submit", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+          Text(if (isAuthGate) "Sign In" else "Submit", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
         }
       }
 
-      val errMsg = state.passwordError
       val authErrMsg = state.authError
-      if (!authErrMsg.isNullOrBlank() && state.door == AdminDoor.AUTH_GATE) {
+      val errMsg = state.passwordError
+      if (!authErrMsg.isNullOrBlank() && isAuthGate) {
         Spacer(Modifier.height(12.dp))
         Text(
           text = authErrMsg,
-          color = Color(0xFFB45309),
+          color = Color(0xFFDC2626),
           style = MaterialTheme.typography.bodySmall,
           textAlign = TextAlign.Center,
           modifier = Modifier.testTag("auth_error_text"),
         )
-        Spacer(Modifier.height(8.dp))
-        TextButton(
-          onClick = onGoogleSignIn,
-          enabled = !state.isLoading,
-          modifier = Modifier.testTag("retry_google_signin_button"),
-        ) {
-          Text(
-            text = "Verify Google Account",
-            color = Color(0xFF111827),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-          )
-        }
       } else if (!errMsg.isNullOrBlank()) {
         Spacer(Modifier.height(12.dp))
         Text(
@@ -235,8 +253,8 @@ fun PasswordDoorScreen(
         )
       }
 
-      // Hint option appears ONLY after at least 1 wrong password attempt
-      if (!isFirstTimeSetup && state.hasWrongAttempt) {
+      // Hint option appears ONLY on PASSWORD_GATE after at least 1 wrong password attempt
+      if (!isAuthGate && !isFirstTimeSetup && state.hasWrongAttempt) {
         Spacer(Modifier.height(6.dp))
         TextButton(
           onClick = { showHintBox = !showHintBox },
@@ -263,8 +281,7 @@ fun PasswordDoorScreen(
                 autoCorrectEnabled = false,
                 imeAction = ImeAction.Done,
               ),
-            keyboardActions =
-              KeyboardActions(onDone = { onHintUnlock(hintUnlockText) }),
+            keyboardActions = KeyboardActions(onDone = { onHintUnlock(hintUnlockText) }),
             singleLine = true,
             shape = RoundedCornerShape(10.dp),
             colors =
@@ -295,7 +312,7 @@ fun PasswordDoorScreen(
       }
     }
 
-    // Tiny hidden dot in bottom-right corner — opens private owner recovery / sign-in
+    // Tiny hidden dot in bottom-right corner — account info / sign out / setup
     Box(
       modifier =
         Modifier.align(Alignment.BottomEnd)
@@ -318,18 +335,18 @@ fun PasswordDoorScreen(
   if (showRecoveryDialog) {
     AlertDialog(
       onDismissRequest = { showRecoveryDialog = false },
-      title = { Text("Recovery") },
+      title = { Text("Account & Setup") },
       text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          if (state.door == AdminDoor.AUTH_GATE) {
+          if (isAuthGate) {
             Text(
-              state.authError ?: "Verify account to continue.",
+              "Sign in with ${AdminFirebase.OWNER_EMAIL} and your existing admin password. First time? Link your password once in Web Admin Panel → Profile after enabling Email/Password in Firebase Console.",
               style = MaterialTheme.typography.bodySmall,
-              color = if (state.authError != null) Color(0xFFDC2626) else Color(0xFF475569),
+              color = Color(0xFF475569),
             )
           } else {
             Text(
-              "Verified: ${state.signedInEmail.orEmpty()}",
+              "Signed in: ${state.signedInEmail.orEmpty()}",
               style = MaterialTheme.typography.bodySmall,
               color = Color(0xFF475569),
             )
@@ -341,7 +358,7 @@ fun PasswordDoorScreen(
               )
             } else {
               Text(
-                "Reset link: sarkarlepika888@gmail.com",
+                "Owner: ${AdminFirebase.OWNER_EMAIL}",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF64748B),
               )
@@ -350,14 +367,7 @@ fun PasswordDoorScreen(
         }
       },
       confirmButton = {
-        if (state.door == AdminDoor.AUTH_GATE) {
-          Button(onClick = {
-            showRecoveryDialog = false
-            onGoogleSignIn()
-          }) {
-            Text("Verify")
-          }
-        } else {
+        if (!isAuthGate) {
           Button(onClick = {
             showRecoveryDialog = false
             onSignOut()

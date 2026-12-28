@@ -36,13 +36,17 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,16 +78,20 @@ fun SettingsModal(
   signedInEmail: String? = null,
   pendingCloudSync: Boolean = false,
   isCloudSyncing: Boolean = false,
+  isAdminVerified: Boolean = false,
+  currentLevel: Int = 1,
   onSaveProfile: (name: String, avatar: PlayerAvatar) -> Unit,
   onToggleSound: () -> Unit,
   onGoogleSignIn: () -> Unit = {},
   onSignOut: () -> Unit = {},
   onSyncNow: () -> Unit = {},
+  onApplyOwnerLevel: (Int) -> Unit = {},
   onDismiss: () -> Unit,
 ) {
   var nameInput by remember(currentName) { mutableStateOf(currentName) }
   var selectedAvatar by remember(currentAvatar) { mutableStateOf(currentAvatar) }
   var isEditingName by remember { mutableStateOf(false) }
+  var adminLevelInput by remember(currentLevel) { mutableStateOf(currentLevel.coerceIn(1, GameConstants.TOTAL_LEVELS).toString()) }
 
   Dialog(
     onDismissRequest = onDismiss,
@@ -483,6 +491,81 @@ fun SettingsModal(
                   fontWeight = FontWeight.Bold,
                 )
               }
+            }
+          }
+        }
+
+        if (isAdminVerified) {
+          Spacer(modifier = Modifier.height(12.dp))
+          val pickedLevel = (adminLevelInput.toIntOrNull() ?: currentLevel).coerceIn(1, GameConstants.TOTAL_LEVELS)
+          Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier =
+              Modifier.fillMaxWidth()
+                .testTag("owner_level_manage_card")
+                .shadow(3.dp, RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFFFAF5FF))
+                .border(1.dp, Color(0xFFD8B4FE), RoundedCornerShape(16.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+          ) {
+            Text(
+              text = "Level Manage (Owner Only)",
+              color = Color(0xFF581C87),
+              fontSize = 14.sp,
+              fontWeight = FontWeight.Black,
+            )
+            Text(
+              text = "Choose any level (1–100) to play & test. Other players are never affected.",
+              color = Color(0xFF6B21A8),
+              fontSize = 11.sp,
+              fontWeight = FontWeight.Medium,
+            )
+            OutlinedTextField(
+              value = adminLevelInput,
+              onValueChange = { adminLevelInput = it.filter(Char::isDigit).take(3) },
+              singleLine = true,
+              label = { Text("Level (1–100)", fontSize = 12.sp) },
+              keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+              colors =
+                OutlinedTextFieldDefaults.colors(
+                  focusedTextColor = Color(0xFF3B1947),
+                  unfocusedTextColor = Color(0xFF3B1947),
+                  focusedBorderColor = Color(0xFF7C3AED),
+                  unfocusedBorderColor = Color(0xFFD8B4FE),
+                ),
+              modifier = Modifier.fillMaxWidth().testTag("owner_level_manage_input"),
+            )
+            Slider(
+              value = pickedLevel.toFloat(),
+              onValueChange = { adminLevelInput = it.toInt().coerceIn(1, GameConstants.TOTAL_LEVELS).toString() },
+              valueRange = 1f..GameConstants.TOTAL_LEVELS.toFloat(),
+              colors =
+                SliderDefaults.colors(
+                  thumbColor = Color(0xFF7C3AED),
+                  activeTrackColor = Color(0xFF7C3AED),
+                ),
+              modifier = Modifier.fillMaxWidth().testTag("owner_level_manage_slider"),
+            )
+            Box(
+              contentAlignment = Alignment.Center,
+              modifier =
+                Modifier.testTag("owner_level_manage_confirm")
+                  .fillMaxWidth()
+                  .heightIn(min = 48.dp)
+                  .clip(RoundedCornerShape(12.dp))
+                  .background(Color(0xFF7C3AED))
+                  .clickable {
+                    onApplyOwnerLevel((adminLevelInput.toIntOrNull() ?: 1).coerceIn(1, GameConstants.TOTAL_LEVELS))
+                  }
+                  .padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+              Text(
+                text = "Confirm Level $pickedLevel",
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+              )
             }
           }
         }

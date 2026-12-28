@@ -45,4 +45,20 @@ class AdminAuthHelpersTest {
     assertFalse(AdminFirebase.verifyAdminSecret("caf\u00e9123", composedHash, "my hint", isHintOnly = true))
     assertFalse(AdminFirebase.verifyAdminSecret("   ", composedHash, "my hint", isHintOnly = false))
   }
+
+  @Test
+  fun mapEmailPasswordAuthError_returnsClearMessagesWithoutGoogleLoop() {
+    val disabled = AdminFirebase.mapEmailPasswordAuthError("ERROR_OPERATION_NOT_ALLOWED", null)
+    assertTrue(disabled.contains("Email/Password"))
+    assertFalse(disabled.contains("Google Sign-In was cancelled"))
+
+    val notFound = AdminFirebase.mapEmailPasswordAuthError("ERROR_USER_NOT_FOUND", null)
+    assertTrue(notFound.contains("Web Admin"))
+
+    val invalid = AdminFirebase.mapEmailPasswordAuthError("ERROR_INVALID_CREDENTIAL", null)
+    assertTrue(invalid.contains(AdminFirebase.OWNER_EMAIL))
+
+    val weak = AdminFirebase.mapEmailPasswordAuthError("ERROR_WEAK_PASSWORD", null)
+    assertTrue(weak.contains("6"))
+  }
 }

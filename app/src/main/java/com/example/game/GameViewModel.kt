@@ -51,6 +51,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   @Volatile private var updatePopupDismissedForEntry: Boolean = false
   @Volatile private var lastAppliedAdminLevelSyncId: Int = 0
   @Volatile private var pendingAdminLevelToLoad: Int? = null
+  @Volatile private var adminReturnLevel: Int? = null
   @Volatile private var claimedReferralIds: Set<String> = emptySet()
   @Volatile private var currentDeviceHash: String = ""
   @Volatile private var pendingDeepLinkRef: String = ""
@@ -448,6 +449,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       }
   }
 
+  fun applyOwnerLevelFromGame(targetLevel: Int) {
+    val state = _uiState.value
+    val email = state.signedInEmail.orEmpty()
+    if (!state.isAdminVerified || !currentUserEmailVerified || !email.equals(GameConstants.OWNER_ADMIN_EMAIL, ignoreCase = true)) {
+      return
+    }
+    val clamped = targetLevel.coerceIn(1, GameConstants.TOTAL_LEVELS)
+    closeSettingsModal()
+    openGameForAdminTest(clamped)
+  }
+
   private fun openGameForAdminTest(level: Int) {
     val clamped = level.coerceIn(1, GameConstants.TOTAL_LEVELS)
     pourJob?.cancel()
@@ -455,6 +467,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     historyStack.clear()
     val generatedTubes = LevelGenerator.generateLevelTubes(clamped)
     _uiState.update {
+      if (!it.isAdminTestMode && adminReturnLevel == null) {
+        adminReturnLevel = it.progress.currentLevel
+      }
       it.copy(
         progress = it.progress.copy(currentLevel = clamped),
         screen = ScreenRoute.GAME,
@@ -895,7 +910,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     pourJob?.cancel()
     pourJob = null
     _uiState.update {
+      val exitingAdminTest = screen != ScreenRoute.GAME && it.isAdminTestMode
+      val restoredLevel =
+        if (exitingAdminTest) {
+          val ret = adminReturnLevel
+          adminReturnLevel = null
+          ret ?: it.progress.unlockedLevel
+        } else {
+          it.progress.currentLevel
+        }
       it.copy(
+        progress = it.progress.copy(currentLevel = restoredLevel),
         screen = screen,
         isPouring = false,
         pourAnimation = null,
@@ -933,6 +958,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     pourJob?.cancel()
     pourJob = null
     val clamped = level.coerceIn(1, GameConstants.TOTAL_LEVELS)
+    adminReturnLevel = null
     historyStack.clear()
     val generatedTubes = LevelGenerator.generateLevelTubes(clamped)
     val highestUnlocked = maxOf(_uiState.value.progress.unlockedLevel, clamped)
@@ -1666,9 +1692,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       }
       RewardType.SKIP_LEVEL -> {
         val skippedLvl = state.progress.currentLevel
+        val nextLvl = (skippedLvl + 1).coerceAtMost(GameConstants.TOTAL_LEVELS)
+        if (state.isAdminTestMode) {
+          showToast("Admin Test skipped to Level $nextLvl")
+          openGameForAdminTest(nextLvl)
+          return
+        }
         val nextUnlocked =
           maxOf(state.progress.unlockedLevel, (skippedLvl + 1).coerceAtMost(GameConstants.TOTAL_LEVELS))
-        val nextLvl = (skippedLvl + 1).coerceAtMost(GameConstants.TOTAL_LEVELS)
 
         saveProgress {
           it.copy(

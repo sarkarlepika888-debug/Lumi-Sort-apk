@@ -237,10 +237,41 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  fun queueUnlockBeforeSignIn(rawText: String, isHint: Boolean) {
-    pendingUnlockInput = AdminFirebase.normalizePasswordUnicode(rawText)
-    pendingUnlockIsHint = isHint
-    _ui.update { it.copy(isLoading = true, passwordError = null, authError = null) }
+  fun submitOwnerEmailPasswordLogin(rawEmail: String, rawPassword: String) {
+    val cleanEmail = rawEmail.trim()
+    val cleanPw = AdminFirebase.normalizePasswordUnicode(rawPassword)
+    if (!AdminFirebase.isOwnerEmail(cleanEmail)) {
+      setAuthError("Access denied. Enter the owner email (${AdminFirebase.OWNER_EMAIL}).")
+      return
+    }
+    if (cleanPw.isEmpty()) {
+      setAuthError("Please enter your existing admin password.")
+      return
+    }
+    _ui.update {
+      it.copy(
+        signedInEmail = cleanEmail,
+        isLoading = true,
+        authError = null,
+        passwordError = null,
+        hasWrongAttempt = false,
+      )
+    }
+    viewModelScope.launch {
+      val result = signInAdminWithEmailPassword(ctx, cleanEmail, cleanPw)
+      result.fold(
+        onSuccess = {
+          pendingUnlockInput = cleanPw
+          pendingUnlockIsHint = false
+          refreshAuthState()
+        },
+        onFailure = { err ->
+          pendingUnlockInput = null
+          pendingUnlockIsHint = false
+          setAuthError(err.message ?: "Login failed. Check your email and password.")
+        },
+      )
+    }
   }
 
   fun setupAdminPassword(adminPw: String, confirmAdminPw: String, hint: String) {
@@ -302,7 +333,8 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       _ui.update {
         it.copy(
           isLoading = false,
-          authError = "Please verify your owner Google account (${AdminFirebase.OWNER_EMAIL}) first.",
+          door = AdminDoor.AUTH_GATE,
+          authError = "Please sign in with ${AdminFirebase.OWNER_EMAIL} and your password first.",
           passwordError = null,
           hasWrongAttempt = false,
         )
@@ -353,7 +385,8 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       _ui.update {
         it.copy(
           isLoading = false,
-          authError = "Please verify your owner Google account (${AdminFirebase.OWNER_EMAIL}) first.",
+          door = AdminDoor.AUTH_GATE,
+          authError = "Please sign in with ${AdminFirebase.OWNER_EMAIL} and your password first.",
           passwordError = null,
           hasWrongAttempt = false,
         )

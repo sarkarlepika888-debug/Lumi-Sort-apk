@@ -11,8 +11,8 @@ android {
     applicationId = "com.aistudio.lumisortadmin.xkpqzr"
     minSdk = 24
     targetSdk = 36
-    versionCode = 7
-    versionName = "1.3.3"
+    versionCode = 8
+    versionName = "1.3.4"
   }
 
   signingConfigs {
@@ -68,9 +68,6 @@ dependencies {
   implementation(libs.androidx.lifecycle.viewmodel.compose)
   implementation(libs.firebase.firestore)
   implementation(libs.firebase.auth)
-  implementation(libs.androidx.credentials)
-  implementation(libs.androidx.credentials.play.services)
-  implementation(libs.googleid)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   testImplementation(libs.junit)
