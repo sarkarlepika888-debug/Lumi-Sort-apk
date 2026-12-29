@@ -29,7 +29,9 @@ object WebAdminConfig {
   const val KEY_PENDING_OAUTH_STATE = "pending_oauth_state"
   const val KEY_PENDING_OAUTH_MODE = "pending_oauth_mode"
   private const val ONESIGNAL_ENDPOINT = "https://api.onesignal.com/notifications"
+  private const val ONESIGNAL_APP_STATS_BASE = "https://api.onesignal.com/apps/"
   private val REQ_ID_REGEX = Regex("^[A-Za-z0-9_-]{1,64}$")
+  private val UUID_REGEX = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
   private val VALID_MODES = setOf("signin", "switch", "reauth")
 
   fun isBundledAdminPanelUrl(uri: Uri?): Boolean {
@@ -53,6 +55,9 @@ object WebAdminConfig {
 
   fun isValidRequestId(reqId: String?): Boolean =
     !reqId.isNullOrBlank() && REQ_ID_REGEX.matches(reqId)
+
+  fun isValidOneSignalAppId(appId: String?): Boolean =
+    !appId.isNullOrBlank() && UUID_REGEX.matches(appId.trim())
 
   fun buildOneSignalAuthHeader(rawKey: String): String {
     val clean = rawKey.trim()
@@ -78,6 +83,13 @@ object WebAdminConfig {
     val qText = JSONObject.quote(text)
     val qErr = JSONObject.quote(error)
     return "window.__onOneSignalPushResult && window.__onOneSignalPushResult($qReq, $status, $qText, $qErr);"
+  }
+
+  fun buildOneSignalStatsCallbackScript(reqId: String, status: Int, text: String, error: String): String {
+    val qReq = JSONObject.quote(reqId)
+    val qText = JSONObject.quote(text)
+    val qErr = JSONObject.quote(error)
+    return "window.__onOneSignalStatsResult && window.__onOneSignalStatsResult($qReq, $status, $qText, $qErr);"
   }
 
   fun interceptBundledAsset(context: Context, request: WebResourceRequest?): WebResourceResponse? {
@@ -148,6 +160,36 @@ object WebAdminConfig {
       conn?.disconnect()
     }
   }
+
+  fun performOneSignalAppStatsGet(restApiKey: String, appId: String): Triple<Int, String, String> {
+    val cleanId = appId.trim()
+    if (!isValidOneSignalAppId(cleanId)) return Triple(0, "", "Invalid OneSignal App ID.")
+    if (restApiKey.isBlank()) return Triple(0, "", "OneSignal REST API Key is missing.")
+    var conn: HttpURLConnection? = null
+    return try {
+      conn =
+        (URL("$ONESIGNAL_APP_STATS_BASE$cleanId").openConnection() as HttpURLConnection).apply {
+          requestMethod = "GET"
+          connectTimeout = 12_000
+          readTimeout = 15_000
+          setRequestProperty("Accept", "application/json")
+          setRequestProperty("Authorization", buildOneSignalAuthHeader(restApiKey))
+        }
+      val code = conn.responseCode
+      val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+      val text =
+        if (stream != null) {
+          BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() }
+        } else {
+          ""
+        }
+      Triple(code, text, "")
+    } catch (t: Throwable) {
+      Triple(0, "", t.localizedMessage ?: "Network error while checking OneSignal stats.")
+    } finally {
+      conn?.disconnect()
+    }
+  }
 }
 
 class AdminWebBridge(
@@ -196,6 +238,23 @@ class AdminWebBridge(
           bodyJson = bodyJson.orEmpty(),
         )
       val script = WebAdminConfig.buildOneSignalCallbackScript(safeReqId, status, text, err)
+      activity.runOnUiThread {
+        webView.evaluateJavascript(script, null)
+      }
+    }
+  }
+
+  @JavascriptInterface
+  fun fetchOneSignalAppStats(reqId: String?, restApiKey: String?, appId: String?) {
+    if (!WebAdminConfig.isValidRequestId(reqId)) return
+    val safeReqId = reqId!!
+    scope.launch(Dispatchers.IO) {
+      val (status, text, err) =
+        WebAdminConfig.performOneSignalAppStatsGet(
+          restApiKey = restApiKey.orEmpty(),
+          appId = appId.orEmpty(),
+        )
+      val script = WebAdminConfig.buildOneSignalStatsCallbackScript(safeReqId, status, text, err)
       activity.runOnUiThread {
         webView.evaluateJavascript(script, null)
       }

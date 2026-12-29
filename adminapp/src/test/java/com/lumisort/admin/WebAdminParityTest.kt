@@ -83,7 +83,7 @@ class WebAdminParityTest {
         "class=\"eye-toggle-btn\"",
         "class=\"input masked-input\"",
         "class=\"auth-card\"",
-        ">A.N</div>",
+        ">A.M</div>",
         "<h1 id=\"pwGateTitle\">Lumi Sort</h1>",
         "<label id=\"pwInputLabel\" for=\"pwInput\">Enter Your Password</label>",
         "placeholder=\"Enter Your Password\"",
@@ -112,6 +112,15 @@ class WebAdminParityTest {
         "id=\"store_enabled\"",
         "id=\"store_discount_percent\"",
         "id=\"adminTargetLevelInput\"",
+        // Notification subscribed count + 0-subscriber warning + Downloads Uninstall card
+        "id=\"oneSignalSubCountBox\"",
+        "id=\"oneSignalZeroSubWarn\"",
+        "id=\"dlUninstallCount\"",
+        "Uninstall Your App",
+        "Downloaded Today",
+        "Total Unique Downloads",
+        "fetchOneSignalAppStats",
+        "window.__onOneSignalStatsResult",
         // Exact Firebase config from Web
         context.getString(R.string.firebase_api_key),
         context.getString(R.string.firebase_auth_domain),
@@ -127,11 +136,12 @@ class WebAdminParityTest {
         "signInWithCredential",
         "reauthenticateWithCredential",
         "sendOneSignalViaAndroidBridge",
-        "v1.4.2",
+        "v1.4.3",
       )
     for (marker in requiredMarkers) {
       assertTrue("Missing marker in bundled Web Admin HTML: $marker", html.contains(marker))
     }
+    assertFalse("Old A.N text must be completely replaced by A.M", html.contains("A.N"))
     assertFalse("Visible Forgot Password text must not exist in login gate", html.contains("Forgot password?"))
     assertFalse("Profile Change Password must not ask Gmail re-auth", html.contains("id=\"verifyGmailForPwBtn\""))
     assertFalse("Old Admin Password label must be replaced", html.contains(">Admin Password</label>"))
@@ -202,6 +212,12 @@ class WebAdminParityTest {
     val cb = WebAdminConfig.buildOneSignalCallbackScript("os_1", 200, "{\"ok\":\"a\nb\"}", "")
     assertTrue(cb.contains("window.__onOneSignalPushResult"))
     assertTrue(cb.contains("\\n"))
+
+    assertTrue(WebAdminConfig.isValidOneSignalAppId("c4028b6e-6036-4e89-b368-ba85ce21aeca"))
+    assertFalse(WebAdminConfig.isValidOneSignalAppId("not-a-uuid/../../secret"))
+    val statsCb = WebAdminConfig.buildOneSignalStatsCallbackScript("oss_1", 200, "{\"players\":5,\"messageable_players\":3}", "")
+    assertTrue(statsCb.contains("window.__onOneSignalStatsResult"))
+    assertTrue(statsCb.contains("messageable_players"))
 
     val deliver = WebAdminConfig.buildOAuthDeliveryScript("{\"mode\":\"signin\"}")
     assertTrue(deliver.contains("__onAndroidOAuthResult"))

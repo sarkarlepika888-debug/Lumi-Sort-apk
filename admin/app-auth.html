@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>A.N Lumi Sort — Owner Verification</title>
+  <title>A.M Lumi Sort — Owner Verification</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body {
@@ -76,10 +76,10 @@
   <div class="card">
     <div class="logo">LS</div>
     <h1 id="title">Owner Verification</h1>
-    <p id="subtitle">Verify your owner Gmail account (sarkarlepika888@gmail.com) to return to A.N Lumi Sort.</p>
+    <p id="subtitle">Verify your owner Gmail account (sarkarlepika888@gmail.com) to return to A.M Lumi Sort.</p>
     <div id="errorBox" class="error hidden"></div>
     <button id="signInBtn" class="btn" type="button">Continue with Google</button>
-    <a id="returnLink" class="btn btn-dark hidden" href="#">Open A.N Lumi Sort</a>
+    <a id="returnLink" class="btn btn-dark hidden" href="#">Open A.M Lumi Sort</a>
   </div>
 
   <script type="module">
@@ -156,7 +156,7 @@
         return true;
       }
       if (!oauthState) {
-        showError("Missing app verification link. Go back to A.N Lumi Sort and tap Verify again.");
+        showError("Missing app verification link. Go back to A.M Lumi Sort and tap Verify again.");
         return true;
       }
       try { sessionStorage.removeItem(STATE_KEY); } catch {}
@@ -167,7 +167,7 @@
       const deepLink = `anlumisort://auth#${frag.toString()}`;
 
       titleEl.textContent = "Verified!";
-      subtitleEl.textContent = "Returning to A.N Lumi Sort...";
+      subtitleEl.textContent = "Returning to A.M Lumi Sort...";
       signInBtn.classList.add("hidden");
       returnLink.href = deepLink;
       returnLink.classList.remove("hidden");
@@ -176,7 +176,7 @@
     }
 
     if (!oauthState) {
-      showError("Open this page from the A.N Lumi Sort app.");
+      showError("Open this page from the A.M Lumi Sort app.");
       signInBtn.disabled = true;
     } else {
       getRedirectResult(auth)
@@ -186,7 +186,7 @@
 
     signInBtn.addEventListener("click", async () => {
       if (!oauthState) {
-        showError("Open this page from the A.N Lumi Sort app.");
+        showError("Open this page from the A.M Lumi Sort app.");
         return;
       }
       errorBox.classList.add("hidden");

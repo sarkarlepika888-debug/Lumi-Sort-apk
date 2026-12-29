@@ -104,13 +104,13 @@ fun MergedAdminScreen(
         ) {
           Column(modifier = Modifier.weight(1f)) {
             Text(
-              "A.N Lumi Sort",
+              "A.M Lumi Sort",
               style = MaterialTheme.typography.titleLarge,
               fontWeight = FontWeight.ExtraBold,
               color = Color(0xFF0F172A),
             )
             Text(
-              "Website + App Panel (v1.4.2)",
+              "Website + App Panel (v1.4.3)",
               style = MaterialTheme.typography.labelMedium,
               color = Color(0xFF64748B),
             )

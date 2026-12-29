@@ -15,6 +15,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -69,6 +70,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cloud.LumiSortMessagingService
 import com.example.cloud.OneSignalPushManager
+import com.example.cloud.PushSubscriptionStatus
 import com.example.cloud.attemptSilentSignIn
 import com.example.cloud.authStateFlow
 import com.example.cloud.onGoogleSignInClicked
@@ -399,17 +401,101 @@ fun LumiSortApp(
   var isLoadingAuth by remember { mutableStateOf(false) }
   var authError by remember { mutableStateOf<String?>(null) }
 
+  var pushStatus by remember(context) { mutableStateOf(OneSignalPushManager.getStatus(context)) }
+
+  val notificationPermissionLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+      OneSignalPushManager.markNotificationPermissionRequested(context)
+      if (granted || OneSignalPushManager.hasOsNotificationPermission(context)) {
+        OneSignalPushManager.onNotificationPermissionGranted(context, uiState.signedInUid)
+        viewModel.syncFcmToken()
+        viewModel.showToast("Notifications enabled!")
+      } else {
+        viewModel.showToast("Notifications blocked. Tap Turn On Notifications in Settings to enable.")
+      }
+      pushStatus = OneSignalPushManager.getStatus(context)
+    }
+
+  fun openAppNotificationSettings() {
+    runCatching {
+      val intent =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+          }
+        } else {
+          Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", context.packageName, null)
+          }
+        }
+      context.startActivity(intent)
+    }.onFailure {
+      runCatching {
+        context.startActivity(
+          Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", context.packageName, null)
+          }
+        )
+      }
+    }
+  }
+
+  fun triggerTurnOnNotifications() {
+    OneSignalPushManager.initIfConfigured(
+      context = context,
+      appId = admin.oneSignalAppId,
+      externalUserId = uiState.signedInUid,
+      requestPermissionIfNeeded = false,
+    )
+    if (OneSignalPushManager.hasOsNotificationPermission(context)) {
+      OneSignalPushManager.onNotificationPermissionGranted(context, uiState.signedInUid)
+      viewModel.syncFcmToken()
+      pushStatus = OneSignalPushManager.getStatus(context)
+      viewModel.showToast(
+        if (pushStatus.subscribed) "Notifications ON and subscribed!" else "Subscribing to notifications..."
+      )
+      return
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      val activity = context as? Activity
+      val alreadyAsked = OneSignalPushManager.hasRequestedNotificationPermission(context)
+      val runtimeGranted =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+          PackageManager.PERMISSION_GRANTED
+      val shouldShowRationale =
+        activity != null &&
+          ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
+      if (!runtimeGranted && (!alreadyAsked || shouldShowRationale)) {
+        OneSignalPushManager.markNotificationPermissionRequested(context)
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+      } else {
+        openAppNotificationSettings()
+      }
+    } else {
+      openAppNotificationSettings()
+    }
+  }
+
   val lifecycleOwner = LocalLifecycleOwner.current
-  DisposableEffect(lifecycleOwner) {
+  DisposableEffect(lifecycleOwner, context) {
+    val statusListener: (PushSubscriptionStatus) -> Unit = { updated ->
+      pushStatus = updated
+    }
+    OneSignalPushManager.addStatusListener(statusListener)
     val observer = LifecycleEventObserver { _, event ->
       when (event) {
-        Lifecycle.Event.ON_RESUME -> viewModel.onAppForeground()
+        Lifecycle.Event.ON_RESUME -> {
+          viewModel.onAppForeground()
+          OneSignalPushManager.onNotificationPermissionGranted(context, uiState.signedInUid)
+          pushStatus = OneSignalPushManager.getStatus(context)
+        }
         Lifecycle.Event.ON_STOP -> viewModel.onAppBackground()
         else -> Unit
       }
     }
     lifecycleOwner.lifecycle.addObserver(observer)
     onDispose {
+      OneSignalPushManager.removeStatusListener(statusListener)
       lifecycleOwner.lifecycle.removeObserver(observer)
     }
   }
@@ -426,7 +512,7 @@ fun LumiSortApp(
   val effectiveInterstitialId = viewModel.resolveInterstitialAdId(deviceId)
   val effectiveRewardedId = viewModel.resolveRewardedAdId(deviceId)
 
-  LaunchedEffect(viewModel, context) {
+  LaunchedEffect(viewModel, context, admin.oneSignalAppId, uiState.signedInUid) {
     LumiSortMessagingService.createPushNotificationChannel(context)
     OneSignalPushManager.initIfConfigured(
       context = context,
@@ -434,14 +520,28 @@ fun LumiSortApp(
       externalUserId = uiState.signedInUid,
       requestPermissionIfNeeded = false,
     )
-    OneSignalPushManager.requestPermissionAndOptIn(
-      context = context,
-      externalUserId = uiState.signedInUid,
-    ) { granted ->
-      if (granted) {
+    pushStatus = OneSignalPushManager.getStatus(context)
+  }
+
+  // Explicitly request Android 13+ POST_NOTIFICATIONS runtime permission on first open once UI is visible.
+  LaunchedEffect(uiState.screen, context) {
+    if (uiState.screen == ScreenRoute.SPLASH) return@LaunchedEffect
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      val runtimeGranted =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+          PackageManager.PERMISSION_GRANTED
+      if (!runtimeGranted && !OneSignalPushManager.hasRequestedNotificationPermission(context)) {
+        OneSignalPushManager.markNotificationPermissionRequested(context)
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+      } else if (OneSignalPushManager.hasOsNotificationPermission(context)) {
+        OneSignalPushManager.onNotificationPermissionGranted(context, uiState.signedInUid)
         viewModel.syncFcmToken()
       }
+    } else if (OneSignalPushManager.hasOsNotificationPermission(context)) {
+      OneSignalPushManager.onNotificationPermissionGranted(context, uiState.signedInUid)
+      viewModel.syncFcmToken()
     }
+    pushStatus = OneSignalPushManager.getStatus(context)
   }
 
   LaunchedEffect(viewModel, deviceId) {
@@ -812,6 +912,8 @@ fun LumiSortApp(
           currentName = uiState.progress.playerName.ifBlank { "Player" },
           currentAvatar = uiState.progress.playerAvatar,
           soundOn = uiState.progress.soundOn,
+          notificationsOn = pushStatus.notificationsOn,
+          notificationsSubscribed = pushStatus.subscribed,
           signedInEmail = uiState.signedInEmail,
           pendingCloudSync = uiState.pendingCloudSync,
           isCloudSyncing = uiState.isCloudSyncing,
@@ -822,6 +924,7 @@ fun LumiSortApp(
             viewModel.updatePlayerProfile(name, avatar)
           },
           onToggleSound = { viewModel.toggleSound() },
+          onTurnOnNotifications = { triggerTurnOnNotifications() },
           onGoogleSignIn = { triggerGoogleSignIn() },
           onSignOut = { triggerSignOut() },
           onSyncNow = { viewModel.manualCloudSyncNow() },

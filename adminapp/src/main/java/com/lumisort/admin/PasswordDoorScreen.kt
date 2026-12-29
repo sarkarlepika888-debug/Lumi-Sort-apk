@@ -352,7 +352,7 @@ fun PasswordDoorScreen(
           LumiSortBadgeLogo()
           Spacer(Modifier.height(12.dp))
           Text(
-            text = "A.N Lumi Sort",
+            text = "A.M Lumi Sort",
             color = Color(0xFF0F172A),
             fontSize = 18.sp,
             fontWeight = FontWeight.ExtraBold,

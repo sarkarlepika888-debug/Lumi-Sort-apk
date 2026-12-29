@@ -1041,7 +1041,7 @@
   <!-- GATE 3 (Password Door): White centered card with Lumi Sort title, Admin Password label, dots + eye icon, Submit, and hidden '.' dot recovery -->
   <section id="passwordGate" class="auth-shell hidden">
     <div class="auth-card" style="max-width:380px;">
-      <div class="brand-icon" style="width:48px;height:48px;border-radius:14px;font-size:17px;">A.N</div>
+      <div class="brand-icon" style="width:48px;height:48px;border-radius:14px;font-size:17px;">A.M</div>
       <h1 id="pwGateTitle">Lumi Sort</h1>
       <p id="pwGateSubtitle" class="hidden" style="margin-bottom:14px;"></p>
       <form id="pwForm" autocomplete="off" data-form-type="other" data-lpignore="true">
@@ -2283,7 +2283,7 @@
               <span class="tag" id="oneSignalStatusBadge">SETUP NEEDED</span>
             </div>
             <div class="web-note-warn" style="margin-bottom:12px;">
-              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>A.N Lumi Sort App APK (v1.4.2)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
+              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>A.M Lumi Sort App APK (v1.4.3)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
             </div>
             <form id="oneSignalConfigForm">
               <div class="toggle-row" style="margin-bottom:10px;">
@@ -2337,6 +2337,16 @@
                     <div class="toggle-sub">Optional small text strip inside Home Screen (not a popup)</div>
                   </div>
                   <label class="switch"><input id="notifPushHome" type="checkbox" /><span class="slider"></span></label>
+                </div>
+                <div id="oneSignalSubCountBox" style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;">
+                  <div>
+                    <strong>OneSignal Subscribed:</strong> <span id="oneSignalSubCountValue">Checking...</span>
+                    <div id="oneSignalSubCountMeta" style="font-size:11px;color:#64748b;margin-top:2px;">Live count fetched from OneSignal API</div>
+                  </div>
+                  <button id="refreshOneSignalStatsBtn" type="button" class="btn btn-ghost" style="min-height:36px;padding:6px 10px;font-size:12px;white-space:nowrap;">Refresh Count</button>
+                </div>
+                <div id="oneSignalZeroSubWarn" class="web-note-warn hidden" style="margin-bottom:10px;background:#fef2f2;border-color:#fecaca;color:#991b1b;">
+                  <strong>Warning: 0 phones subscribed in OneSignal!</strong> Sending now will fail with &ldquo;All included players are not subscribed&rdquo;. Open <strong>LumiSort v1.0.15+</strong> on your phone and tap <strong>Allow / Turn On Notifications</strong> first.
                 </div>
                 <button class="btn btn-primary" style="width: 100%;" type="submit">Send Notification</button>
               </form>
@@ -2403,29 +2413,47 @@
           <div class="card" style="margin-bottom:16px;">
             <div class="card-head">
               <div>
-                <h3>Unique First-Time App Installs</h3>
-                <small>Reopening the app never increases this count</small>
+                <h3>Unique First-Time App Installs (1 Phone = 1 Count)</h3>
+                <small>Keyed by persistent SHA-256 device ID — uninstall &amp; reinstall on the same phone stays 1</small>
               </div>
               <span class="tag" id="dlDevExcludedBadge">Dev test excluded: 0</span>
             </div>
             <div class="kpi-grid">
-              <div class="kpi-card"><span class="kpi-label">Today</span><strong class="kpi-value" id="dlInstallsToday">0</strong></div>
+              <div class="kpi-card"><span class="kpi-label">Downloaded Today</span><strong class="kpi-value" id="dlInstallsToday">0</strong></div>
               <div class="kpi-card"><span class="kpi-label">Yesterday</span><strong class="kpi-value" id="dlInstallsYesterday">0</strong></div>
-              <div class="kpi-card"><span class="kpi-label">Total Installs</span><strong class="kpi-value" id="dlInstallsTotal">0</strong></div>
+              <div class="kpi-card"><span class="kpi-label">Total Unique Downloads</span><strong class="kpi-value" id="dlInstallsTotal">0</strong></div>
             </div>
           </div>
 
           <div class="card" style="margin-bottom:16px;">
             <div class="card-head">
               <div>
-                <h3>Website APK Download Clicks</h3>
-                <small>Tracked whenever someone clicks Download / Get APK on your website</small>
+                <h3>Uninstall Your App</h3>
+                <small>Estimated honestly via OneSignal (total subscriptions minus active subscribed phones)</small>
+              </div>
+              <button id="refreshUninstallStatsBtn" type="button" class="btn btn-ghost" style="min-height:36px;padding:6px 10px;font-size:12px;">Refresh</button>
+            </div>
+            <div class="kpi-grid" style="margin-bottom:10px;">
+              <div class="kpi-card"><span class="kpi-label">Uninstall Your App (Est.)</span><strong class="kpi-value" id="dlUninstallCount">&mdash;</strong></div>
+              <div class="kpi-card"><span class="kpi-label">Active Subscribed (OneSignal)</span><strong class="kpi-value" id="dlOsSubscribedCount">&mdash;</strong></div>
+              <div class="kpi-card"><span class="kpi-label">Total Registered (OneSignal)</span><strong class="kpi-value" id="dlOsTotalCount">&mdash;</strong></div>
+            </div>
+            <div id="dlUninstallNote" style="font-size:12px;color:#475569;line-height:1.45;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
+              Android does not let an app send a direct message during uninstall. This count shows real OneSignal data (<code>players &minus; messageable_players</code>), so it includes both uninstalled phones and phones that turned notifications OFF. No fake numbers are shown.
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-head">
+              <div>
+                <h3>Website APK Download Clicks (Unique Visitors)</h3>
+                <small>Deduplicated by browser visitor ID so accidental double-taps count once</small>
               </div>
             </div>
             <div class="kpi-grid">
               <div class="kpi-card"><span class="kpi-label">Today</span><strong class="kpi-value" id="dlClicksToday">0</strong></div>
               <div class="kpi-card"><span class="kpi-label">Yesterday</span><strong class="kpi-value" id="dlClicksYesterday">0</strong></div>
-              <div class="kpi-card"><span class="kpi-label">Total Clicks</span><strong class="kpi-value" id="dlClicksTotal">0</strong></div>
+              <div class="kpi-card"><span class="kpi-label">Total Unique Clicks</span><strong class="kpi-value" id="dlClicksTotal">0</strong></div>
             </div>
           </div>
 
@@ -2873,7 +2901,7 @@
             <div class="card-head">
               <div>
                 <h3>Change Hint Password</h3>
-                <small>Saved in Firestore cloud — synced with your A.N Lumi Sort app</small>
+                <small>Saved in Firestore cloud — synced with your A.M Lumi Sort app</small>
               </div>
               <span class="tag live">BACKUP</span>
             </div>
@@ -5741,16 +5769,95 @@
 
     const ONE_SIGNAL_UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
+    let oneSignalStatsState = {
+      status: "idle", // idle | loading | ok | error | cors
+      totalPlayers: null,
+      subscribedPlayers: null,
+      message: "",
+      fetchedAt: 0,
+      lastKeySig: "",
+    };
+
+    function renderOneSignalSubscriberStatsUI() {
+      const valEl = $("oneSignalSubCountValue");
+      const metaEl = $("oneSignalSubCountMeta");
+      const warnEl = $("oneSignalZeroSubWarn");
+      const uninstEl = $("dlUninstallCount");
+      const osSubEl = $("dlOsSubscribedCount");
+      const osTotEl = $("dlOsTotalCount");
+      const noteEl = $("dlUninstallNote");
+      const s = oneSignalStatsState;
+
+      if (s.status === "ok" && typeof s.subscribedPlayers === "number" && typeof s.totalPlayers === "number") {
+        const unsubOrUninst = Math.max(0, s.totalPlayers - s.subscribedPlayers);
+        if (valEl) {
+          valEl.textContent = `${s.subscribedPlayers.toLocaleString()} ${s.subscribedPlayers === 1 ? "phone" : "phones"}`;
+          valEl.style.color = s.subscribedPlayers > 0 ? "#059669" : "#b91c1c";
+        }
+        if (metaEl) {
+          metaEl.textContent = `Total registered in OneSignal: ${s.totalPlayers.toLocaleString()} • Checked ${new Date(s.fetchedAt).toLocaleTimeString()}`;
+        }
+        if (warnEl) warnEl.classList.toggle("hidden", s.subscribedPlayers > 0);
+        if (uninstEl) uninstEl.textContent = unsubOrUninst.toLocaleString();
+        if (osSubEl) osSubEl.textContent = s.subscribedPlayers.toLocaleString();
+        if (osTotEl) osTotEl.textContent = s.totalPlayers.toLocaleString();
+        if (noteEl) {
+          noteEl.innerHTML = "Android does not let an app send a direct message during uninstall. This count shows real OneSignal data (<code>" +
+            s.totalPlayers.toLocaleString() + " &minus; " + s.subscribedPlayers.toLocaleString() + " = " + unsubOrUninst.toLocaleString() +
+            "</code>), which includes both uninstalled phones and phones with notifications turned OFF. No fake numbers are shown.";
+        }
+      } else if (s.status === "loading") {
+        if (valEl) { valEl.textContent = "Checking..."; valEl.style.color = "#475569"; }
+        if (metaEl) metaEl.textContent = "Contacting OneSignal API...";
+      } else if (s.status === "cors") {
+        if (valEl) { valEl.textContent = "Unavailable (CORS)"; valEl.style.color = "#b45309"; }
+        if (metaEl) metaEl.textContent = "Open A.M Lumi Sort App APK (v1.4.3) to check live subscribed count.";
+        if (warnEl) warnEl.classList.add("hidden");
+        if (uninstEl) uninstEl.textContent = "—";
+        if (osSubEl) osSubEl.textContent = "—";
+        if (osTotEl) osTotEl.textContent = "—";
+        if (noteEl) {
+          noteEl.textContent = "Could not load OneSignal stats from browser due to CORS. Open A.M Lumi Sort App APK (v1.4.3) and tap Refresh to see the real count. Android does not allow direct uninstall callbacks, so this uses OneSignal (total minus active subscriptions).";
+        }
+      } else if (s.status === "error") {
+        if (valEl) { valEl.textContent = "Check failed"; valEl.style.color = "#b91c1c"; }
+        if (metaEl) metaEl.textContent = s.message || "Verify OneSignal App ID and REST API Key.";
+        if (warnEl) warnEl.classList.add("hidden");
+        if (uninstEl) uninstEl.textContent = "—";
+        if (osSubEl) osSubEl.textContent = "—";
+        if (osTotEl) osTotEl.textContent = "—";
+      } else {
+        if (valEl) { valEl.textContent = "Setup needed"; valEl.style.color = "#64748b"; }
+        if (metaEl) metaEl.textContent = "Save OneSignal App ID and REST API Key above to check live subscribed count.";
+        if (warnEl) warnEl.classList.add("hidden");
+        if (uninstEl) uninstEl.textContent = "—";
+        if (osSubEl) osSubEl.textContent = "—";
+        if (osTotEl) osTotEl.textContent = "—";
+      }
+    }
+
     function renderOneSignalStatusUI() {
       const cfg = liveState.oneSignal || { appId: "", restApiKey: "", enabled: false };
       if ($("oneSignalAppId") && document.activeElement !== $("oneSignalAppId")) $("oneSignalAppId").value = cfg.appId || "";
       if ($("oneSignalRestKey") && document.activeElement !== $("oneSignalRestKey")) $("oneSignalRestKey").value = cfg.restApiKey || "";
       if ($("oneSignalEnabled")) $("oneSignalEnabled").checked = Boolean(cfg.enabled);
       const badge = $("oneSignalStatusBadge");
+      const ready = Boolean(cfg.enabled && ONE_SIGNAL_UUID_RE.test(cfg.appId || "") && (cfg.restApiKey || "").length > 0);
       if (badge) {
-        const ready = Boolean(cfg.enabled && ONE_SIGNAL_UUID_RE.test(cfg.appId || "") && (cfg.restApiKey || "").length > 0);
         badge.textContent = ready ? "CONNECTED" : "SETUP NEEDED";
         badge.className = `tag ${ready ? "live" : "blue"}`;
+      }
+      if (ready) {
+        const keySig = `${cfg.appId}:${cfg.restApiKey.slice(-6)}`;
+        if (oneSignalStatsState.lastKeySig !== keySig || (Date.now() - oneSignalStatsState.fetchedAt > 60000 && oneSignalStatsState.status !== "loading")) {
+          oneSignalStatsState.lastKeySig = keySig;
+          refreshOneSignalSubscriberStats(false);
+        } else {
+          renderOneSignalSubscriberStatsUI();
+        }
+      } else {
+        oneSignalStatsState = { ...oneSignalStatsState, status: "idle", totalPlayers: null, subscribedPlayers: null, message: "" };
+        renderOneSignalSubscriberStatsUI();
       }
     }
 
@@ -5795,6 +5902,7 @@
 
     const hasAndroidBridge = () => Boolean(window.AndroidAdminBridge);
     const androidOneSignalCallbacks = new Map();
+    const androidOneSignalStatsCallbacks = new Map();
     let androidOneSignalReqSeq = 1;
 
     window.__onOneSignalPushResult = (reqId, status, text, errMsg) => {
@@ -5803,6 +5911,116 @@
       androidOneSignalCallbacks.delete(String(reqId));
       cb({ status: Number(status || 0), text: String(text || ""), error: String(errMsg || "") });
     };
+
+    window.__onOneSignalStatsResult = (reqId, status, text, errMsg) => {
+      const cb = androidOneSignalStatsCallbacks.get(String(reqId));
+      if (!cb) return;
+      androidOneSignalStatsCallbacks.delete(String(reqId));
+      cb({ status: Number(status || 0), text: String(text || ""), error: String(errMsg || "") });
+    };
+
+    function fetchOneSignalStatsViaAndroidBridge(restApiKey, appId) {
+      return new Promise((resolve) => {
+        const reqId = `oss_${Date.now()}_${androidOneSignalReqSeq++}`;
+        const timer = setTimeout(() => {
+          androidOneSignalStatsCallbacks.delete(reqId);
+          resolve({ status: 0, text: "", error: "OneSignal stats timed out." });
+        }, 18000);
+        androidOneSignalStatsCallbacks.set(reqId, (res) => {
+          clearTimeout(timer);
+          resolve(res);
+        });
+        try {
+          window.AndroidAdminBridge.fetchOneSignalAppStats(reqId, String(restApiKey || ""), String(appId || ""));
+        } catch (err) {
+          clearTimeout(timer);
+          androidOneSignalStatsCallbacks.delete(reqId);
+          resolve({ status: 0, text: "", error: err?.message || "Bridge error." });
+        }
+      });
+    }
+
+    async function refreshOneSignalSubscriberStats(showManualToast = false) {
+      const cfg = liveState.oneSignal || {};
+      const appId = String(cfg.appId || "").trim();
+      const restApiKey = String(cfg.restApiKey || "").trim();
+      if (!cfg.enabled || !ONE_SIGNAL_UUID_RE.test(appId) || !restApiKey) {
+        oneSignalStatsState = { ...oneSignalStatsState, status: "idle", totalPlayers: null, subscribedPlayers: null, message: "" };
+        renderOneSignalSubscriberStatsUI();
+        return;
+      }
+      oneSignalStatsState = { ...oneSignalStatsState, status: "loading", message: "" };
+      renderOneSignalSubscriberStatsUI();
+      try {
+        let ok = false;
+        let status = 0;
+        let text = "";
+        let bridgeErr = "";
+        if (hasAndroidBridge() && typeof window.AndroidAdminBridge.fetchOneSignalAppStats === "function") {
+          const bridgeRes = await fetchOneSignalStatsViaAndroidBridge(restApiKey, appId);
+          status = bridgeRes.status;
+          text = bridgeRes.text;
+          bridgeErr = bridgeRes.error || "";
+          ok = status >= 200 && status < 300;
+        } else {
+          const res = await fetch(`https://api.onesignal.com/apps/${encodeURIComponent(appId)}`, {
+            method: "GET",
+            headers: {
+              "Accept": "application/json",
+              "Authorization": buildOneSignalAuthHeader(restApiKey),
+            },
+          });
+          status = res.status;
+          ok = res.ok;
+          text = await res.text();
+        }
+        if (!ok) {
+          oneSignalStatsState = {
+            ...oneSignalStatsState,
+            status: "error",
+            totalPlayers: null,
+            subscribedPlayers: null,
+            message: bridgeErr || `HTTP ${status}: ${text.slice(0, 120)}`,
+            fetchedAt: Date.now(),
+          };
+          renderOneSignalSubscriberStatsUI();
+          if (showManualToast) showToast("Could not load OneSignal subscriber count.");
+          return;
+        }
+        const parsed = JSON.parse(text);
+        const total = Number(parsed?.players);
+        const messageable = Number(parsed?.messageable_players);
+        oneSignalStatsState = {
+          ...oneSignalStatsState,
+          status: "ok",
+          totalPlayers: Number.isFinite(total) && total >= 0 ? Math.floor(total) : 0,
+          subscribedPlayers: Number.isFinite(messageable) && messageable >= 0 ? Math.floor(messageable) : 0,
+          message: "",
+          fetchedAt: Date.now(),
+        };
+        renderOneSignalSubscriberStatsUI();
+        if (showManualToast) showToast(`OneSignal subscribed: ${oneSignalStatsState.subscribedPlayers}`);
+      } catch (err) {
+        const viaBridge = hasAndroidBridge() && typeof window.AndroidAdminBridge.fetchOneSignalAppStats === "function";
+        oneSignalStatsState = {
+          ...oneSignalStatsState,
+          status: viaBridge ? "error" : "cors",
+          totalPlayers: null,
+          subscribedPlayers: null,
+          message: viaBridge ? (err?.message || "Failed to parse OneSignal response.") : "CORS blocked in browser.",
+          fetchedAt: Date.now(),
+        };
+        renderOneSignalSubscriberStatsUI();
+        if (showManualToast) showToast(viaBridge ? "OneSignal stats error." : "CORS blocked in browser. Check inside A.M Lumi Sort APK.");
+      }
+    }
+
+    if ($("refreshOneSignalStatsBtn")) {
+      $("refreshOneSignalStatsBtn").addEventListener("click", () => refreshOneSignalSubscriberStats(true));
+    }
+    if ($("refreshUninstallStatsBtn")) {
+      $("refreshUninstallStatsBtn").addEventListener("click", () => refreshOneSignalSubscriberStats(true));
+    }
 
     function sendOneSignalViaAndroidBridge(restApiKey, bodyObj) {
       return new Promise((resolve) => {
@@ -5879,14 +6097,14 @@
           return { pushProvider: "onesignal", pushStatus: "failed", pushError: JSON.stringify(parsed.errors).slice(0, 220) };
         }
         if (parsed && Number(parsed.recipients) === 0) {
-          return { pushProvider: "onesignal", pushStatus: "failed", pushError: "0 subscribed phones in OneSignal. Open LumiSort v1.0.11+ once and allow notifications." };
+          return { pushProvider: "onesignal", pushStatus: "failed", pushError: "0 subscribed phones in OneSignal. Open LumiSort v1.0.15+ once and allow notifications." };
         }
         return { pushProvider: "onesignal", pushStatus: "sent", pushError: "" };
       } catch (err) {
         return {
           pushProvider: "onesignal",
           pushStatus: "failed",
-          pushError: "Browser blocked request (CORS). Send from A.N Lumi Sort App APK (v1.4.2) or OneSignal Dashboard for direct background push.",
+          pushError: "Browser blocked request (CORS). Send from A.M Lumi Sort App APK (v1.4.3) or OneSignal Dashboard for direct background push.",
         };
       }
     }
@@ -7229,11 +7447,13 @@
       const dayMap = new Map(days.map((r) => [r.iso, r]));
       const sources = new Map(["Website", "Direct APK", "Share Link", "Referral", "Unknown"].map((s) => [s, { installs: 0, clicks: 0 }]));
 
-      // Deduplicate installs strictly by deviceHash
+      // Deduplicate installs strictly by valid 64-hex SHA-256 deviceHash (1 phone = 1 count)
+      const VALID_HASH_RE = /^[a-f0-9]{64}$/;
       const uniqueDevices = new Map();
       (liveState.appInstalls || []).forEach((docData) => {
         const hash = String(docData.deviceHash || docData.id || "").trim().toLowerCase();
-        if (hash && !uniqueDevices.has(hash)) uniqueDevices.set(hash, docData);
+        if (!VALID_HASH_RE.test(hash)) return;
+        if (!uniqueDevices.has(hash)) uniqueDevices.set(hash, docData);
       });
 
       let devExcluded = 0;
@@ -7257,12 +7477,21 @@
         sources.get(src).installs++;
       });
 
+      // Deduplicate website download clicks by visitorHash (so accidental double-taps count once per browser)
+      const uniqueClickers = new Map();
+      (liveState.websiteEvents || []).forEach((ev) => {
+        if (ev.eventType !== "download_click") return;
+        const vHash = String(ev.visitorHash || "").trim().toLowerCase();
+        const key = vHash ? `v:${vHash}` : `d:${ev.id || ""}`;
+        if (!key || uniqueClickers.has(key)) return;
+        uniqueClickers.set(key, ev);
+      });
+
       let clicksToday = 0;
       let clicksYesterday = 0;
       let clicksTotal = 0;
 
-      (liveState.websiteEvents || []).forEach((ev) => {
-        if (ev.eventType !== "download_click") return;
+      uniqueClickers.forEach((ev) => {
         clicksTotal++;
         const ms = tsToMillis(ev.createdAt);
         const dayKey = normalizeIsoDayKey(ev.dayKey || (ms ? utcIsoDayKey(ms) : ""));
@@ -7282,6 +7511,7 @@
       if ($("dlClicksYesterday")) $("dlClicksYesterday").textContent = clicksYesterday.toLocaleString();
       if ($("dlClicksTotal")) $("dlClicksTotal").textContent = clicksTotal.toLocaleString();
       if ($("navDownloadsBadge")) $("navDownloadsBadge").textContent = installsTotal.toLocaleString();
+      renderOneSignalSubscriberStatsUI();
 
       const tbody = $("dl7DayTableBody");
       if (tbody) {

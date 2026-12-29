@@ -37,6 +37,8 @@ import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GroupAdd
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -76,6 +78,8 @@ fun SettingsModal(
   currentName: String,
   currentAvatar: PlayerAvatar,
   soundOn: Boolean,
+  notificationsOn: Boolean = false,
+  notificationsSubscribed: Boolean = false,
   signedInEmail: String? = null,
   pendingCloudSync: Boolean = false,
   isCloudSyncing: Boolean = false,
@@ -84,6 +88,7 @@ fun SettingsModal(
   ownerPinnedLevel: Int? = null,
   onSaveProfile: (name: String, avatar: PlayerAvatar) -> Unit,
   onToggleSound: () -> Unit,
+  onTurnOnNotifications: () -> Unit = {},
   onGoogleSignIn: () -> Unit = {},
   onSignOut: () -> Unit = {},
   onSyncNow: () -> Unit = {},
@@ -377,6 +382,84 @@ fun SettingsModal(
                 checkedTrackColor = Color(0xFF8B5CF6),
               ),
           )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Push Notifications Card with Turn On button + live status
+        Column(
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+          modifier =
+            Modifier.fillMaxWidth()
+              .shadow(3.dp, RoundedCornerShape(16.dp))
+              .clip(RoundedCornerShape(16.dp))
+              .background(Color.White)
+              .border(1.dp, Color(0xFFE9E2FC), RoundedCornerShape(16.dp))
+              .padding(horizontal = 14.dp, vertical = 12.dp),
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Icon(
+              imageVector =
+                if (notificationsOn && notificationsSubscribed) Icons.Filled.NotificationsActive
+                else Icons.Filled.NotificationsOff,
+              contentDescription = "Push Notifications Status",
+              tint =
+                if (notificationsOn && notificationsSubscribed) Color(0xFF10B981)
+                else Color(0xFFD97706),
+              modifier = Modifier.size(22.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = "Push Notifications",
+                color = Color(0xFF3B1947),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+              )
+              Text(
+                text =
+                  "Notifications: ${if (notificationsOn) "ON" else "OFF"}, Subscribed: ${if (notificationsSubscribed) "YES" else "NO"}",
+                color =
+                  if (notificationsOn && notificationsSubscribed) Color(0xFF047857)
+                  else Color(0xFF64748B),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.testTag("settings_notifications_status_text"),
+              )
+            }
+          }
+          Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+              Modifier.testTag("settings_turn_on_notifications_button")
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                  if (notificationsOn && notificationsSubscribed) Color(0xFFECFDF5)
+                  else Color(0xFF7C3AED)
+                )
+                .border(
+                  1.dp,
+                  if (notificationsOn && notificationsSubscribed) Color(0xFFA7F3D0)
+                  else Color(0xFF6D28D9),
+                  RoundedCornerShape(12.dp),
+                )
+                .clickable(onClick = onTurnOnNotifications)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+          ) {
+            Text(
+              text = "Turn On Notifications",
+              color =
+                if (notificationsOn && notificationsSubscribed) Color(0xFF047857)
+                else Color.White,
+              fontSize = 13.sp,
+              fontWeight = FontWeight.ExtraBold,
+            )
+          }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
