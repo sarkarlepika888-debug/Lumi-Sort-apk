@@ -62,9 +62,18 @@ object LevelGenerator {
         6 -> 5 to 3
         7 -> 6 to 3
         8 -> 7 to 3
-        9 -> 8 to 3
-        10 -> 9 to 3
-        else -> min(9, 5 + (levelNum % 5)) to 3
+        9 -> 8 to 4
+        10 -> 9 to 4
+        else -> {
+          val colors = min(9, 5 + (levelNum % 5))
+          val empties =
+            when {
+              levelNum >= 50 -> 5
+              levelNum >= 15 -> if (colors >= 8) 5 else 4
+              else -> 4
+            }
+          colors to min(empties, GameConstants.MAX_TUBES - colors)
+        }
       }
 
     val rng = Random(levelNum * 7919L + 104729L)

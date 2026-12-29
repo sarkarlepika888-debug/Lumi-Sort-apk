@@ -81,6 +81,7 @@ fun SettingsModal(
   isCloudSyncing: Boolean = false,
   isAdminVerified: Boolean = false,
   currentLevel: Int = 1,
+  ownerPinnedLevel: Int? = null,
   onSaveProfile: (name: String, avatar: PlayerAvatar) -> Unit,
   onToggleSound: () -> Unit,
   onGoogleSignIn: () -> Unit = {},
@@ -88,6 +89,7 @@ fun SettingsModal(
   onSyncNow: () -> Unit = {},
   onOpenInviteFriend: () -> Unit = {},
   onApplyOwnerLevel: (Int) -> Unit = {},
+  onPlayOwnerPinnedLevel: () -> Unit = {},
   onDismiss: () -> Unit,
 ) {
   var nameInput by remember(currentName) { mutableStateOf(currentName) }
@@ -574,6 +576,29 @@ fun SettingsModal(
               fontSize = 11.sp,
               fontWeight = FontWeight.Medium,
             )
+            if (ownerPinnedLevel != null) {
+              Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                  Modifier.testTag("owner_pinned_level_menu_button")
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                      Brush.horizontalGradient(listOf(Color(0xFF4F46E5), Color(0xFF7C3AED)))
+                    )
+                    .border(1.dp, Color(0xFFC4B5FD), RoundedCornerShape(12.dp))
+                    .clickable(onClick = onPlayOwnerPinnedLevel)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+              ) {
+                Text(
+                  text = "Play Pinned Level #$ownerPinnedLevel (Replay Anytime)",
+                  color = Color.White,
+                  fontSize = 13.sp,
+                  fontWeight = FontWeight.ExtraBold,
+                )
+              }
+            }
             OutlinedTextField(
               value = adminLevelInput,
               onValueChange = { adminLevelInput = it.filter(Char::isDigit).take(3) },

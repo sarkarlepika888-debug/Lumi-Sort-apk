@@ -75,11 +75,13 @@ fun MergedAdminScreen(
   onDeleteNotification: (notifId: String) -> Unit,
   onSaveOneSignalConfig: (appId: String, restApiKey: String, enabled: Boolean) -> Unit,
   onSetAdminLevel: (Int) -> Unit,
+  onRemoveAdminLevel: () -> Unit,
   onUpdateCoins: (PlayerRow, Long) -> Unit,
   onToggleBan: (PlayerRow) -> Unit,
   onConvertToRupees: () -> Unit,
   onSaveEarnings: (rewarded: Double, interstitial: Double, banner: Double, rate: Double) -> Unit,
-  onUpdatePassword: (adminPw: String, hint: String) -> Unit,
+  onUpdatePassword: (adminPw: String) -> Unit,
+  onUpdateHint: (hint: String) -> Unit,
   onLock: () -> Unit,
   onSignOut: () -> Unit,
   modifier: Modifier = Modifier,
@@ -102,13 +104,13 @@ fun MergedAdminScreen(
         ) {
           Column(modifier = Modifier.weight(1f)) {
             Text(
-              "LumiSort Admin",
+              "A.N Lumi Sort",
               style = MaterialTheme.typography.titleLarge,
               fontWeight = FontWeight.ExtraBold,
               color = Color(0xFF0F172A),
             )
             Text(
-              "Website + App Merged Panel (v1.3.6)",
+              "Website + App Panel (v1.3.7)",
               style = MaterialTheme.typography.labelMedium,
               color = Color(0xFF64748B),
             )
@@ -183,6 +185,7 @@ fun MergedAdminScreen(
           onDeleteNotification = onDeleteNotification,
           onSaveOneSignalConfig = onSaveOneSignalConfig,
           onSetAdminLevel = onSetAdminLevel,
+          onRemoveAdminLevel = onRemoveAdminLevel,
           onConvertToRupees = onConvertToRupees,
           onSaveEarnings = onSaveEarnings,
           onEditCoinsClick = { p ->
@@ -191,6 +194,7 @@ fun MergedAdminScreen(
           },
           onToggleBan = onToggleBan,
           onUpdatePassword = onUpdatePassword,
+          onUpdateHint = onUpdateHint,
         )
       2 ->
         DownloadsTrackingSection(stats = state.downloadsStats)
@@ -330,11 +334,13 @@ private fun AppAdminSection(
   onDeleteNotification: (String) -> Unit,
   onSaveOneSignalConfig: (String, String, Boolean) -> Unit,
   onSetAdminLevel: (Int) -> Unit,
+  onRemoveAdminLevel: () -> Unit,
   onConvertToRupees: () -> Unit,
   onSaveEarnings: (Double, Double, Double, Double) -> Unit,
   onEditCoinsClick: (PlayerRow) -> Unit,
   onToggleBan: (PlayerRow) -> Unit,
-  onUpdatePassword: (String, String) -> Unit,
+  onUpdatePassword: (String) -> Unit,
+  onUpdateHint: (String) -> Unit,
 ) {
   var ctrl by remember(state.adControls) { mutableStateOf(state.adControls) }
   var updEnabled by remember(state.adControls.newUpdateEnabled) { mutableStateOf(state.adControls.newUpdateEnabled) }
@@ -559,18 +565,21 @@ private fun AppAdminSection(
       }
     }
 
-    // Level Manage (Admin Test/Preview Only — does not affect normal player progress)
+    // Level Manage (Owner-Only Pinned Level — stays until Cancel/Remove)
     item {
       @OptIn(ExperimentalLayoutApi::class)
       SectionCard(
-        title = "Level Manage",
-        subtitle = "Test any level (1–100) in your game app — normal players & points are never affected",
+        title = "Level Management",
+        subtitle = "Choose a level & tap Continue to send it ONLY to your own game (Home + Menu). Stays until you tap Cancel / Remove.",
       ) {
         val currentPick = (adminLevelText.toIntOrNull() ?: 1).coerceIn(1, 100)
         Text(
-          text = "Current Admin Level: Level ${state.adminCurrentLevel} (Unlocked: ${state.adminUnlockedLevel})",
+          text =
+            if (state.adminLevelPinnedActive) "Pinned on My Game: Level ${state.adminTargetLevel} (playable again and again)"
+            else "No level pinned on your game right now",
           style = MaterialTheme.typography.labelSmall,
-          color = Color(0xFF475569),
+          fontWeight = FontWeight.Bold,
+          color = if (state.adminLevelPinnedActive) Color(0xFF6D28D9) else Color(0xFF64748B),
         )
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(
@@ -600,11 +609,19 @@ private fun AppAdminSection(
           }
         }
         Spacer(Modifier.height(8.dp))
-        Button(
-          onClick = { onSetAdminLevel((adminLevelText.toIntOrNull() ?: 1).coerceIn(1, 100)) },
-          modifier = Modifier.fillMaxWidth().height(48.dp).testTag("apply_admin_level_button"),
-          colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED)),
-        ) { Text("Confirm", fontWeight = FontWeight.Bold) }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Button(
+            onClick = { onSetAdminLevel((adminLevelText.toIntOrNull() ?: 1).coerceIn(1, 100)) },
+            modifier = Modifier.weight(1f).height(48.dp).testTag("apply_admin_level_button"),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED)),
+          ) { Text("Continue", fontWeight = FontWeight.Bold) }
+          if (state.adminLevelPinnedActive) {
+            OutlinedButton(
+              onClick = onRemoveAdminLevel,
+              modifier = Modifier.weight(1f).height(48.dp).testTag("remove_admin_level_button"),
+            ) { Text("Cancel / Remove", fontWeight = FontWeight.Bold, color = Color(0xFFDC2626)) }
+          }
+        }
       }
     }
 
@@ -816,9 +833,12 @@ private fun AppAdminSection(
       }
     }
 
-    // Admin Password & Hint (Single password — synced with Website Admin)
+    // Profile — Change Admin Password & Change Hint Password separately
     item {
-      SectionCard(title = "Admin Password & Hint", subtitle = "Same password & hint syncs live across Admin App and Website Admin") {
+      SectionCard(
+        title = "Profile — Change Admin Password",
+        subtitle = "Saved in Firestore cloud (${state.signedInEmail ?: AdminFirebase.OWNER_EMAIL})",
+      ) {
         OutlinedTextField(
           newAdminPw,
           { newAdminPw = it },
@@ -831,13 +851,29 @@ private fun AppAdminSection(
               autoCorrectEnabled = false,
             ),
           singleLine = true,
-          modifier = Modifier.fillMaxWidth(),
+          modifier = Modifier.fillMaxWidth().testTag("profile_new_admin_pw"),
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
+        Button(
+          onClick = {
+            onUpdatePassword(newAdminPw)
+            newAdminPw = ""
+          },
+          modifier = Modifier.fillMaxWidth().height(48.dp).testTag("profile_save_admin_pw"),
+          colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
+        ) { Text("Change Admin Password", fontWeight = FontWeight.Bold) }
+      }
+    }
+
+    item {
+      SectionCard(
+        title = "Profile — Change Hint Password",
+        subtitle = "Backup unlock password synced live with Firestore cloud",
+      ) {
         OutlinedTextField(
           newHint,
           { newHint = it },
-          label = { Text("Optional Hint (leave blank to keep saved)") },
+          label = { Text("New Hint Password") },
           keyboardOptions =
             KeyboardOptions(
               keyboardType = KeyboardType.Text,
@@ -845,18 +881,17 @@ private fun AppAdminSection(
               autoCorrectEnabled = false,
             ),
           singleLine = true,
-          modifier = Modifier.fillMaxWidth(),
+          modifier = Modifier.fillMaxWidth().testTag("profile_new_hint_pw"),
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Button(
           onClick = {
-            onUpdatePassword(newAdminPw, newHint)
-            newAdminPw = ""
+            onUpdateHint(newHint)
             newHint = ""
           },
-          modifier = Modifier.fillMaxWidth().height(48.dp),
-          colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
-        ) { Text("Update Password", fontWeight = FontWeight.Bold) }
+          modifier = Modifier.fillMaxWidth().height(48.dp).testTag("profile_save_hint_pw"),
+          colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+        ) { Text("Change Hint Password", fontWeight = FontWeight.Bold) }
       }
       Spacer(Modifier.height(24.dp))
     }

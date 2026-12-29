@@ -481,9 +481,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (firestoreError == null && error is CancellationException) throw error
           }
           .collect { overrideDoc ->
-            if (overrideDoc != null) {
+            if (overrideDoc != null && overrideDoc.active) {
               val remoteSync = overrideDoc.syncId.toInt()
               val targetLevel = overrideDoc.targetLevel.toInt().coerceIn(1, GameConstants.TOTAL_LEVELS)
+              _uiState.update { it.copy(ownerPinnedLevel = targetLevel) }
               if (remoteSync > lastAppliedAdminLevelSyncId) {
                 lastAppliedAdminLevelSyncId = remoteSync
                 runCatching { repository.setLastAdminLevelSyncId(remoteSync) }
@@ -493,9 +494,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                   openGameForAdminTest(targetLevel)
                 }
               }
+            } else {
+              _uiState.update { it.copy(ownerPinnedLevel = null) }
             }
           }
       }
+  }
+
+  fun playOwnerPinnedLevel() {
+    val state = _uiState.value
+    val email = state.signedInEmail.orEmpty()
+    val pinned = state.ownerPinnedLevel ?: return
+    if (!state.isAdminVerified || !currentUserEmailVerified || !email.equals(GameConstants.OWNER_ADMIN_EMAIL, ignoreCase = true)) {
+      return
+    }
+    closeSettingsModal()
+    openGameForAdminTest(pinned)
   }
 
   fun applyOwnerLevelFromGame(targetLevel: Int) {
@@ -671,6 +685,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             isBanned = false,
             banReason = "",
             isAdminVerified = false,
+            ownerPinnedLevel = null,
           )
         }
         onReadyToSignOut()
@@ -693,6 +708,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           banReason = "",
           isAdminVerified = false,
           isAdminTestMode = false,
+          ownerPinnedLevel = null,
         )
       }
       return

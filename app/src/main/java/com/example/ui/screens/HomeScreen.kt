@@ -91,6 +91,8 @@ fun HomeScreen(
   onOpenDailyBonus: () -> Unit,
   onOpenStore: () -> Unit,
   onOpenLevels: () -> Unit,
+  ownerPinnedLevel: Int? = null,
+  onPlayOwnerPinnedLevel: () -> Unit = {},
 ) {
   Box(
     modifier =
@@ -185,6 +187,37 @@ fun HomeScreen(
             contentDescription = "Play Level $currentLevel",
             tint = Color.White,
             modifier = Modifier.size(48.dp),
+          )
+        }
+      }
+
+      if (ownerPinnedLevel != null) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          modifier =
+            Modifier.testTag("home_owner_pinned_level_button")
+              .clip(RoundedCornerShape(999.dp))
+              .background(
+                Brush.horizontalGradient(listOf(Color(0xFF7C3AED), Color(0xFF4F46E5)))
+              )
+              .border(1.5.dp, Color(0xFFDDD6FE), RoundedCornerShape(999.dp))
+              .clickable(role = Role.Button, onClick = onPlayOwnerPinnedLevel)
+              .padding(horizontal = 20.dp, vertical = 12.dp),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.PlayArrow,
+            contentDescription = "Play Pinned Level $ownerPinnedLevel",
+            tint = Color.White,
+            modifier = Modifier.size(22.dp),
+          )
+          Text(
+            text = "My Level #$ownerPinnedLevel • Replay Anytime",
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         }
       }

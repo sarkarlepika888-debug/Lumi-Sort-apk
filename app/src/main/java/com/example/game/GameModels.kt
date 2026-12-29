@@ -405,6 +405,7 @@ data class GameUiState(
   val isCloudSyncing: Boolean = false,
   val isAdminVerified: Boolean = false,
   val isAdminTestMode: Boolean = false,
+  val ownerPinnedLevel: Int? = null,
 )
 
 data class InAppNotificationItem(

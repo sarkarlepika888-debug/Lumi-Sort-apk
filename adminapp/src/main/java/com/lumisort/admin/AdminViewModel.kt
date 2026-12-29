@@ -1,5 +1,6 @@
 package com.lumisort.admin
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
@@ -40,6 +41,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   private var storedHint: String = ""
   private var pendingUnlockInput: String? = null
   private var pendingUnlockIsHint: Boolean = false
+  private var pendingForgotReset: Boolean = false
   private var rawPlayers: List<Map<String, Any?>> = emptyList()
   private var rawAdEvents: List<Pair<String, Map<String, Any?>>> = emptyList()
   private var rawScreenEvents: List<Map<String, Any?>> = emptyList()
@@ -90,7 +92,45 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       stopSecurityListener()
       authPrefs.edit().remove(KEY_VERIFIED_UID).apply()
       loadCachedSecurity()
-      _ui.value = AdminUiState(door = AdminDoor.AUTH_GATE)
+      val localKnown = hasCachedSecurityConfigured()
+      if (localKnown) {
+        _ui.value =
+          AdminUiState(
+            door = AdminDoor.PASSWORD_GATE,
+            isSecurityConfigured = true,
+            cloudSetupKnown = true,
+            securityHint = storedHint,
+          )
+        return
+      }
+      _ui.value = AdminUiState(door = AdminDoor.PASSWORD_GATE, isSecurityConfigured = true, isLoading = true)
+      viewModelScope.launch {
+        val cloudConfigured =
+          runCatching {
+            val snap =
+              runCatching { db.collection("admin_setup_status").document("global").get(Source.SERVER).await() }
+                .getOrElse { db.collection("admin_setup_status").document("global").get().await() }
+            snap.exists() && snap.getBoolean("configured") == true
+          }.getOrDefault(false)
+        if (cloudConfigured) {
+          authPrefs.edit().putBoolean(KEY_SECURITY_CONFIGURED, true).apply()
+          _ui.value =
+            AdminUiState(
+              door = AdminDoor.PASSWORD_GATE,
+              isSecurityConfigured = true,
+              cloudSetupKnown = true,
+              isLoading = false,
+            )
+        } else {
+          _ui.value =
+            AdminUiState(
+              door = AdminDoor.AUTH_GATE,
+              isSecurityConfigured = false,
+              cloudSetupKnown = false,
+              isLoading = false,
+            )
+        }
+      }
       return
     }
     _ui.update {
@@ -117,12 +157,14 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         authPrefs.edit().remove(KEY_VERIFIED_UID).apply()
         pendingUnlockInput = null
         pendingUnlockIsHint = false
+        pendingForgotReset = false
+        runCatching { auth.signOut() }
         _ui.update {
           it.copy(
             isLoading = false,
             isAuthorizedOwner = false,
             door = AdminDoor.AUTH_GATE,
-            authError = "Access denied for ${user.email ?: user.uid}. Use the authorized owner account (${AdminFirebase.OWNER_EMAIL}).",
+            authError = "Access denied for ${user.email ?: user.uid}. Use ${AdminFirebase.OWNER_EMAIL} only.",
             passwordError = null,
             hasWrongAttempt = false,
           )
@@ -130,6 +172,22 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         return@launch
       }
       authPrefs.edit().putString(KEY_VERIFIED_UID, user.uid).apply()
+      if (pendingForgotReset) {
+        pendingForgotReset = false
+        _ui.update {
+          it.copy(
+            isLoading = false,
+            isAuthorizedOwner = true,
+            isSecurityConfigured = true,
+            cloudSetupKnown = true,
+            authError = null,
+            passwordError = null,
+            hasWrongAttempt = false,
+            door = AdminDoor.FORGOT_RESET_GATE,
+          )
+        }
+        return@launch
+      }
       loadSecurityConfig()
     }
   }
@@ -191,7 +249,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             door = AdminDoor.PASSWORD_GATE,
           )
         }
-        if (queuedIsHint) submitHintUnlock(queued) else submitUnlockPassword(queued)
+        if (queuedIsHint) submitHintUnlock(queued, null) else submitUnlockPassword(queued, null)
         return
       }
       _ui.update {
@@ -199,6 +257,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           isLoading = false,
           isAuthorizedOwner = true,
           isSecurityConfigured = configured,
+          cloudSetupKnown = configured,
           securityHint = storedHint,
           authError = null,
           passwordError = null,
@@ -224,7 +283,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             door = AdminDoor.PASSWORD_GATE,
           )
         }
-        if (queuedIsHint) submitHintUnlock(queued) else submitUnlockPassword(queued)
+        if (queuedIsHint) submitHintUnlock(queued, null) else submitUnlockPassword(queued, null)
         return
       }
       _ui.update {
@@ -240,40 +299,38 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  fun submitOwnerEmailPasswordLogin(rawEmail: String, rawPassword: String) {
-    val cleanEmail = rawEmail.trim()
-    val cleanPw = AdminFirebase.normalizePasswordUnicode(rawPassword)
-    if (!AdminFirebase.isOwnerEmail(cleanEmail)) {
-      setAuthError("Access denied. Enter the owner email (${AdminFirebase.OWNER_EMAIL}).")
-      return
-    }
-    if (cleanPw.isEmpty()) {
-      setAuthError("Please enter your existing admin password.")
-      return
-    }
-    _ui.update {
-      it.copy(
-        signedInEmail = cleanEmail,
-        isLoading = true,
-        authError = null,
-        passwordError = null,
-        hasWrongAttempt = false,
-      )
-    }
+  fun startGoogleSignIn(activity: Activity, forForgotReset: Boolean) {
+    pendingForgotReset = forForgotReset
+    _ui.update { it.copy(isLoading = true, authError = null, passwordError = null) }
     viewModelScope.launch {
-      val result = signInAdminWithEmailPassword(ctx, cleanEmail, cleanPw)
+      val result = signInAdminWithGoogle(activity)
       result.fold(
         onSuccess = {
-          pendingUnlockInput = cleanPw
-          pendingUnlockIsHint = false
           refreshAuthState()
         },
         onFailure = { err ->
+          pendingForgotReset = false
           pendingUnlockInput = null
           pendingUnlockIsHint = false
-          setAuthError(err.message ?: "Login failed. Check your email and password.")
+          val msg = err.message ?: "Google Sign-In failed. Please try again."
+          _ui.update {
+            it.copy(
+              isLoading = false,
+              authError = if (it.door == AdminDoor.AUTH_GATE) msg else null,
+              passwordError = if (it.door != AdminDoor.AUTH_GATE) msg else null,
+            )
+          }
         },
       )
+    }
+  }
+
+  private suspend fun syncCloudSetupStatusFlag() {
+    runCatching {
+      db.collection("admin_setup_status")
+        .document("global")
+        .set(mapOf("configured" to true, "updatedAt" to FieldValue.serverTimestamp()))
+        .await()
     }
   }
 
@@ -297,6 +354,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             val cleanHint = AdminFirebase.normalizePasswordUnicode(hint).take(60)
             if (cleanHint.isNotEmpty()) payload["hint"] = cleanHint
             db.collection("admin_private").document("security").set(payload).await()
+            syncCloudSetupStatusFlag()
             storedAdminHash = adminHash
             storedHint = cleanHint
             cacheSecurity(adminHash, cleanHint)
@@ -305,6 +363,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
               it.copy(
                 isLoading = false,
                 isSecurityConfigured = true,
+                cloudSetupKnown = true,
                 securityHint = cleanHint,
                 hasWrongAttempt = false,
                 passwordError = null,
@@ -326,21 +385,69 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  fun submitUnlockPassword(rawPw: String) {
+  fun resetForgottenPassword(adminPw: String, confirmAdminPw: String, hint: String) {
+    val cleanAdmin = AdminFirebase.normalizePasswordUnicode(adminPw)
+    val cleanConfirm = AdminFirebase.normalizePasswordUnicode(confirmAdminPw)
+    when {
+      cleanAdmin.length < 4 -> setPasswordError("Password must be at least 4 characters.")
+      cleanAdmin != cleanConfirm -> setPasswordError("Passwords do not match.")
+      else -> {
+        _ui.update { it.copy(isLoading = true, passwordError = null) }
+        viewModelScope.launch {
+          try {
+            val adminHash = AdminFirebase.hashAdminPassword(cleanAdmin)
+            val cleanHint = AdminFirebase.normalizePasswordUnicode(hint).take(60).ifEmpty { storedHint }
+            val payload =
+              mutableMapOf<String, Any>(
+                "passwordHash" to adminHash,
+                "updatedAt" to FieldValue.serverTimestamp(),
+              )
+            if (cleanHint.isNotEmpty()) payload["hint"] = cleanHint
+            db.collection("admin_private").document("security").set(payload).await()
+            syncCloudSetupStatusFlag()
+            storedAdminHash = adminHash
+            storedHint = cleanHint
+            cacheSecurity(adminHash, cleanHint)
+            startSecurityListener()
+            _ui.update {
+              it.copy(
+                isLoading = false,
+                isSecurityConfigured = true,
+                cloudSetupKnown = true,
+                securityHint = cleanHint,
+                hasWrongAttempt = false,
+                passwordError = null,
+                door = AdminDoor.ADMIN_PANEL,
+                statusMessage = "Password reset successfully!",
+              )
+            }
+            startLiveListeners()
+          } catch (e: Exception) {
+            _ui.update {
+              it.copy(
+                isLoading = false,
+                passwordError = e.localizedMessage ?: "Could not reset password.",
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+
+  fun submitUnlockPassword(rawPw: String, activity: Activity?) {
     val clean = AdminFirebase.normalizePasswordUnicode(rawPw)
     if (clean.isEmpty()) {
       setPasswordError("Please enter your password.")
       return
     }
     if (auth.currentUser == null || !_ui.value.isAuthorizedOwner) {
-      _ui.update {
-        it.copy(
-          isLoading = false,
-          door = AdminDoor.AUTH_GATE,
-          authError = "Please sign in with ${AdminFirebase.OWNER_EMAIL} and your password first.",
-          passwordError = null,
-          hasWrongAttempt = false,
-        )
+      if (activity != null) {
+        pendingUnlockInput = rawPw
+        pendingUnlockIsHint = false
+        startGoogleSignIn(activity, forForgotReset = false)
+      } else {
+        setPasswordError("Google verification required to restore cloud access.")
       }
       return
     }
@@ -378,21 +485,19 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  fun submitHintUnlock(rawHint: String) {
+  fun submitHintUnlock(rawHint: String, activity: Activity?) {
     val clean = AdminFirebase.normalizePasswordUnicode(rawHint)
     if (clean.isEmpty()) {
       setPasswordError("Please enter your hint.")
       return
     }
     if (auth.currentUser == null || !_ui.value.isAuthorizedOwner) {
-      _ui.update {
-        it.copy(
-          isLoading = false,
-          door = AdminDoor.AUTH_GATE,
-          authError = "Please sign in with ${AdminFirebase.OWNER_EMAIL} and your password first.",
-          passwordError = null,
-          hasWrongAttempt = false,
-        )
+      if (activity != null) {
+        pendingUnlockInput = rawHint
+        pendingUnlockIsHint = true
+        startGoogleSignIn(activity, forForgotReset = false)
+      } else {
+        setPasswordError("Google verification required to restore cloud access.")
       }
       return
     }
@@ -432,12 +537,17 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
 
   fun lockBackToPasswordGate() {
     stopListeners()
+    pendingForgotReset = false
     _ui.update {
       it.copy(
         passwordError = null,
+        authError = null,
         hasWrongAttempt = false,
         statusMessage = null,
-        door = if (auth.currentUser != null && it.isAuthorizedOwner) AdminDoor.PASSWORD_GATE else AdminDoor.AUTH_GATE,
+        door =
+          if (it.isSecurityConfigured || it.cloudSetupKnown || hasCachedSecurityConfigured())
+            AdminDoor.PASSWORD_GATE
+          else AdminDoor.AUTH_GATE,
       )
     }
   }
@@ -670,8 +780,11 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         if (snap != null && snap.exists()) {
           val sync = (snap.getLong("syncId") ?: 0L).toInt()
           val lvl = (snap.getLong("targetLevel") ?: 1L).toInt().coerceIn(1, 100)
+          val active = snap.getBoolean("active") ?: true
           if (sync >= adminLevelSyncCounter) adminLevelSyncCounter = sync + 1
-          _ui.update { it.copy(adminTargetLevel = lvl) }
+          _ui.update { it.copy(adminTargetLevel = lvl, adminLevelPinnedActive = active) }
+        } else {
+          _ui.update { it.copy(adminLevelPinnedActive = false) }
         }
       }
 
@@ -1482,12 +1595,47 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           mapOf(
             "targetLevel" to cleanLevel,
             "syncId" to adminLevelSyncCounter,
+            "active" to true,
             "updatedAt" to FieldValue.serverTimestamp(),
           )
         ).await()
-        _ui.update { it.copy(adminTargetLevel = cleanLevel, statusMessage = "Admin level set to Level $cleanLevel!") }
+        _ui.update {
+          it.copy(
+            adminTargetLevel = cleanLevel,
+            adminLevelPinnedActive = true,
+            statusMessage = "Level $cleanLevel sent to your game only! It stays until you tap Cancel / Remove.",
+          )
+        }
       } catch (e: Exception) {
         _ui.update { it.copy(statusMessage = "Level update failed: ${e.localizedMessage}") }
+      }
+    }
+  }
+
+  fun removeAdminTargetLevel() {
+    viewModelScope.launch {
+      try {
+        val ref = db.collection("admin_private").document("level_override")
+        val snap = ref.get().await()
+        val prevSync = if (snap.exists()) (snap.getLong("syncId") ?: 0L).toInt() else adminLevelSyncCounter - 1
+        val curLvl = if (snap.exists()) (snap.getLong("targetLevel") ?: 1L).toInt().coerceIn(1, 100) else _ui.value.adminTargetLevel
+        adminLevelSyncCounter = prevSync + 1
+        ref.set(
+          mapOf(
+            "targetLevel" to curLvl,
+            "syncId" to adminLevelSyncCounter,
+            "active" to false,
+            "updatedAt" to FieldValue.serverTimestamp(),
+          )
+        ).await()
+        _ui.update {
+          it.copy(
+            adminLevelPinnedActive = false,
+            statusMessage = "Pinned level removed from your game.",
+          )
+        }
+      } catch (e: Exception) {
+        _ui.update { it.copy(statusMessage = "Remove failed: ${e.localizedMessage}") }
       }
     }
   }
@@ -1590,7 +1738,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  fun updateAdminPassword(newAdminPw: String, hint: String) {
+  fun updateAdminPasswordOnly(newAdminPw: String) {
     val cleanAdmin = AdminFirebase.normalizePasswordUnicode(newAdminPw)
     if (cleanAdmin.length < 4) {
       _ui.update { it.copy(statusMessage = "Admin Password must be at least 4 characters.") }
@@ -1604,15 +1752,45 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             "passwordHash" to nextAdminHash,
             "updatedAt" to FieldValue.serverTimestamp(),
           )
-        val nextHint = AdminFirebase.normalizePasswordUnicode(hint).take(60).ifEmpty { storedHint }
-        if (nextHint.isNotEmpty()) payload["hint"] = nextHint
+        if (storedHint.isNotEmpty()) payload["hint"] = storedHint
         db.collection("admin_private").document("security").set(payload).await()
+        syncCloudSetupStatusFlag()
         storedAdminHash = nextAdminHash
-        storedHint = nextHint
-        cacheSecurity(nextAdminHash, nextHint)
-        _ui.update { it.copy(securityHint = nextHint, statusMessage = "Admin password updated!") }
+        cacheSecurity(nextAdminHash, storedHint)
+        _ui.update { it.copy(statusMessage = "Admin password updated!") }
       } catch (e: Exception) {
         _ui.update { it.copy(statusMessage = "Password update failed: ${e.localizedMessage}") }
+      }
+    }
+  }
+
+  fun updateAdminHintOnly(newHint: String) {
+    val cleanHint = AdminFirebase.normalizePasswordUnicode(newHint).take(60)
+    if (cleanHint.isEmpty()) {
+      _ui.update { it.copy(statusMessage = "Enter a Hint Password to save.") }
+      return
+    }
+    val existingHash = storedAdminHash
+    if (existingHash.isNullOrBlank() || existingHash.length != 64) {
+      _ui.update { it.copy(statusMessage = "Set your Admin Password first.") }
+      return
+    }
+    viewModelScope.launch {
+      try {
+        db.collection("admin_private").document("security")
+          .set(
+            mapOf(
+              "passwordHash" to existingHash,
+              "hint" to cleanHint,
+              "updatedAt" to FieldValue.serverTimestamp(),
+            )
+          )
+          .await()
+        storedHint = cleanHint
+        cacheSecurity(existingHash, cleanHint)
+        _ui.update { it.copy(securityHint = cleanHint, statusMessage = "Hint password updated!") }
+      } catch (e: Exception) {
+        _ui.update { it.copy(statusMessage = "Hint update failed: ${e.localizedMessage}") }
       }
     }
   }

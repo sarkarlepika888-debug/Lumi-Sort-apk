@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
@@ -39,27 +38,26 @@ class MainActivity : ComponentActivity() {
       MaterialTheme(colorScheme = colorScheme) {
         val vm: AdminViewModel = viewModel()
         val state by vm.ui.collectAsStateWithLifecycle()
-        val context = LocalContext.current
         val scope = rememberCoroutineScope()
 
         Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
           when (state.door) {
-            AdminDoor.AUTH_GATE, AdminDoor.PASSWORD_GATE -> {
+            AdminDoor.AUTH_GATE, AdminDoor.PASSWORD_GATE, AdminDoor.FORGOT_RESET_GATE -> {
               PasswordDoorScreen(
                 state = state,
-                onEmailPasswordSignIn = { email, pw ->
-                  vm.submitOwnerEmailPasswordLogin(email, pw)
+                onGoogleSignIn = { vm.startGoogleSignIn(this@MainActivity, forForgotReset = false) },
+                onForgotPasswordGoogleVerify = {
+                  vm.startGoogleSignIn(this@MainActivity, forForgotReset = true)
                 },
-                onSignOut = {
-                  signOutAdmin(context, scope) {
-                    vm.refreshAuthState()
-                  }
-                },
-                onUnlock = { entered -> vm.submitUnlockPassword(entered) },
-                onHintUnlock = { enteredHint -> vm.submitHintUnlock(enteredHint) },
+                onUnlock = { entered -> vm.submitUnlockPassword(entered, this@MainActivity) },
+                onHintUnlock = { enteredHint -> vm.submitHintUnlock(enteredHint, this@MainActivity) },
                 onSetupAdmin = { adminPw, confirmPw, hint ->
                   vm.setupAdminPassword(adminPw, confirmPw, hint)
                 },
+                onResetForgottenPassword = { adminPw, confirmPw, hint ->
+                  vm.resetForgottenPassword(adminPw, confirmPw, hint)
+                },
+                onCancelForgotReset = { vm.lockBackToPasswordGate() },
                 modifier = Modifier.padding(innerPadding),
               )
             }
@@ -74,14 +72,16 @@ class MainActivity : ComponentActivity() {
                 onDeleteNotification = { vm.deleteNotification(it) },
                 onSaveOneSignalConfig = { appId, key, enabled -> vm.saveOneSignalConfig(appId, key, enabled) },
                 onSetAdminLevel = { vm.setAdminTargetLevel(it) },
+                onRemoveAdminLevel = { vm.removeAdminTargetLevel() },
                 onUpdateCoins = { p, c -> vm.updatePlayerCoins(p, c) },
                 onToggleBan = { vm.togglePlayerBan(it) },
                 onConvertToRupees = { vm.convertEarningsToInr() },
                 onSaveEarnings = { r, i, b, rate -> vm.saveEarnings(r, i, b, rate) },
-                onUpdatePassword = { a, h -> vm.updateAdminPassword(a, h) },
+                onUpdatePassword = { a -> vm.updateAdminPasswordOnly(a) },
+                onUpdateHint = { h -> vm.updateAdminHintOnly(h) },
                 onLock = { vm.lockBackToPasswordGate() },
                 onSignOut = {
-                  signOutAdmin(context, scope) {
+                  signOutAdmin(this@MainActivity, scope) {
                     vm.refreshAuthState()
                   }
                 },

@@ -252,6 +252,7 @@ data class CloudAdminLevelOverrideDoc(
   @DocumentId val id: String = "",
   val targetLevel: Long = 1L,
   val syncId: Long = 0L,
+  val active: Boolean = true,
   @ServerTimestamp val updatedAt: Timestamp? = null,
 )
 

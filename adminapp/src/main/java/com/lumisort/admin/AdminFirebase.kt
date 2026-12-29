@@ -1,12 +1,11 @@
 package com.lumisort.admin
 
+import android.app.Activity
 import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthException
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
-import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import java.security.MessageDigest
 import java.text.Normalizer
@@ -91,74 +90,47 @@ object AdminFirebase {
     return false
   }
 
-  const val FIREBASE_PROJECT_ID = "gen-lang-client-0743512933"
-
-  fun mapEmailPasswordAuthError(errorCode: String?, rawMessage: String?): String {
-    val codeLabel = errorCode?.takeIf { it.isNotBlank() }?.let { "[$it] " }.orEmpty()
-    val detail = rawMessage?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
-    return when (errorCode) {
-      "ERROR_OPERATION_NOT_ALLOWED" ->
-        "${codeLabel}Email/Password is disabled on Firebase project $FIREBASE_PROJECT_ID. Open that exact project in Firebase Console → Authentication → Sign-in method → Email/Password → ON → Save."
-      "ERROR_USER_NOT_FOUND" ->
-        "${codeLabel}No Email/Password login linked on $FIREBASE_PROJECT_ID yet. Link your password once in Web Admin → Profile."
-      "ERROR_WRONG_PASSWORD", "ERROR_INVALID_CREDENTIAL" ->
-        "${codeLabel}Email/Password did not match on $FIREBASE_PROJECT_ID. Link your existing password in Web Admin → Profile or check for typos.$detail"
-      "ERROR_INVALID_EMAIL" ->
-        "${codeLabel}Please enter a valid owner email address."
-      "ERROR_WEAK_PASSWORD" ->
-        "${codeLabel}Firebase Email/Password requires at least 6 characters."
-      "ERROR_TOO_MANY_REQUESTS" ->
-        "${codeLabel}Too many failed attempts. Wait a minute and try again."
-      "ERROR_NETWORK_REQUEST_FAILED" ->
-        "${codeLabel}No internet connection. Please check your network and try again."
-      else ->
-        "${codeLabel}${rawMessage?.takeIf { it.isNotBlank() } ?: "Login failed. Check your email, password, and internet connection."}"
-    }
-  }
-
   private fun sha256Hex(input: String): String {
     val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
     return digest.joinToString("") { "%02x".format(it) }
   }
 }
 
-suspend fun signInAdminWithEmailPassword(
-  context: Context,
-  email: String,
-  password: String,
-): Result<Unit> {
-  val cleanEmail = email.trim()
-  val cleanPw = AdminFirebase.normalizePasswordUnicode(password)
-  if (!AdminFirebase.isOwnerEmail(cleanEmail)) {
-    return Result.failure(
-      IllegalArgumentException("Access denied. Only ${AdminFirebase.OWNER_EMAIL} can sign in.")
-    )
-  }
-  if (cleanPw.isEmpty()) {
-    return Result.failure(IllegalArgumentException("Please enter your password."))
-  }
+/**
+ * Real Google Sign-In via Firebase Auth's web OAuth provider flow (Custom Tab).
+ * Uses Firebase's registered firebaseapp.com redirect handler — works reliably
+ * without requiring an Android SHA-1 OAuth client entry for the Admin App package.
+ * Strictly enforces sarkarlepika888@gmail.com only.
+ */
+suspend fun signInAdminWithGoogle(activity: Activity): Result<String> {
+  val auth = AdminFirebase.auth(activity)
+  val provider =
+    OAuthProvider.newBuilder("google.com")
+      .addCustomParameter("prompt", "select_account")
+      .addCustomParameter("login_hint", AdminFirebase.OWNER_EMAIL)
+      .build()
   return try {
-    AdminFirebase.auth(context)
-      .signInWithEmailAndPassword(cleanEmail, cleanPw)
-      .await()
-    Result.success(Unit)
+    val pending = auth.pendingAuthResult
+    val authResult =
+      if (pending != null) {
+        pending.await()
+      } else {
+        auth.startActivityForSignInWithProvider(activity, provider).await()
+      }
+    val email = authResult.user?.email.orEmpty().trim()
+    if (!AdminFirebase.isOwnerEmail(email)) {
+      runCatching { auth.signOut() }
+      Result.failure(
+        IllegalArgumentException("Access denied for $email. Use ${AdminFirebase.OWNER_EMAIL} only.")
+      )
+    } else {
+      Result.success(email)
+    }
   } catch (e: CancellationException) {
     throw e
-  } catch (e: FirebaseAuthInvalidUserException) {
-    Result.failure(
-      IllegalStateException(AdminFirebase.mapEmailPasswordAuthError(e.errorCode, e.localizedMessage))
-    )
-  } catch (e: FirebaseAuthInvalidCredentialsException) {
-    Result.failure(
-      IllegalStateException(AdminFirebase.mapEmailPasswordAuthError(e.errorCode, e.localizedMessage))
-    )
-  } catch (e: FirebaseAuthException) {
-    Result.failure(
-      IllegalStateException(AdminFirebase.mapEmailPasswordAuthError(e.errorCode, e.localizedMessage))
-    )
   } catch (e: Exception) {
     Result.failure(
-      IllegalStateException(AdminFirebase.mapEmailPasswordAuthError(null, e.localizedMessage))
+      IllegalStateException(e.localizedMessage ?: "Google Sign-In failed. Please try again.")
     )
   }
 }

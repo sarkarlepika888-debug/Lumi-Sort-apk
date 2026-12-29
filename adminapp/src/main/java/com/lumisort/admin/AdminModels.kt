@@ -3,6 +3,7 @@ package com.lumisort.admin
 enum class AdminDoor {
   AUTH_GATE,
   PASSWORD_GATE,
+  FORGOT_RESET_GATE,
   ADMIN_PANEL,
 }
 
@@ -157,6 +158,7 @@ data class AdminUiState(
   val authError: String? = null,
   val isLoading: Boolean = false,
   val isSecurityConfigured: Boolean = false,
+  val cloudSetupKnown: Boolean = false,
   val securityHint: String = "",
   val hasWrongAttempt: Boolean = false,
   val passwordError: String? = null,
@@ -172,6 +174,7 @@ data class AdminUiState(
   val adminCurrentLevel: Int = 1,
   val adminUnlockedLevel: Int = 1,
   val adminTargetLevel: Int = 1,
+  val adminLevelPinnedActive: Boolean = false,
   val players: List<PlayerRow> = emptyList(),
   val totalUsers: Int = 0,
   val usersOnlineNow: Int = 0,

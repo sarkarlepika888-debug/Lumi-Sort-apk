@@ -126,6 +126,7 @@ service cloud.firestore {
     function isValidAdminLevelOverride(data) {
       return data.targetLevel is int && data.targetLevel >= 1 && data.targetLevel <= 100 &&
              data.syncId is int && data.syncId >= 0 && data.syncId <= 10000000 &&
+             (!('active' in data) || data.active is bool) &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
@@ -504,7 +505,7 @@ service cloud.firestore {
         ) || (
           docId == 'level_override' &&
           incoming().keys().hasAll(['targetLevel', 'syncId', 'updatedAt']) &&
-          incoming().keys().hasOnly(['targetLevel', 'syncId', 'updatedAt']) &&
+          incoming().keys().hasOnly(['targetLevel', 'syncId', 'active', 'updatedAt']) &&
           isValidAdminLevelOverride(incoming())
         ) || (
           docId == 'onesignal_config' &&
@@ -522,7 +523,7 @@ service cloud.firestore {
         ) || (
           docId == 'level_override' &&
           isValidAdminLevelOverride(incoming()) &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['targetLevel', 'syncId', 'updatedAt'])
+          incoming().diff(existing()).affectedKeys().hasOnly(['targetLevel', 'syncId', 'active', 'updatedAt'])
         ) || (
           docId == 'onesignal_config' &&
           isValidOneSignalPrivateConfig(incoming()) &&
@@ -530,7 +531,7 @@ service cloud.firestore {
         )
       );
 
-      allow delete: if false;
+      allow delete: if isAdmin() && docId == 'level_override';
     }
 
     // 4. Trusted Extra Admin Roles

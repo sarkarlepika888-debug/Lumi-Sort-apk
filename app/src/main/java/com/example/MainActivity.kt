@@ -647,6 +647,8 @@ fun LumiSortApp(
                 onOpenDailyBonus = { viewModel.openDailyBonusModal() },
                 onOpenStore = { viewModel.navigateTo(ScreenRoute.STORE) },
                 onOpenLevels = { viewModel.navigateTo(ScreenRoute.LEVELS) },
+                ownerPinnedLevel = uiState.ownerPinnedLevel,
+                onPlayOwnerPinnedLevel = { viewModel.playOwnerPinnedLevel() },
               )
             }
           ScreenRoute.STORE -> {
@@ -815,6 +817,7 @@ fun LumiSortApp(
           isCloudSyncing = uiState.isCloudSyncing,
           isAdminVerified = uiState.isAdminVerified,
           currentLevel = uiState.progress.currentLevel,
+          ownerPinnedLevel = uiState.ownerPinnedLevel,
           onSaveProfile = { name, avatar ->
             viewModel.updatePlayerProfile(name, avatar)
           },
@@ -824,6 +827,7 @@ fun LumiSortApp(
           onSyncNow = { viewModel.manualCloudSyncNow() },
           onOpenInviteFriend = { viewModel.openInviteFriendFromProfile() },
           onApplyOwnerLevel = { level -> viewModel.applyOwnerLevelFromGame(level) },
+          onPlayOwnerPinnedLevel = { viewModel.playOwnerPinnedLevel() },
           onDismiss = { viewModel.closeSettingsModal() },
         )
       }
