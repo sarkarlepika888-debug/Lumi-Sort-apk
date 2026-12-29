@@ -11,8 +11,8 @@ android {
     applicationId = "com.aistudio.lumisortadmin.xkpqzr"
     minSdk = 24
     targetSdk = 36
-    versionCode = 11
-    versionName = "1.3.7"
+    versionCode = 12
+    versionName = "1.3.8"
   }
 
   signingConfigs {
@@ -50,6 +50,7 @@ android {
   buildFeatures {
     compose = true
   }
+  testOptions { unitTests { isIncludeAndroidResources = true } }
 }
 
 dependencies {
@@ -70,5 +71,11 @@ dependencies {
   implementation(libs.firebase.auth)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
+  testImplementation(libs.androidx.compose.ui.test.junit4)
+  testImplementation(libs.androidx.core)
+  testImplementation(libs.androidx.junit)
   testImplementation(libs.junit)
+  testImplementation(libs.kotlinx.coroutines.test)
+  testImplementation(libs.robolectric)
+  debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

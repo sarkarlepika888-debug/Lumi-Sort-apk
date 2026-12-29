@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Source
@@ -15,6 +16,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -110,7 +112,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             val snap =
               runCatching { db.collection("admin_setup_status").document("global").get(Source.SERVER).await() }
                 .getOrElse { db.collection("admin_setup_status").document("global").get().await() }
-            snap.exists() && snap.getBoolean("configured") == true
+            snap.exists() && safeBoolean(snap, "configured", false)
           }.getOrDefault(false)
         if (cloudConfigured) {
           authPrefs.edit().putBoolean(KEY_SECURITY_CONFIGURED, true).apply()
@@ -207,17 +209,40 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   private fun startSecurityListener() {
     stopSecurityListener()
     securityListener =
-      db.collection("admin_private").document("security").addSnapshotListener { snap, _ ->
-        if (snap != null && snap.exists()) {
-          storedAdminHash = snap.getString("passwordHash") ?: storedAdminHash
-          val nextHint = snap.getString("hint").orEmpty().trim()
-          if (nextHint.isNotEmpty()) storedHint = nextHint
-          cacheSecurity(storedAdminHash, storedHint)
-          val configured = storedAdminHash?.length == 64 || hasCachedSecurityConfigured()
-          _ui.update { it.copy(isSecurityConfigured = configured, securityHint = storedHint) }
+      runCatching {
+        db.collection("admin_private").document("security").addSnapshotListener { snap, err ->
+          if (err != null || snap == null || !snap.exists()) return@addSnapshotListener
+          runCatching {
+            val nextHash = safeString(snap, "passwordHash")
+            if (nextHash.isNotBlank()) storedAdminHash = nextHash
+            val nextHint = safeString(snap, "hint").trim()
+            if (nextHint.isNotEmpty()) storedHint = nextHint
+            cacheSecurity(storedAdminHash, storedHint)
+            val configured = storedAdminHash?.length == 64 || hasCachedSecurityConfigured()
+            _ui.update { it.copy(isSecurityConfigured = configured, securityHint = storedHint) }
+          }
         }
-      }
+      }.getOrNull()
   }
+
+  private fun safeString(snap: DocumentSnapshot, field: String, fallback: String = ""): String =
+    when (val v = runCatching { snap.get(field) }.getOrNull()) {
+      is String -> v
+      else -> fallback
+    }
+
+  private fun safeBoolean(snap: DocumentSnapshot, field: String, fallback: Boolean): Boolean =
+    when (val v = runCatching { snap.get(field) }.getOrNull()) {
+      is Boolean -> v
+      else -> fallback
+    }
+
+  private fun safeLong(snap: DocumentSnapshot, field: String, fallback: Long = 0L): Long =
+    when (val v = runCatching { snap.get(field) }.getOrNull()) {
+      is Number -> v.toLong()
+      is String -> v.trim().toLongOrNull() ?: fallback
+      else -> fallback
+    }
 
   private suspend fun loadSecurityConfig() {
     loadCachedSecurity()
@@ -225,8 +250,9 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       val docRef = db.collection("admin_private").document("security")
       val snap = runCatching { docRef.get(Source.SERVER).await() }.getOrElse { docRef.get().await() }
       if (snap.exists()) {
-        storedAdminHash = snap.getString("passwordHash") ?: storedAdminHash
-        val hint = snap.getString("hint").orEmpty().trim()
+        val nextHash = safeString(snap, "passwordHash")
+        if (nextHash.isNotBlank()) storedAdminHash = nextHash
+        val hint = safeString(snap, "hint").trim()
         if (hint.isNotEmpty()) storedHint = hint
         cacheSecurity(storedAdminHash, storedHint)
       }
@@ -372,7 +398,9 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
               )
             }
             startLiveListeners()
-          } catch (e: Exception) {
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Throwable) {
             _ui.update {
               it.copy(
                 isLoading = false,
@@ -422,7 +450,9 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
               )
             }
             startLiveListeners()
-          } catch (e: Exception) {
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Throwable) {
             _ui.update {
               it.copy(
                 isLoading = false,
@@ -452,35 +482,42 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       return
     }
     viewModelScope.launch {
-      loadCachedSecurity()
-      var ok = AdminFirebase.verifyAdminSecret(rawPw, storedAdminHash, storedHint, isHintOnly = false)
-      if (!ok) {
-        val fetched =
-          runCatching {
-            val ref = db.collection("admin_private").document("security")
-            runCatching { ref.get(Source.SERVER).await() }.getOrElse { ref.get().await() }
-          }.getOrNull()
-        if (fetched != null && fetched.exists()) {
-          storedAdminHash = fetched.getString("passwordHash") ?: storedAdminHash
-          val nextHint = fetched.getString("hint").orEmpty().trim()
-          if (nextHint.isNotEmpty()) storedHint = nextHint
-          cacheSecurity(storedAdminHash, storedHint)
+      try {
+        loadCachedSecurity()
+        var ok = AdminFirebase.verifyAdminSecret(rawPw, storedAdminHash, storedHint, isHintOnly = false)
+        if (!ok) {
+          val fetched =
+            runCatching {
+              val ref = db.collection("admin_private").document("security")
+              runCatching { ref.get(Source.SERVER).await() }.getOrElse { ref.get().await() }
+            }.getOrNull()
+          if (fetched != null && fetched.exists()) {
+            val nextHash = safeString(fetched, "passwordHash")
+            if (nextHash.isNotBlank()) storedAdminHash = nextHash
+            val nextHint = safeString(fetched, "hint").trim()
+            if (nextHint.isNotEmpty()) storedHint = nextHint
+            cacheSecurity(storedAdminHash, storedHint)
+          }
+          ok = AdminFirebase.verifyAdminSecret(rawPw, storedAdminHash, storedHint, isHintOnly = false)
         }
-        ok = AdminFirebase.verifyAdminSecret(rawPw, storedAdminHash, storedHint, isHintOnly = false)
-      }
-      if (ok) {
-        _ui.update {
-          it.copy(
-            authError = null,
-            passwordError = null,
-            hasWrongAttempt = false,
-            isLoading = false,
-            door = AdminDoor.ADMIN_PANEL,
-          )
+        if (ok) {
+          _ui.update {
+            it.copy(
+              authError = null,
+              passwordError = null,
+              hasWrongAttempt = false,
+              isLoading = false,
+              door = AdminDoor.ADMIN_PANEL,
+            )
+          }
+          startLiveListeners()
+        } else {
+          markWrongAttempt()
         }
-        startLiveListeners()
-      } else {
-        markWrongAttempt()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (t: Throwable) {
+        setPasswordError(t.localizedMessage ?: "Could not verify password. Please try again.")
       }
     }
   }
@@ -502,35 +539,42 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       return
     }
     viewModelScope.launch {
-      loadCachedSecurity()
-      var ok = AdminFirebase.verifyAdminSecret(rawHint, storedAdminHash, storedHint, isHintOnly = true)
-      if (!ok) {
-        val fetched =
-          runCatching {
-            val ref = db.collection("admin_private").document("security")
-            runCatching { ref.get(Source.SERVER).await() }.getOrElse { ref.get().await() }
-          }.getOrNull()
-        if (fetched != null && fetched.exists()) {
-          storedAdminHash = fetched.getString("passwordHash") ?: storedAdminHash
-          val nextHint = fetched.getString("hint").orEmpty().trim()
-          if (nextHint.isNotEmpty()) storedHint = nextHint
-          cacheSecurity(storedAdminHash, storedHint)
+      try {
+        loadCachedSecurity()
+        var ok = AdminFirebase.verifyAdminSecret(rawHint, storedAdminHash, storedHint, isHintOnly = true)
+        if (!ok) {
+          val fetched =
+            runCatching {
+              val ref = db.collection("admin_private").document("security")
+              runCatching { ref.get(Source.SERVER).await() }.getOrElse { ref.get().await() }
+            }.getOrNull()
+          if (fetched != null && fetched.exists()) {
+            val nextHash = safeString(fetched, "passwordHash")
+            if (nextHash.isNotBlank()) storedAdminHash = nextHash
+            val nextHint = safeString(fetched, "hint").trim()
+            if (nextHint.isNotEmpty()) storedHint = nextHint
+            cacheSecurity(storedAdminHash, storedHint)
+          }
+          ok = AdminFirebase.verifyAdminSecret(rawHint, storedAdminHash, storedHint, isHintOnly = true)
         }
-        ok = AdminFirebase.verifyAdminSecret(rawHint, storedAdminHash, storedHint, isHintOnly = true)
-      }
-      if (ok) {
-        _ui.update {
-          it.copy(
-            authError = null,
-            passwordError = null,
-            hasWrongAttempt = false,
-            isLoading = false,
-            door = AdminDoor.ADMIN_PANEL,
-          )
+        if (ok) {
+          _ui.update {
+            it.copy(
+              authError = null,
+              passwordError = null,
+              hasWrongAttempt = false,
+              isLoading = false,
+              door = AdminDoor.ADMIN_PANEL,
+            )
+          }
+          startLiveListeners()
+        } else {
+          markWrongHint()
         }
-        startLiveListeners()
-      } else {
-        markWrongHint()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (t: Throwable) {
+        setPasswordError(t.localizedMessage ?: "Could not verify hint. Please try again.")
       }
     }
   }
@@ -593,38 +637,49 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  private fun addSafeListener(register: () -> ListenerRegistration) {
+    runCatching { listeners += register() }
+  }
+
   private fun startLiveListeners() {
     stopListeners()
     hasPrunedOldAdEvents = false
 
-    listeners +=
-      db.collection("website_controls").document("global").addSnapshotListener { snap, _ ->
-        if (snap != null && snap.exists()) {
+    addSafeListener {
+      db.collection("website_controls").document("global").addSnapshotListener { snap, err ->
+        if (err != null || snap == null || !snap.exists()) return@addSnapshotListener
+        runCatching {
           _ui.update { s ->
             s.copy(
               website =
                 s.website.copy(
-                  websiteOn = snap.getBoolean("website_on") ?: true,
-                  downloadButtonOn = snap.getBoolean("download_button_on") ?: true,
-                  websiteAdsOn = snap.getBoolean("website_ads_on") ?: true,
+                  websiteOn = safeBoolean(snap, "website_on", true),
+                  downloadButtonOn = safeBoolean(snap, "download_button_on", true),
+                  websiteAdsOn = safeBoolean(snap, "website_ads_on", true),
                   maintenanceMessage =
-                    snap.getString("maintenance_message") ?: "Website is under maintenance",
+                    safeString(snap, "maintenance_message", "Website is under maintenance"),
                   existsInDb = true,
                 )
             )
           }
         }
       }
+    }
 
-    listeners +=
-      db.collection("website_events").addSnapshotListener { snap, _ ->
-        rawWebsiteEvents = snap?.documents?.map { it.data.orEmpty() }.orEmpty()
-        recomputeWebsiteStats()
+    addSafeListener {
+      db.collection("website_events").addSnapshotListener { snap, err ->
+        if (err != null) return@addSnapshotListener
+        runCatching {
+          rawWebsiteEvents = snap?.documents?.map { it.data.orEmpty() }.orEmpty()
+          recomputeWebsiteStats()
+        }
       }
+    }
 
-    listeners +=
-      db.collection("adminControls").document("global").addSnapshotListener { snap, _ ->
-        if (snap != null && snap.exists()) {
+    addSafeListener {
+      db.collection("adminControls").document("global").addSnapshotListener { snap, err ->
+        if (err != null || snap == null || !snap.exists()) return@addSnapshotListener
+        runCatching {
           val d = snap.data.orEmpty()
           _ui.update { s ->
             s.copy(
@@ -678,30 +733,44 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           recomputeAdReports()
         }
       }
+    }
 
-    listeners +=
-      db.collection("players").addSnapshotListener { snap, _ ->
-        rawPlayers = snap?.documents?.map { it.data.orEmpty() + ("_docId" to it.id) }.orEmpty()
-        recomputePlayers()
-        recomputeReferralStats()
+    addSafeListener {
+      db.collection("players").addSnapshotListener { snap, err ->
+        if (err != null) return@addSnapshotListener
+        runCatching {
+          rawPlayers = snap?.documents?.map { it.data.orEmpty() + ("_docId" to it.id) }.orEmpty()
+          recomputePlayers()
+          recomputeReferralStats()
+        }
       }
+    }
 
-    listeners +=
-      db.collection("ad_events").addSnapshotListener { snap, _ ->
-        rawAdEvents = snap?.documents?.map { it.id to it.data.orEmpty() }.orEmpty()
-        pruneExpiredAdEvents()
-        recomputeAdReports()
+    addSafeListener {
+      db.collection("ad_events").addSnapshotListener { snap, err ->
+        if (err != null) return@addSnapshotListener
+        runCatching {
+          rawAdEvents = snap?.documents?.map { it.id to it.data.orEmpty() }.orEmpty()
+          pruneExpiredAdEvents()
+          recomputeAdReports()
+        }
       }
+    }
 
-    listeners +=
-      db.collection("screen_events").addSnapshotListener { snap, _ ->
-        rawScreenEvents = snap?.documents?.map { it.data.orEmpty() }.orEmpty()
-        recomputeMostViewed()
+    addSafeListener {
+      db.collection("screen_events").addSnapshotListener { snap, err ->
+        if (err != null) return@addSnapshotListener
+        runCatching {
+          rawScreenEvents = snap?.documents?.map { it.data.orEmpty() }.orEmpty()
+          recomputeMostViewed()
+        }
       }
+    }
 
-    listeners +=
-      db.collection("ad_earnings").document("summary").addSnapshotListener { snap, _ ->
-        if (snap != null && snap.exists()) {
+    addSafeListener {
+      db.collection("ad_earnings").document("summary").addSnapshotListener { snap, err ->
+        if (err != null || snap == null || !snap.exists()) return@addSnapshotListener
+        runCatching {
           val d = snap.data.orEmpty()
           _ui.update { s ->
             s.copy(
@@ -723,113 +792,144 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           }
         }
       }
+    }
 
-    listeners +=
-      db.collection("notifications").addSnapshotListener { snap, _ ->
-        val rows =
-          snap?.documents?.map { doc ->
-            val d = doc.data.orEmpty()
-            val expMs = (d["expiresAt"] as? Timestamp)?.toDate()?.time ?: 0L
-            val createdMs = (d["createdAt"] as? Timestamp)?.toDate()?.time ?: 0L
-            NotificationItemRow(
-              id = doc.id,
-              title = (d["title"] as? String).orEmpty(),
-              message = (d["message"] as? String).orEmpty(),
-              target = (d["target"] as? String).orEmpty().ifBlank { "all" },
-              fcmStatus = (d["fcmStatus"] as? String).orEmpty().ifBlank { "queued" },
-              fcmError = (d["fcmError"] as? String).orEmpty(),
-              pushProvider = (d["pushProvider"] as? String).orEmpty(),
-              pushStatus = (d["pushStatus"] as? String).orEmpty(),
-              pushError = (d["pushError"] as? String).orEmpty(),
-              expiresAtMs = expMs,
-              createdAtMs = createdMs,
+    addSafeListener {
+      db.collection("notifications").addSnapshotListener { snap, err ->
+        if (err != null) return@addSnapshotListener
+        runCatching {
+          val rows =
+            snap?.documents?.map { doc ->
+              val d = doc.data.orEmpty()
+              val expMs = (d["expiresAt"] as? Timestamp)?.toDate()?.time ?: 0L
+              val createdMs = (d["createdAt"] as? Timestamp)?.toDate()?.time ?: 0L
+              NotificationItemRow(
+                id = doc.id,
+                title = (d["title"] as? String).orEmpty(),
+                message = (d["message"] as? String).orEmpty(),
+                target = (d["target"] as? String).orEmpty().ifBlank { "all" },
+                fcmStatus = (d["fcmStatus"] as? String).orEmpty().ifBlank { "queued" },
+                fcmError = (d["fcmError"] as? String).orEmpty(),
+                pushProvider = (d["pushProvider"] as? String).orEmpty(),
+                pushStatus = (d["pushStatus"] as? String).orEmpty(),
+                pushError = (d["pushError"] as? String).orEmpty(),
+                expiresAtMs = expMs,
+                createdAtMs = createdMs,
+              )
+            }?.sortedWith(compareByDescending<NotificationItemRow> { it.createdAtMs }.thenByDescending { it.expiresAtMs })
+              .orEmpty()
+          _ui.update { it.copy(notifications = rows) }
+        }
+      }
+    }
+
+    addSafeListener {
+      db.collection("fcm_tokens").addSnapshotListener { snap, err ->
+        if (err != null) return@addSnapshotListener
+        runCatching {
+          val activeDevices = snap?.documents?.count { (it.data?.get("enabled") as? Boolean) != false } ?: 0
+          _ui.update { it.copy(fcmDeviceCount = activeDevices) }
+        }
+      }
+    }
+
+    addSafeListener {
+      db.collection("website_country_counts").addSnapshotListener { snap, err ->
+        if (err != null) return@addSnapshotListener
+        runCatching {
+          val rows =
+            snap?.documents?.mapNotNull { doc ->
+              val d = doc.data.orEmpty()
+              val code = (d["countryCode"] as? String).orEmpty().trim().uppercase(Locale.ROOT)
+              val name = (d["countryName"] as? String).orEmpty().trim()
+              val count = (d["count"] as? Number)?.toInt() ?: 0
+              if (!isRealCountryName(name) || code == "ZZ" || code.length != 2 || count <= 0) null
+              else WebsiteCountryRow(code, name, count)
+            }?.sortedWith(compareByDescending<WebsiteCountryRow> { it.count }.thenBy { it.countryName })
+              .orEmpty()
+          _ui.update {
+            it.copy(
+              websiteCountries = rows,
+              totalWebsiteCountryVisitors = rows.sumOf { r -> r.count },
             )
-          }?.sortedWith(compareByDescending<NotificationItemRow> { it.createdAtMs }.thenByDescending { it.expiresAtMs })
-            .orEmpty()
-        _ui.update { it.copy(notifications = rows) }
-      }
-
-    listeners +=
-      db.collection("fcm_tokens").addSnapshotListener { snap, _ ->
-        val activeDevices = snap?.documents?.count { (it.data?.get("enabled") as? Boolean) != false } ?: 0
-        _ui.update { it.copy(fcmDeviceCount = activeDevices) }
-      }
-
-    listeners +=
-      db.collection("website_country_counts").addSnapshotListener { snap, _ ->
-        val rows =
-          snap?.documents?.mapNotNull { doc ->
-            val d = doc.data.orEmpty()
-            val code = (d["countryCode"] as? String).orEmpty().trim().uppercase(Locale.ROOT)
-            val name = (d["countryName"] as? String).orEmpty().trim()
-            val count = (d["count"] as? Number)?.toInt() ?: 0
-            if (!isRealCountryName(name) || code == "ZZ" || code.length != 2 || count <= 0) null
-            else WebsiteCountryRow(code, name, count)
-          }?.sortedWith(compareByDescending<WebsiteCountryRow> { it.count }.thenBy { it.countryName })
-            .orEmpty()
-        _ui.update {
-          it.copy(
-            websiteCountries = rows,
-            totalWebsiteCountryVisitors = rows.sumOf { r -> r.count },
-          )
+          }
         }
       }
+    }
 
-    listeners +=
-      db.collection("admin_private").document("level_override").addSnapshotListener { snap, _ ->
-        if (snap != null && snap.exists()) {
-          val sync = (snap.getLong("syncId") ?: 0L).toInt()
-          val lvl = (snap.getLong("targetLevel") ?: 1L).toInt().coerceIn(1, 100)
-          val active = snap.getBoolean("active") ?: true
-          if (sync >= adminLevelSyncCounter) adminLevelSyncCounter = sync + 1
-          _ui.update { it.copy(adminTargetLevel = lvl, adminLevelPinnedActive = active) }
-        } else {
-          _ui.update { it.copy(adminLevelPinnedActive = false) }
+    addSafeListener {
+      db.collection("admin_private").document("level_override").addSnapshotListener { snap, err ->
+        if (err != null) return@addSnapshotListener
+        runCatching {
+          if (snap != null && snap.exists()) {
+            val sync = safeLong(snap, "syncId", 0L).toInt()
+            val lvl = safeLong(snap, "targetLevel", 1L).toInt().coerceIn(1, 100)
+            val active = safeBoolean(snap, "active", true)
+            if (sync >= adminLevelSyncCounter) adminLevelSyncCounter = sync + 1
+            _ui.update { it.copy(adminTargetLevel = lvl, adminLevelPinnedActive = active) }
+          } else {
+            _ui.update { it.copy(adminLevelPinnedActive = false) }
+          }
         }
       }
+    }
 
-    listeners +=
-      db.collection("admin_private").document("onesignal_config").addSnapshotListener { snap, _ ->
-        if (snap != null && snap.exists()) {
+    addSafeListener {
+      db.collection("admin_private").document("onesignal_config").addSnapshotListener { snap, err ->
+        if (err != null || snap == null || !snap.exists()) return@addSnapshotListener
+        runCatching {
           _ui.update { s ->
             s.copy(
               oneSignal =
                 OneSignalConfigState(
-                  appId = snap.getString("appId").orEmpty().trim(),
-                  restApiKey = snap.getString("restApiKey").orEmpty().trim(),
-                  enabled = snap.getBoolean("enabled") ?: false,
+                  appId = safeString(snap, "appId").trim(),
+                  restApiKey = safeString(snap, "restApiKey").trim(),
+                  enabled = safeBoolean(snap, "enabled", false),
                   existsInDb = true,
                 )
             )
           }
         }
       }
+    }
 
-    listeners +=
-      db.collection("app_installs").addSnapshotListener { snap, _ ->
-        rawAppInstalls = snap?.documents?.map { it.id to it.data.orEmpty() }.orEmpty()
-        recomputeWebsiteStats()
-      }
-
-    listeners +=
-      db.collection("referral_codes").addSnapshotListener { snap, _ ->
-        val map = mutableMapOf<String, String>()
-        snap?.documents?.forEach { doc ->
-          val code = doc.id.trim().uppercase(Locale.US)
-          val ownerName = doc.getString("ownerName").orEmpty().trim()
-          if (code.isNotEmpty() && ownerName.isNotEmpty()) {
-            map[code] = ownerName
-          }
+    addSafeListener {
+      db.collection("app_installs").addSnapshotListener { snap, err ->
+        if (err != null) return@addSnapshotListener
+        runCatching {
+          rawAppInstalls = snap?.documents?.map { it.id to it.data.orEmpty() }.orEmpty()
+          recomputeWebsiteStats()
         }
-        rawReferralCodes = map
-        recomputeReferralStats()
       }
+    }
 
-    listeners +=
-      db.collection("referrals").addSnapshotListener { snap, _ ->
-        rawReferrals = snap?.documents?.map { it.id to it.data.orEmpty() }.orEmpty()
-        recomputeReferralStats()
+    addSafeListener {
+      db.collection("referral_codes").addSnapshotListener { snap, err ->
+        if (err != null) return@addSnapshotListener
+        runCatching {
+          val map = mutableMapOf<String, String>()
+          snap?.documents?.forEach { doc ->
+            val code = doc.id.trim().uppercase(Locale.US)
+            val ownerName = safeString(doc, "ownerName").trim()
+            if (code.isNotEmpty() && ownerName.isNotEmpty()) {
+              map[code] = ownerName
+            }
+          }
+          rawReferralCodes = map
+          recomputeReferralStats()
+        }
       }
+    }
+
+    addSafeListener {
+      db.collection("referrals").addSnapshotListener { snap, err ->
+        if (err != null) return@addSnapshotListener
+        runCatching {
+          rawReferrals = snap?.documents?.map { it.id to it.data.orEmpty() }.orEmpty()
+          recomputeReferralStats()
+        }
+      }
+    }
   }
 
   private fun stopListeners() {
@@ -1589,7 +1689,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       try {
         val ref = db.collection("admin_private").document("level_override")
         val snap = ref.get().await()
-        val prevSync = if (snap.exists()) (snap.getLong("syncId") ?: 0L).toInt() else adminLevelSyncCounter - 1
+        val prevSync = if (snap.exists()) safeLong(snap, "syncId", 0L).toInt() else adminLevelSyncCounter - 1
         adminLevelSyncCounter = prevSync + 1
         ref.set(
           mapOf(
@@ -1617,8 +1717,8 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       try {
         val ref = db.collection("admin_private").document("level_override")
         val snap = ref.get().await()
-        val prevSync = if (snap.exists()) (snap.getLong("syncId") ?: 0L).toInt() else adminLevelSyncCounter - 1
-        val curLvl = if (snap.exists()) (snap.getLong("targetLevel") ?: 1L).toInt().coerceIn(1, 100) else _ui.value.adminTargetLevel
+        val prevSync = if (snap.exists()) safeLong(snap, "syncId", 0L).toInt() else adminLevelSyncCounter - 1
+        val curLvl = if (snap.exists()) safeLong(snap, "targetLevel", 1L).toInt().coerceIn(1, 100) else _ui.value.adminTargetLevel
         adminLevelSyncCounter = prevSync + 1
         ref.set(
           mapOf(

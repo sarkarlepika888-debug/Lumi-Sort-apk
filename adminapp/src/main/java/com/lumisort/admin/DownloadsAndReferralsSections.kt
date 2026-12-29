@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -241,7 +241,7 @@ fun ReferralSystemSection(
         }
       }
     } else {
-      items(filtered, key = { it.inviteeUid }) { row ->
+      itemsIndexed(filtered, key = { idx, r -> "${idx}_${r.inviteeUid}" }) { _, row ->
         Card(
           colors = CardDefaults.cardColors(containerColor = Color.White),
           shape = RoundedCornerShape(14.dp),

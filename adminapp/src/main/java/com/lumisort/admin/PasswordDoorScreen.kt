@@ -1,6 +1,8 @@
 package com.lumisort.admin
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,15 +31,21 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -78,7 +87,17 @@ fun PasswordDoorScreen(
   val isForgotReset = state.door == AdminDoor.FORGOT_RESET_GATE
   val isFirstTimeSetup = state.door == AdminDoor.PASSWORD_GATE && !state.isSecurityConfigured
 
+  LaunchedEffect(state.door, isFirstTimeSetup) {
+    password = ""
+    confirmAdmin = ""
+    hint = ""
+    hintUnlockText = ""
+    showHintBox = false
+    showPw = false
+  }
+
   fun submitCurrent() {
+    if (state.isLoading) return
     when {
       isFirstTimeSetup -> onSetupAdmin(password, confirmAdmin, hint)
       isForgotReset -> onResetForgottenPassword(password, confirmAdmin, hint)
@@ -371,35 +390,37 @@ fun PasswordDoorScreen(
                 Text("Submit Hint", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
               }
             }
-            Spacer(Modifier.height(2.dp))
-            TextButton(
-              onClick = onForgotPasswordGoogleVerify,
-              enabled = !state.isLoading,
-              modifier = Modifier.testTag("forgot_password_button"),
-            ) {
-              Text(
-                "Forgot password? Verify with Google",
-                color = Color(0xFF2563EB),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-              )
-            }
-          } else {
-            Spacer(Modifier.height(8.dp))
-            TextButton(
-              onClick = onForgotPasswordGoogleVerify,
-              enabled = !state.isLoading,
-              modifier = Modifier.testTag("forgot_password_button"),
-            ) {
-              Text(
-                "Forgot password?",
-                color = Color(0xFF64748B),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-              )
-            }
           }
         }
+      }
+    }
+
+    // Hidden recovery dot in the bottom-right corner (no visible "Forgot password" text)
+    if (!isAuthGate && !isFirstTimeSetup && !isForgotReset) {
+      val interactionSource = remember { MutableInteractionSource() }
+      Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+          Modifier.align(Alignment.BottomEnd)
+            .padding(end = 6.dp, bottom = 6.dp)
+            .minimumInteractiveComponentSize()
+            .size(48.dp)
+            .clickable(
+              enabled = !state.isLoading,
+              role = Role.Button,
+              interactionSource = interactionSource,
+              indication = null,
+              onClick = onForgotPasswordGoogleVerify,
+            )
+            .semantics { contentDescription = "Recovery" }
+            .testTag("hidden_recovery_dot"),
+      ) {
+        Box(
+          modifier =
+            Modifier.size(6.dp)
+              .clip(CircleShape)
+              .background(Color(0xFFE5E7EB))
+        )
       }
     }
   }

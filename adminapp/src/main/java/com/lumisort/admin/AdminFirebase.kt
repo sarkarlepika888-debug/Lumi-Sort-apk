@@ -38,6 +38,7 @@ object AdminFirebase {
           .setApplicationId(context.getString(R.string.firebase_app_id))
           .setProjectId(context.getString(R.string.firebase_project_id))
           .setStorageBucket(context.getString(R.string.firebase_storage_bucket))
+          .setGcmSenderId("186386684966")
           .build()
       return FirebaseApp.initializeApp(context.applicationContext, options, APP_NAME).also {
         cachedApp = it
@@ -90,6 +91,12 @@ object AdminFirebase {
     return false
   }
 
+  internal fun buildGoogleOAuthProvider(auth: FirebaseAuth): OAuthProvider =
+    OAuthProvider.newBuilder("google.com", auth)
+      .addCustomParameter("prompt", "select_account")
+      .addCustomParameter("login_hint", OWNER_EMAIL)
+      .build()
+
   private fun sha256Hex(input: String): String {
     val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
     return digest.joinToString("") { "%02x".format(it) }
@@ -98,18 +105,17 @@ object AdminFirebase {
 
 /**
  * Real Google Sign-In via Firebase Auth's web OAuth provider flow (Custom Tab).
- * Uses Firebase's registered firebaseapp.com redirect handler — works reliably
- * without requiring an Android SHA-1 OAuth client entry for the Admin App package.
+ * Explicitly passes the named FirebaseAuth instance ("LumiSortAdmin") to OAuthProvider.newBuilder
+ * because the 1-arg overload looks up the uninitialized [DEFAULT] FirebaseApp and crashes.
  * Strictly enforces sarkarlepika888@gmail.com only.
  */
 suspend fun signInAdminWithGoogle(activity: Activity): Result<String> {
-  val auth = AdminFirebase.auth(activity)
-  val provider =
-    OAuthProvider.newBuilder("google.com")
-      .addCustomParameter("prompt", "select_account")
-      .addCustomParameter("login_hint", AdminFirebase.OWNER_EMAIL)
-      .build()
+  if (activity.isFinishing || activity.isDestroyed) {
+    return Result.failure(IllegalStateException("Screen closed before sign-in could start. Please try again."))
+  }
   return try {
+    val auth = AdminFirebase.auth(activity)
+    val provider = AdminFirebase.buildGoogleOAuthProvider(auth)
     val pending = auth.pendingAuthResult
     val authResult =
       if (pending != null) {
@@ -128,9 +134,9 @@ suspend fun signInAdminWithGoogle(activity: Activity): Result<String> {
     }
   } catch (e: CancellationException) {
     throw e
-  } catch (e: Exception) {
+  } catch (t: Throwable) {
     Result.failure(
-      IllegalStateException(e.localizedMessage ?: "Google Sign-In failed. Please try again.")
+      IllegalStateException(t.localizedMessage ?: "Google Sign-In failed. Please try again.")
     )
   }
 }
