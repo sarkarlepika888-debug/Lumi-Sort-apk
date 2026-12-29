@@ -2279,7 +2279,7 @@
               <span class="tag" id="oneSignalStatusBadge">SETUP NEEDED</span>
             </div>
             <div class="web-note-warn" style="margin-bottom:12px;">
-              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>A.N Lumi Sort App APK (v1.3.9)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
+              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>A.N Lumi Sort App APK (v1.4.0)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
             </div>
             <form id="oneSignalConfigForm">
               <div class="toggle-row" style="margin-bottom:10px;">
@@ -2938,7 +2938,9 @@
       browserLocalPersistence,
       GoogleAuthProvider,
       signInWithPopup,
+      signInWithCredential,
       reauthenticateWithPopup,
+      reauthenticateWithCredential,
       signOut,
       onAuthStateChanged,
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
@@ -5764,6 +5766,38 @@
       return /^os_v2_/i.test(clean) ? `Key ${clean}` : `Basic ${clean}`;
     }
 
+    const hasAndroidBridge = () => Boolean(window.AndroidAdminBridge);
+    const androidOneSignalCallbacks = new Map();
+    let androidOneSignalReqSeq = 1;
+
+    window.__onOneSignalPushResult = (reqId, status, text, errMsg) => {
+      const cb = androidOneSignalCallbacks.get(String(reqId));
+      if (!cb) return;
+      androidOneSignalCallbacks.delete(String(reqId));
+      cb({ status: Number(status || 0), text: String(text || ""), error: String(errMsg || "") });
+    };
+
+    function sendOneSignalViaAndroidBridge(restApiKey, bodyObj) {
+      return new Promise((resolve) => {
+        const reqId = `os_${Date.now()}_${androidOneSignalReqSeq++}`;
+        const timer = setTimeout(() => {
+          androidOneSignalCallbacks.delete(reqId);
+          resolve({ status: 0, text: "", error: "OneSignal request timed out." });
+        }, 25000);
+        androidOneSignalCallbacks.set(reqId, (res) => {
+          clearTimeout(timer);
+          resolve(res);
+        });
+        try {
+          window.AndroidAdminBridge.sendOneSignalPush(reqId, String(restApiKey || ""), JSON.stringify(bodyObj));
+        } catch (err) {
+          clearTimeout(timer);
+          androidOneSignalCallbacks.delete(reqId);
+          resolve({ status: 0, text: "", error: err?.message || "Bridge error." });
+        }
+      });
+    }
+
     async function trySendOneSignalPushFromBrowser(notifId, title, message, expiryHours = 24) {
       const cfg = liveState.oneSignal || {};
       if (!cfg.enabled || !ONE_SIGNAL_UUID_RE.test(cfg.appId || "") || !cfg.restApiKey) {
@@ -5771,30 +5805,46 @@
       }
       const hrs = Number(expiryHours);
       const ttlSeconds = Number.isFinite(hrs) && hrs > 0 ? Math.min(2419200, Math.max(60, Math.round(hrs * 3600))) : 86400;
+      const bodyObj = {
+        app_id: cfg.appId.trim(),
+        target_channel: "push",
+        included_segments: ["Total Subscriptions"],
+        headings: { en: title },
+        contents: { en: message },
+        priority: 10,
+        android_visibility: 1,
+        ttl: ttlSeconds,
+        existing_android_channel_id: "lumisort_push_channel",
+        data: { notifId, action: "notify" },
+      };
       try {
-        const res = await fetch("https://api.onesignal.com/notifications", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Accept": "application/json",
-            "Authorization": buildOneSignalAuthHeader(cfg.restApiKey),
-          },
-          body: JSON.stringify({
-            app_id: cfg.appId.trim(),
-            target_channel: "push",
-            included_segments: ["Total Subscriptions"],
-            headings: { en: title },
-            contents: { en: message },
-            priority: 10,
-            android_visibility: 1,
-            ttl: ttlSeconds,
-            existing_android_channel_id: "lumisort_push_channel",
-            data: { notifId, action: "notify" },
-          }),
-        });
-        const text = await res.text();
-        if (!res.ok) {
-          return { pushProvider: "onesignal", pushStatus: "failed", pushError: `HTTP ${res.status}: ${text.slice(0, 160)}` };
+        let ok = false;
+        let status = 0;
+        let text = "";
+        if (hasAndroidBridge() && typeof window.AndroidAdminBridge.sendOneSignalPush === "function") {
+          const bridgeRes = await sendOneSignalViaAndroidBridge(cfg.restApiKey, bodyObj);
+          if (bridgeRes.error && !bridgeRes.status) {
+            return { pushProvider: "onesignal", pushStatus: "failed", pushError: bridgeRes.error };
+          }
+          status = bridgeRes.status;
+          text = bridgeRes.text;
+          ok = status >= 200 && status < 300;
+        } else {
+          const res = await fetch("https://api.onesignal.com/notifications", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json; charset=utf-8",
+              "Accept": "application/json",
+              "Authorization": buildOneSignalAuthHeader(cfg.restApiKey),
+            },
+            body: JSON.stringify(bodyObj),
+          });
+          status = res.status;
+          ok = res.ok;
+          text = await res.text();
+        }
+        if (!ok) {
+          return { pushProvider: "onesignal", pushStatus: "failed", pushError: `HTTP ${status}: ${text.slice(0, 160)}` };
         }
         let parsed = null;
         try { parsed = JSON.parse(text); } catch {}
@@ -5809,7 +5859,7 @@
         return {
           pushProvider: "onesignal",
           pushStatus: "failed",
-          pushError: "Browser blocked request (CORS). Send from A.N Lumi Sort App APK (v1.3.9) or OneSignal Dashboard for direct background push.",
+          pushError: "Browser blocked request (CORS). Send from A.N Lumi Sort App APK (v1.4.0) or OneSignal Dashboard for direct background push.",
         };
       }
     }
@@ -6482,8 +6532,78 @@
     if ($("openRecoveryDot2")) $("openRecoveryDot2").addEventListener("click", openRecovery);
     if ($("closeRecoveryModalBtn")) $("closeRecoveryModalBtn").addEventListener("click", closeRecovery);
 
+    let androidPendingOAuthErrorBox = null;
+    let androidPendingReauthBtn = null;
+
+    function resetAndroidReauthBtn() {
+      if (androidPendingReauthBtn) {
+        androidPendingReauthBtn.disabled = false;
+        androidPendingReauthBtn.textContent = "Verify via Gmail";
+        androidPendingReauthBtn = null;
+      }
+    }
+
+    window.__onAndroidOAuthResult = async (payload) => {
+      const p = payload || {};
+      const mode = String(p.mode || "signin");
+      const targetErr = mode === "reauth" ? $("changePwVerifyError") : (androidPendingOAuthErrorBox || $("firstTimeAuthError"));
+      if (p.error) {
+        if (targetErr) {
+          targetErr.textContent = String(p.error);
+          targetErr.classList.remove("hidden");
+        }
+        if (mode === "reauth") resetAndroidReauthBtn();
+        androidPendingOAuthErrorBox = null;
+        return;
+      }
+      if (!p.idToken && !p.accessToken) {
+        if (targetErr) {
+          targetErr.textContent = "Google did not return a sign-in token. Please try again.";
+          targetErr.classList.remove("hidden");
+        }
+        if (mode === "reauth") resetAndroidReauthBtn();
+        androidPendingOAuthErrorBox = null;
+        return;
+      }
+      try {
+        await persistenceReady;
+        const cred = GoogleAuthProvider.credential(p.idToken || null, p.accessToken || null);
+        if (mode === "reauth") {
+          const user = auth.currentUser;
+          if (!user) throw new Error("Please sign in with your Gmail account first.");
+          const reAuthRes = await reauthenticateWithCredential(user, cred);
+          if (String(reAuthRes?.user?.email || "").trim().toLowerCase() !== String(user.email || "").trim().toLowerCase()) {
+            throw new Error("Please verify with the same Gmail account you logged in with.");
+          }
+          passwordChangeVerifiedUntil = Date.now() + 10 * 60 * 1000;
+          if ($("changePwVerifyBox")) $("changePwVerifyBox").classList.add("hidden");
+          if ($("changePwForm")) $("changePwForm").classList.remove("hidden");
+          if ($("changePwVerifiedBanner")) $("changePwVerifiedBanner").textContent = `Gmail verified (${user.email}) — set your new password below.`;
+          if ($("changePwError")) $("changePwError").classList.add("hidden");
+          if ($("changePwSuccess")) $("changePwSuccess").classList.add("hidden");
+          if ($("newPwInput")) $("newPwInput").focus();
+        } else {
+          await signInWithCredential(auth, cred);
+          closeRecovery();
+        }
+      } catch (err) {
+        if (targetErr) {
+          targetErr.textContent = err?.message || "Google sign-in failed.";
+          targetErr.classList.remove("hidden");
+        }
+      } finally {
+        if (mode === "reauth") resetAndroidReauthBtn();
+        androidPendingOAuthErrorBox = null;
+      }
+    };
+
     async function triggerOwnerGmailSignIn(errorBoxEl) {
       if (errorBoxEl) errorBoxEl.classList.add("hidden");
+      if (hasAndroidBridge() && typeof window.AndroidAdminBridge.startGoogleSignIn === "function") {
+        androidPendingOAuthErrorBox = errorBoxEl || null;
+        window.AndroidAdminBridge.startGoogleSignIn("signin");
+        return;
+      }
       try {
         await persistenceReady;
         const savedEmail = (() => {
@@ -6518,6 +6638,11 @@
 
     $("switchAccountBtn").addEventListener("click", async () => {
       await signOut(auth);
+      if (hasAndroidBridge() && typeof window.AndroidAdminBridge.startGoogleSignIn === "function") {
+        androidPendingOAuthErrorBox = $("firstTimeAuthError");
+        window.AndroidAdminBridge.startGoogleSignIn("switch");
+        return;
+      }
       provider.setCustomParameters({ prompt: "select_account" });
       await signInWithPopup(auth, provider).catch(() => {});
       provider.setCustomParameters({});
@@ -6751,6 +6876,11 @@
         const btn = $("verifyGmailForPwBtn");
         btn.disabled = true;
         btn.textContent = "Verifying...";
+        if (hasAndroidBridge() && typeof window.AndroidAdminBridge.startGoogleSignIn === "function") {
+          androidPendingReauthBtn = btn;
+          window.AndroidAdminBridge.startGoogleSignIn("reauth");
+          return;
+        }
         try {
           const reAuthProvider = new GoogleAuthProvider();
           if (user.email) reAuthProvider.setCustomParameters({ login_hint: user.email });

@@ -391,8 +391,8 @@ class AdminLoginFlowTest {
     composeRule.onNodeWithTag("unlock_button").performClick()
     composeRule.waitForIdle()
 
-    // 3. Entered Admin Panel cleanly (version v1.3.9) across all 4 tabs
-    composeRule.onNodeWithText("Website + App Panel (v1.3.9)").assertIsDisplayed()
+    // 3. Entered Admin Panel cleanly (version v1.4.0) across all 4 tabs
+    composeRule.onNodeWithText("Website + App Panel (v1.4.0)").assertIsDisplayed()
     composeRule.onNodeWithTag("tab_app_admin").performClick()
     composeRule.waitForIdle()
     composeRule.onNodeWithTag("tab_downloads").performClick()
@@ -430,7 +430,7 @@ class AdminLoginFlowTest {
     composeRule.onNodeWithTag("door_password_input").performTextInput("Lumi1234")
     composeRule.onNodeWithTag("unlock_button").performClick()
     composeRule.waitForIdle()
-    composeRule.onNodeWithText("Website + App Panel (v1.3.9)").assertIsDisplayed()
+    composeRule.onNodeWithText("Website + App Panel (v1.4.0)").assertIsDisplayed()
 
     // 8. Re-lock and unlock via Hint ("Submit" button matching Web)
     composeRule.onNodeWithTag("admin_lock_button").performClick()
@@ -443,7 +443,7 @@ class AdminLoginFlowTest {
     composeRule.onNodeWithTag("hint_unlock_input").performTextInput("blue sky")
     composeRule.onNodeWithTag("hint_unlock_submit").performClick()
     composeRule.waitForIdle()
-    composeRule.onNodeWithText("Website + App Panel (v1.3.9)").assertIsDisplayed()
+    composeRule.onNodeWithText("Website + App Panel (v1.4.0)").assertIsDisplayed()
 
     // 9. Re-lock and tap tiny hidden bottom-right dot -> Recovery modal -> Verify Owner Account -> Reset Password
     composeRule.onNodeWithTag("admin_lock_button").performClick()
@@ -462,7 +462,7 @@ class AdminLoginFlowTest {
     composeRule.onNodeWithTag("optional_hint_input").performTextInput("green tree")
     composeRule.onNodeWithTag("unlock_button").performClick()
     composeRule.waitForIdle()
-    composeRule.onNodeWithText("Website + App Panel (v1.3.9)").assertIsDisplayed()
+    composeRule.onNodeWithText("Website + App Panel (v1.4.0)").assertIsDisplayed()
 
     // 10. Verify new password works on next reopen
     composeRule.onNodeWithTag("admin_lock_button").performClick()
@@ -470,6 +470,6 @@ class AdminLoginFlowTest {
     composeRule.onNodeWithTag("door_password_input").performTextInput("NewPass99")
     composeRule.onNodeWithTag("unlock_button").performClick()
     composeRule.waitForIdle()
-    composeRule.onNodeWithText("Website + App Panel (v1.3.9)").assertIsDisplayed()
+    composeRule.onNodeWithText("Website + App Panel (v1.4.0)").assertIsDisplayed()
   }
 }
