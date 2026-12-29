@@ -83,13 +83,30 @@ class WebAdminParityTest {
         "class=\"eye-toggle-btn\"",
         "class=\"input masked-input\"",
         "class=\"auth-card\"",
+        ">A.N</div>",
         "<h1 id=\"pwGateTitle\">Lumi Sort</h1>",
-        "<label id=\"pwInputLabel\" for=\"pwInput\">Admin Password</label>",
-        "placeholder=\"Enter admin password\"",
+        "<label id=\"pwInputLabel\" for=\"pwInput\">Enter Your Password</label>",
+        "placeholder=\"Enter Your Password\"",
         "btnEl.innerHTML = visible ? EYE_OPEN_SVG : EYE_OFF_SVG;",
         "\"Wrong Password\"",
         "\"Wrong Hint\"",
         "Open Hint",
+        // Profile > Change Password & Hint flow (no Gmail re-auth prompt)
+        "id=\"currentPwDisplay\"",
+        "data-target=\"currentPwDisplay\"",
+        "id=\"openNewPwFieldsBtn\"",
+        ">Create New Password</button>",
+        "id=\"newPwInput\"",
+        "id=\"newPwConfirmInput\"",
+        "id=\"currentHintDisplay\"",
+        "data-target=\"currentHintDisplay\"",
+        "id=\"openNewHintFieldsBtn\"",
+        ">Create New Hint</button>",
+        "id=\"newHintInput\"",
+        "id=\"newHintConfirmInput\"",
+        "New Password and Confirm Password do not match. Nothing was saved.",
+        "New Hint and Confirm Hint do not match. Nothing was saved.",
+        "sessionCurrentPassword",
         // Key features must stay present
         "id=\"extra_glass_enabled\"",
         "id=\"store_enabled\"",
@@ -110,12 +127,16 @@ class WebAdminParityTest {
         "signInWithCredential",
         "reauthenticateWithCredential",
         "sendOneSignalViaAndroidBridge",
-        "v1.4.1",
+        "v1.4.2",
       )
     for (marker in requiredMarkers) {
       assertTrue("Missing marker in bundled Web Admin HTML: $marker", html.contains(marker))
     }
     assertFalse("Visible Forgot Password text must not exist in login gate", html.contains("Forgot password?"))
+    assertFalse("Profile Change Password must not ask Gmail re-auth", html.contains("id=\"verifyGmailForPwBtn\""))
+    assertFalse("Old Admin Password label must be replaced", html.contains(">Admin Password</label>"))
+    assertFalse("Old placeholder must be replaced", html.contains("placeholder=\"Enter admin password\""))
+    assertFalse("Password gate must not keep LS badge", html.contains("<section id=\"passwordGate\" class=\"auth-shell hidden\">\n    <div class=\"auth-card\" style=\"max-width:380px;\">\n      <div class=\"brand-icon\" style=\"width:48px;height:48px;border-radius:14px;font-size:17px;\">LS</div>"))
   }
 
   @Test

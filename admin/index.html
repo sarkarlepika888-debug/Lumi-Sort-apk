@@ -1041,14 +1041,14 @@
   <!-- GATE 3 (Password Door): White centered card with Lumi Sort title, Admin Password label, dots + eye icon, Submit, and hidden '.' dot recovery -->
   <section id="passwordGate" class="auth-shell hidden">
     <div class="auth-card" style="max-width:380px;">
-      <div class="brand-icon" style="width:48px;height:48px;border-radius:14px;font-size:17px;">LS</div>
+      <div class="brand-icon" style="width:48px;height:48px;border-radius:14px;font-size:17px;">A.N</div>
       <h1 id="pwGateTitle">Lumi Sort</h1>
       <p id="pwGateSubtitle" class="hidden" style="margin-bottom:14px;"></p>
       <form id="pwForm" autocomplete="off" data-form-type="other" data-lpignore="true">
         <div class="field" style="margin-bottom:12px;">
-          <label id="pwInputLabel" for="pwInput">Admin Password</label>
+          <label id="pwInputLabel" for="pwInput">Enter Your Password</label>
           <div class="pw-wrap">
-            <input id="pwInput" name="entry_k2" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Enter admin password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
+            <input id="pwInput" name="entry_k2" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Enter Your Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
             <button type="button" class="eye-toggle-btn" data-target="pwInput" aria-label="Show password" aria-pressed="false"></button>
           </div>
         </div>
@@ -2283,7 +2283,7 @@
               <span class="tag" id="oneSignalStatusBadge">SETUP NEEDED</span>
             </div>
             <div class="web-note-warn" style="margin-bottom:12px;">
-              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>A.N Lumi Sort App APK (v1.4.1)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
+              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>A.N Lumi Sort App APK (v1.4.2)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
             </div>
             <form id="oneSignalConfigForm">
               <div class="toggle-row" style="margin-bottom:10px;">
@@ -2790,7 +2790,7 @@
               </div>
             </div>
 
-            <!-- Verified Change Password Card -->
+            <!-- Change Password & Hint Card (no extra Google Sign-In prompt) -->
             <div class="card">
               <div class="card-head">
                 <div><h3>Change Password</h3><small>Bengali, English, or any language supported</small></div>
@@ -2798,49 +2798,71 @@
 
               <div id="changePwIntroBox">
                 <p style="font-size:13px;color:var(--text-muted);line-height:1.5;margin:0 0 12px;">
-                  For your security, changing the admin password requires real identity verification with your saved Gmail account first.
+                  View your current password and Hint, or create a new password and Hint directly while signed in.
                 </p>
                 <button id="startChangePwBtn" class="btn btn-gold" style="width:100%;" type="button">Change Password</button>
               </div>
 
-              <!-- Step 1: Real Firebase Gmail Re-Authentication (NO fake OTP) -->
-              <div id="changePwVerifyBox" class="hidden" style="margin-top:6px;">
-                <div class="info-box-note" style="margin-bottom:12px;">
-                  <strong>Verification Method: Firebase Gmail Re-Authentication</strong><br />
-                  Because Firebase alone cannot send a custom 6-digit OTP email without a separate mail server, no fake OTP is generated or shown. Click below to verify directly through your real Gmail account via Google Sign-In.
-                </div>
-                <div id="changePwVerifyError" class="error-box hidden" style="margin-bottom:10px;"></div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button id="verifyGmailForPwBtn" class="btn btn-primary" style="flex:1;min-width:180px;" type="button">Verify via Gmail</button>
-                  <button id="cancelChangePwVerifyBtn" class="btn btn-ghost" type="button">Cancel</button>
-                </div>
-              </div>
-
-              <!-- Step 2: Unlocked ONLY after real Gmail verification -->
+              <!-- Step 1–5: Direct in-Profile flow (no Gmail re-auth) -->
               <form id="changePwForm" class="hidden" autocomplete="off" data-form-type="other" data-lpignore="true">
-                <div id="changePwVerifiedBanner" class="verified-badge">Gmail verified — you can set a new password now.</div>
+                <!-- Current Password -->
                 <div class="field">
-                  <label for="newPwInput">New Password (Bengali, English, or any language)</label>
+                  <label for="currentPwDisplay">Current Password</label>
                   <div class="pw-wrap">
-                    <input id="newPwInput" name="entry_new_k" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Enter new password" />
-                    <button type="button" class="eye-toggle-btn" data-target="newPwInput" aria-label="Show password" aria-pressed="false"></button>
+                    <input id="currentPwDisplay" name="entry_cur_k" class="input masked-input" type="text" readonly autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Login with password to view" />
+                    <button type="button" class="eye-toggle-btn" data-target="currentPwDisplay" aria-label="Show password" aria-pressed="false"></button>
                   </div>
                 </div>
-                <div class="field">
-                  <label for="newPwConfirmInput">Confirm Password</label>
-                  <div class="pw-wrap">
-                    <input id="newPwConfirmInput" name="entry_new_c" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Re-enter new password" />
-                    <button type="button" class="eye-toggle-btn" data-target="newPwConfirmInput" aria-label="Show password" aria-pressed="false"></button>
+                <button id="openNewPwFieldsBtn" class="btn btn-primary" style="width:100%;margin-bottom:12px;" type="button">Create New Password</button>
+
+                <div id="newPwFieldsGroup" class="hidden" style="margin-bottom:14px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg-subtle);">
+                  <div class="field">
+                    <label for="newPwInput">New Password</label>
+                    <div class="pw-wrap">
+                      <input id="newPwInput" name="entry_new_k" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Enter new password" />
+                      <button type="button" class="eye-toggle-btn" data-target="newPwInput" aria-label="Show password" aria-pressed="false"></button>
+                    </div>
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="newPwConfirmInput">Confirm Password</label>
+                    <div class="pw-wrap">
+                      <input id="newPwConfirmInput" name="entry_new_c" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Confirm new password" />
+                      <button type="button" class="eye-toggle-btn" data-target="newPwConfirmInput" aria-label="Show password" aria-pressed="false"></button>
+                    </div>
                   </div>
                 </div>
-                <div class="field">
-                  <label for="newPwHintInput">Optional Hint (Backup Unlock — leave blank to keep saved)</label>
-                  <input id="newPwHintInput" name="entry_new_h" class="input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="60" placeholder="Leave blank to keep existing" />
+
+                <!-- Current Hint -->
+                <div class="field" style="border-top:1px solid var(--border);padding-top:14px;">
+                  <label for="currentHintDisplay">Current Hint</label>
+                  <div class="pw-wrap">
+                    <input id="currentHintDisplay" name="entry_cur_h" class="input masked-input" type="text" readonly autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="No hint saved yet" />
+                    <button type="button" class="eye-toggle-btn" data-target="currentHintDisplay" aria-label="Show hint" aria-pressed="false"></button>
+                  </div>
                 </div>
+                <button id="openNewHintFieldsBtn" class="btn btn-primary" style="width:100%;margin-bottom:12px;" type="button">Create New Hint</button>
+
+                <div id="newHintFieldsGroup" class="hidden" style="margin-bottom:14px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg-subtle);">
+                  <div class="field">
+                    <label for="newHintInput">New Hint</label>
+                    <div class="pw-wrap">
+                      <input id="newHintInput" name="entry_new_h_val" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="60" placeholder="Enter new hint" />
+                      <button type="button" class="eye-toggle-btn" data-target="newHintInput" aria-label="Show hint" aria-pressed="false"></button>
+                    </div>
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="newHintConfirmInput">Confirm Hint</label>
+                    <div class="pw-wrap">
+                      <input id="newHintConfirmInput" name="entry_new_h_confirm" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="60" placeholder="Confirm new hint" />
+                      <button type="button" class="eye-toggle-btn" data-target="newHintConfirmInput" aria-label="Show hint" aria-pressed="false"></button>
+                    </div>
+                  </div>
+                </div>
+
                 <div id="changePwError" class="error-box hidden" style="margin-bottom:10px;"></div>
                 <div id="changePwSuccess" class="verified-badge hidden" style="margin-bottom:10px;"></div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button id="saveNewPwBtn" class="btn btn-live" style="flex:1;" type="submit">Save / Enter</button>
+                  <button id="saveNewPwBtn" class="btn btn-live" style="flex:1;" type="submit">Save</button>
                   <button id="cancelChangePwBtn" class="btn btn-ghost" type="button">Cancel</button>
                 </div>
               </form>
@@ -3084,6 +3106,7 @@
     let securityUnsub = null;
     let currentSecurityDoc = null;
     let isPasswordUnlocked = false;
+    let sessionCurrentPassword = "";
     let passwordChangeVerifiedUntil = 0;
     let adminControlsExists = false;
     let appConfigExists = false;
@@ -5863,7 +5886,7 @@
         return {
           pushProvider: "onesignal",
           pushStatus: "failed",
-          pushError: "Browser blocked request (CORS). Send from A.N Lumi Sort App APK (v1.4.1) or OneSignal Dashboard for direct background push.",
+          pushError: "Browser blocked request (CORS). Send from A.N Lumi Sort App APK (v1.4.2) or OneSignal Dashboard for direct background push.",
         };
       }
     }
@@ -6379,6 +6402,7 @@
             hint: (typeof data.hint === "string" && data.hint.trim()) ? data.hint.trim() : (currentSecurityDoc?.hint || ""),
           };
           cacheSecurityFields(currentSecurityDoc);
+          syncCurrentCredentialsDisplay();
         }
       }, () => {});
     }
@@ -6522,6 +6546,8 @@
           ok = await verifySecretAgainstDoc(entered, true);
         }
         if (ok) {
+          sessionCurrentPassword = "";
+          syncCurrentCredentialsDisplay();
           isPasswordUnlocked = true;
           if ($("pwInput")) $("pwInput").value = "";
           if ($("hintUnlockInput")) $("hintUnlockInput").value = "";
@@ -6660,6 +6686,7 @@
     // LOGOUT = LOCK PANEL ONLY (NEVER deletes saved Gmail, password cache, or setup flag!)
     function lockAdminPanel() {
       isPasswordUnlocked = false;
+      sessionCurrentPassword = "";
       passwordChangeVerifiedUntil = 0;
       stopListeners();
       closeRecovery();
@@ -6680,6 +6707,7 @@
 
     async function handleWrongAccountSignOut() {
       isPasswordUnlocked = false;
+      sessionCurrentPassword = "";
       passwordChangeVerifiedUntil = 0;
       stopListeners();
       stopSecurityListener();
@@ -6711,6 +6739,7 @@
         try {
           if (alsoResetCloud) await syncCloudSetupStatus(false);
           isPasswordUnlocked = false;
+          sessionCurrentPassword = "";
           passwordChangeVerifiedUntil = 0;
           currentSecurityDoc = null;
           stopListeners();
@@ -6805,6 +6834,8 @@
         await syncCloudSetupStatus(true);
         currentSecurityDoc = { passwordHash: hash, hint };
         cacheSecurityFields(currentSecurityDoc);
+        sessionCurrentPassword = cleanPw;
+        syncCurrentCredentialsDisplay();
         isPasswordUnlocked = true;
         $("pwInput").value = "";
         $("pwConfirmInput").value = "";
@@ -6831,6 +6862,13 @@
           ok = await verifySecretAgainstDoc(rawPw, false);
         }
         if (ok) {
+          const matchedMainPw = Boolean(
+            currentSecurityDoc?.passwordHash &&
+            ((await hashAdminPassword(rawPw)) === currentSecurityDoc.passwordHash ||
+             (await hashAdminPasswordLegacy(rawPw)) === currentSecurityDoc.passwordHash)
+          );
+          sessionCurrentPassword = matchedMainPw ? cleanPw : "";
+          syncCurrentCredentialsDisplay();
           isPasswordUnlocked = true;
           markLocalSetupDone();
           $("pwInput").value = "";
@@ -6843,125 +6881,167 @@
       }
     });
 
-    // Change Password Flow — Real Firebase Gmail Re-Authentication (NO fake OTP)
+    // In-Profile Change Password & Hint Flow (NO Gmail re-auth prompt while already logged in)
+    function syncCurrentCredentialsDisplay() {
+      const curPwEl = $("currentPwDisplay");
+      if (curPwEl) curPwEl.value = sessionCurrentPassword || "";
+      const curHintEl = $("currentHintDisplay");
+      const savedHint = String(currentSecurityDoc?.hint || (() => {
+        try { return localStorage.getItem(HINT_CACHE_KEY) || ""; } catch { return ""; }
+      })()).trim();
+      if (curHintEl) curHintEl.value = savedHint;
+    }
+
     function resetChangePwFlow() {
       passwordChangeVerifiedUntil = 0;
       if ($("changePwIntroBox")) $("changePwIntroBox").classList.remove("hidden");
-      if ($("changePwVerifyBox")) $("changePwVerifyBox").classList.add("hidden");
       if ($("changePwForm")) $("changePwForm").classList.add("hidden");
-      if ($("changePwVerifyError")) $("changePwVerifyError").classList.add("hidden");
+      if ($("newPwFieldsGroup")) $("newPwFieldsGroup").classList.add("hidden");
+      if ($("newHintFieldsGroup")) $("newHintFieldsGroup").classList.add("hidden");
       if ($("changePwError")) $("changePwError").classList.add("hidden");
       if ($("changePwSuccess")) $("changePwSuccess").classList.add("hidden");
       if ($("newPwInput")) $("newPwInput").value = "";
       if ($("newPwConfirmInput")) $("newPwConfirmInput").value = "";
-      if ($("newPwHintInput")) $("newPwHintInput").value = "";
+      if ($("newHintInput")) $("newHintInput").value = "";
+      if ($("newHintConfirmInput")) $("newHintConfirmInput").value = "";
+      syncCurrentCredentialsDisplay();
       resetAllEyeToggles();
     }
 
     if ($("startChangePwBtn")) {
-      $("startChangePwBtn").addEventListener("click", () => {
+      $("startChangePwBtn").addEventListener("click", async () => {
         if ($("changePwIntroBox")) $("changePwIntroBox").classList.add("hidden");
-        if ($("changePwVerifyError")) $("changePwVerifyError").classList.add("hidden");
+        if ($("changePwError")) $("changePwError").classList.add("hidden");
         if ($("changePwSuccess")) $("changePwSuccess").classList.add("hidden");
-        if ($("changePwVerifyBox")) $("changePwVerifyBox").classList.remove("hidden");
+        if ($("newPwFieldsGroup")) $("newPwFieldsGroup").classList.add("hidden");
+        if ($("newHintFieldsGroup")) $("newHintFieldsGroup").classList.add("hidden");
+        if (!currentSecurityDoc) {
+          try {
+            const fresh = await fetchSecurityFresh();
+            if (fresh) {
+              currentSecurityDoc = fresh;
+              cacheSecurityFields(fresh);
+            }
+          } catch {}
+        }
+        syncCurrentCredentialsDisplay();
+        resetAllEyeToggles();
+        if ($("changePwForm")) $("changePwForm").classList.remove("hidden");
       });
     }
 
-    if ($("cancelChangePwVerifyBtn")) $("cancelChangePwVerifyBtn").addEventListener("click", resetChangePwFlow);
+    if ($("openNewPwFieldsBtn")) {
+      $("openNewPwFieldsBtn").addEventListener("click", () => {
+        const g = $("newPwFieldsGroup");
+        if (!g) return;
+        const opening = g.classList.contains("hidden");
+        g.classList.toggle("hidden", !opening);
+        if (opening && $("newPwInput")) $("newPwInput").focus();
+      });
+    }
+
+    if ($("openNewHintFieldsBtn")) {
+      $("openNewHintFieldsBtn").addEventListener("click", () => {
+        const g = $("newHintFieldsGroup");
+        if (!g) return;
+        const opening = g.classList.contains("hidden");
+        g.classList.toggle("hidden", !opening);
+        if (opening && $("newHintInput")) $("newHintInput").focus();
+      });
+    }
+
     if ($("cancelChangePwBtn")) $("cancelChangePwBtn").addEventListener("click", resetChangePwFlow);
-
-    if ($("verifyGmailForPwBtn")) {
-      $("verifyGmailForPwBtn").addEventListener("click", async () => {
-        $("changePwVerifyError").classList.add("hidden");
-        const user = auth.currentUser;
-        if (!user) {
-          $("changePwVerifyError").textContent = "Please sign in with your Gmail account first.";
-          $("changePwVerifyError").classList.remove("hidden");
-          return;
-        }
-        const btn = $("verifyGmailForPwBtn");
-        btn.disabled = true;
-        btn.textContent = "Verifying...";
-        if (hasAndroidBridge() && typeof window.AndroidAdminBridge.startGoogleSignIn === "function") {
-          androidPendingReauthBtn = btn;
-          window.AndroidAdminBridge.startGoogleSignIn("reauth");
-          return;
-        }
-        try {
-          const reAuthProvider = new GoogleAuthProvider();
-          if (user.email) reAuthProvider.setCustomParameters({ login_hint: user.email });
-          const cred = await reauthenticateWithPopup(user, reAuthProvider);
-          if (String(cred?.user?.email || "").trim().toLowerCase() !== String(user.email || "").trim().toLowerCase()) {
-            throw new Error("Please verify with the same Gmail account you logged in with.");
-          }
-          passwordChangeVerifiedUntil = Date.now() + 10 * 60 * 1000;
-          $("changePwVerifyBox").classList.add("hidden");
-          $("changePwForm").classList.remove("hidden");
-          $("changePwVerifiedBanner").textContent = `Gmail verified (${user.email}) — set your new password below.`;
-          $("changePwError").classList.add("hidden");
-          $("changePwSuccess").classList.add("hidden");
-          if ($("newPwInput")) $("newPwInput").focus();
-        } catch (err) {
-          $("changePwVerifyError").textContent = err.message || "Gmail verification failed. Try again.";
-          $("changePwVerifyError").classList.remove("hidden");
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "Verify via Gmail";
-        }
-      });
-    }
 
     $("changePwForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       $("changePwError").classList.add("hidden");
       $("changePwSuccess").classList.add("hidden");
 
-      if (!auth.currentUser || Date.now() > passwordChangeVerifiedUntil) {
-        resetChangePwFlow();
-        showToast("Verification expired — verify your Gmail again.");
-        return;
-      }
+      const pwOpen = $("newPwFieldsGroup") && !$("newPwFieldsGroup").classList.contains("hidden");
+      const hintOpen = $("newHintFieldsGroup") && !$("newHintFieldsGroup").classList.contains("hidden");
+      const newPw = normalizePasswordUnicode($("newPwInput")?.value || "");
+      const confirmPw = normalizePasswordUnicode($("newPwConfirmInput")?.value || "");
+      const newHint = String($("newHintInput")?.value || "").normalize("NFC").trim().slice(0, 60);
+      const confirmHint = String($("newHintConfirmInput")?.value || "").normalize("NFC").trim().slice(0, 60);
 
-      const pw = normalizePasswordUnicode($("newPwInput").value || "");
-      const confirm = normalizePasswordUnicode($("newPwConfirmInput").value || "");
-      const hint = String($("newPwHintInput").value || "").normalize("NFC").trim().slice(0, 60);
+      const wantsPasswordChange = pwOpen || newPw.length > 0 || confirmPw.length > 0;
+      const wantsHintChange = hintOpen || newHint.length > 0 || confirmHint.length > 0;
 
-      if ([...pw].length < 4) {
-        $("changePwError").textContent = "Password must be at least 4 characters.";
+      if (!wantsPasswordChange && !wantsHintChange) {
+        $("changePwError").textContent = "Tap Create New Password or Create New Hint first.";
         $("changePwError").classList.remove("hidden");
         return;
       }
-      if (pw !== confirm) {
-        $("changePwError").textContent = "New Password and Confirm Password do not match. Password was not changed.";
-        $("changePwError").classList.remove("hidden");
-        return;
+
+      if (wantsPasswordChange) {
+        if ([...newPw].length < 4) {
+          $("changePwError").textContent = "New Password must be at least 4 characters.";
+          $("changePwError").classList.remove("hidden");
+          return;
+        }
+        if (newPw !== confirmPw) {
+          $("changePwError").textContent = "New Password and Confirm Password do not match. Nothing was saved.";
+          $("changePwError").classList.remove("hidden");
+          return;
+        }
+      }
+
+      if (wantsHintChange) {
+        if (!newHint) {
+          $("changePwError").textContent = "Please enter a New Hint.";
+          $("changePwError").classList.remove("hidden");
+          return;
+        }
+        if (newHint !== confirmHint) {
+          $("changePwError").textContent = "New Hint and Confirm Hint do not match. Nothing was saved.";
+          $("changePwError").classList.remove("hidden");
+          return;
+        }
       }
 
       const saveBtn = $("saveNewPwBtn");
       if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Saving..."; }
       try {
-        const hash = await hashAdminPassword(pw);
-        const preservedHint = hint || (currentSecurityDoc?.hint ? String(currentSecurityDoc.hint).normalize("NFC").trim().slice(0, 60) : "");
-        const payload = { passwordHash: hash, updatedAt: serverTimestamp() };
-        if (preservedHint) payload.hint = preservedHint;
-        await setDoc(doc(db, "admin_private", "security"), payload);
-        await syncCloudSetupStatus(true);
-        currentSecurityDoc = { passwordHash: hash, hint: preservedHint };
-        cacheSecurityFields(currentSecurityDoc);
+        const existing = currentSecurityDoc || (await fetchSecurityFresh()) || {};
+        const nextHash = wantsPasswordChange ? await hashAdminPassword(newPw) : existing.passwordHash;
+        if (!nextHash || nextHash.length !== 64) {
+          throw new Error("Admin password is not set up yet.");
+        }
+        const nextHint = wantsHintChange
+          ? newHint
+          : (existing.hint ? String(existing.hint).normalize("NFC").trim().slice(0, 60) : "");
+        const payload = { passwordHash: nextHash, updatedAt: serverTimestamp() };
+        if (nextHint) payload.hint = nextHint;
 
-        passwordChangeVerifiedUntil = 0;
-        $("newPwInput").value = "";
-        $("newPwConfirmInput").value = "";
-        $("newPwHintInput").value = "";
+        await setDoc(doc(db, "admin_private", "security"), payload);
+        if (wantsPasswordChange) await syncCloudSetupStatus(true);
+
+        currentSecurityDoc = { passwordHash: nextHash, hint: nextHint };
+        cacheSecurityFields(currentSecurityDoc);
+        if (wantsPasswordChange) sessionCurrentPassword = newPw;
+
+        if ($("newPwInput")) $("newPwInput").value = "";
+        if ($("newPwConfirmInput")) $("newPwConfirmInput").value = "";
+        if ($("newHintInput")) $("newHintInput").value = "";
+        if ($("newHintConfirmInput")) $("newHintConfirmInput").value = "";
+        if ($("newPwFieldsGroup")) $("newPwFieldsGroup").classList.add("hidden");
+        if ($("newHintFieldsGroup")) $("newHintFieldsGroup").classList.add("hidden");
+        syncCurrentCredentialsDisplay();
         resetAllEyeToggles();
-        $("changePwForm").classList.add("hidden");
-        $("changePwIntroBox").classList.remove("hidden");
-        showToast("Password changed! Old password will no longer work.");
+
+        const msg = wantsPasswordChange && wantsHintChange
+          ? "New Password and Hint saved!"
+          : wantsPasswordChange
+            ? "New Password saved! Old password will no longer work."
+            : "New Hint saved!";
+        $("changePwSuccess").textContent = msg;
+        $("changePwSuccess").classList.remove("hidden");
+        showToast(msg);
       } catch (err) {
-        $("changePwError").textContent = `Update failed: ${err.message}`;
+        $("changePwError").textContent = `Save failed: ${err.message}`;
         $("changePwError").classList.remove("hidden");
       } finally {
-        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Save / Enter"; }
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Save"; }
       }
     });
 
@@ -6995,6 +7075,7 @@
           });
           currentSecurityDoc = { ...existing, hint };
           cacheSecurityFields(currentSecurityDoc);
+          syncCurrentCredentialsDisplay();
           if ($("newOnlyHintInput")) $("newOnlyHintInput").value = "";
           if (okEl) {
             okEl.textContent = "Hint Password updated in Firestore cloud!";
@@ -7025,6 +7106,7 @@
         if (!user) {
           stopSecurityListener();
           isPasswordUnlocked = false;
+          sessionCurrentPassword = "";
           currentSecurityDoc = null;
           // ALWAYS check local setup flag AND Firestore boolean setup flag BEFORE ever showing First-Time Setup!
           const existsLocally = hasLocalSetupFlag();
@@ -7079,6 +7161,17 @@
           startSecurityListener();
           const ok = await verifySecretAgainstDoc(attempt, isHintAttempt);
           if (ok) {
+            if (!isHintAttempt) {
+              const matchedMainPw = Boolean(
+                currentSecurityDoc?.passwordHash &&
+                ((await hashAdminPassword(attempt)) === currentSecurityDoc.passwordHash ||
+                 (await hashAdminPasswordLegacy(attempt)) === currentSecurityDoc.passwordHash)
+              );
+              sessionCurrentPassword = matchedMainPw ? normalizePasswordUnicode(attempt) : "";
+            } else {
+              sessionCurrentPassword = "";
+            }
+            syncCurrentCredentialsDisplay();
             isPasswordUnlocked = true;
             markLocalSetupDone();
             if ($("pwInput")) $("pwInput").value = "";
