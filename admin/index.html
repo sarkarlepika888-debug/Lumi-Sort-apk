@@ -2263,7 +2263,7 @@
               <span class="tag" id="oneSignalStatusBadge">SETUP NEEDED</span>
             </div>
             <div class="web-note-warn" style="margin-bottom:12px;">
-              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>LumiSort Admin App APK (v1.3.4)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
+              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>LumiSort Admin App APK (v1.3.5)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
             </div>
             <form id="oneSignalConfigForm">
               <div class="toggle-row" style="margin-bottom:10px;">
@@ -2697,8 +2697,9 @@
               <span class="tag" id="adminEmailLinkBadge">ONE-TIME</span>
             </div>
             <p style="font-size:12.5px;color:var(--text-muted);line-height:1.5;margin:0 0 12px;">
-              <strong>Step 1:</strong> In Firebase Console → Authentication → Sign-in method, turn ON <strong>Email/Password</strong>.<br />
-              <strong>Step 2:</strong> Enter your <strong>existing admin password</strong> below (it is never stored in plain text) to link it to <strong>sarkarlepika888@gmail.com</strong>.
+              <strong>Firebase Project ID:</strong> <code style="background:#f1f5f9;padding:1px 6px;border-radius:6px;font-weight:700;color:#0f172a;">gen-lang-client-0743512933</code><br />
+              <strong>Step 1:</strong> In Firebase Console, open project <strong>gen-lang-client-0743512933</strong> → Authentication → Sign-in method → turn ON <strong>Email/Password</strong> and click <strong>Save</strong>.<br />
+              <strong>Step 2:</strong> Enter your <strong>existing admin password</strong> below (never stored in plain text) to link it to <strong>sarkarlepika888@gmail.com</strong>.
             </p>
             <form id="linkAdminAppPwForm" autocomplete="off">
               <div class="field">
@@ -5624,7 +5625,7 @@
         return {
           pushProvider: "onesignal",
           pushStatus: "failed",
-          pushError: "Browser blocked request (CORS). Send from Admin App APK (v1.3.4) or OneSignal Dashboard for direct background push.",
+          pushError: "Browser blocked request (CORS). Send from Admin App APK (v1.3.5) or OneSignal Dashboard for direct background push.",
         };
       }
     }
@@ -5938,6 +5939,7 @@
       if ($("sidebarAdminName")) $("sidebarAdminName").textContent = profile.displayName || "LumiSort";
       renderAvatarNode($("profileAvatarPreview"), profile);
       renderAvatarNode($("sidebarBrandIcon"), profile);
+      updateAdminEmailLinkUI(user);
     }
 
     if ($("saveProfileBtn")) {
@@ -6596,6 +6598,51 @@
       }
     });
 
+    function hasPasswordProvider(user) {
+      return Boolean(
+        user &&
+          Array.isArray(user.providerData) &&
+          user.providerData.some((p) => p && p.providerId === "password")
+      );
+    }
+
+    function formatAdminLinkError(err) {
+      const code = String(err?.code || "unknown");
+      const rawMsg = String(err?.message || "Unknown Firebase error");
+      const projectId = firebaseConfig.projectId;
+      let hint = "";
+      if (code === "auth/operation-not-allowed") {
+        hint = ` Firebase server says Email/Password is still disabled for project "${projectId}". Open that exact project in Firebase Console → Authentication → Sign-in method → Email/Password → toggle ON and click Save.`;
+      } else if (code === "auth/email-already-in-use" || code === "auth/credential-already-in-use") {
+        hint = ` Email already exists in project "${projectId}" under another credential.`;
+      } else if (code === "auth/weak-password") {
+        hint = " Firebase Email/Password requires at least 6 characters.";
+      } else if (code === "auth/requires-recent-login") {
+        hint = " Please complete the Google re-authentication popup to finish linking.";
+      }
+      return `[${code}] ${rawMsg}${hint}`;
+    }
+
+    function updateAdminEmailLinkUI(user) {
+      const badge = $("adminEmailLinkBadge");
+      const okEl = $("linkAdminAppPwSuccess");
+      const errEl = $("linkAdminAppPwError");
+      if (hasPasswordProvider(user)) {
+        if (badge) {
+          badge.textContent = "LINKED";
+          badge.classList.add("live");
+        }
+        if (errEl) errEl.classList.add("hidden");
+        if (okEl) {
+          okEl.textContent = `Already linked, you can log in to Admin App (v1.3.5) with ${user.email} and your existing admin password.`;
+          okEl.classList.remove("hidden");
+        }
+      } else if (badge) {
+        badge.textContent = "ONE-TIME";
+        badge.classList.remove("live");
+      }
+    }
+
     if ($("linkAdminAppPwForm")) {
       $("linkAdminAppPwForm").addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -6607,62 +6654,107 @@
 
         const user = auth.currentUser;
         if (!user || !user.email) {
-          if (errEl) { errEl.textContent = "Sign in as the owner account first."; errEl.classList.remove("hidden"); }
-          return;
-        }
-        const rawPw = String($("linkAdminAppPwInput")?.value || "");
-        const cleanPw = normalizePasswordUnicode(rawPw);
-        if (!cleanPw) {
-          if (errEl) { errEl.textContent = "Enter your existing admin password."; errEl.classList.remove("hidden"); }
-          return;
-        }
-        const matchesSaved = await verifySecretAgainstDoc(rawPw, false);
-        if (!matchesSaved) {
-          if (errEl) { errEl.textContent = "That did not match your saved admin password. Nothing was changed."; errEl.classList.remove("hidden"); }
-          return;
-        }
-        if (cleanPw.length < 6) {
-          if (errEl) { errEl.textContent = "Firebase Email/Password requires at least 6 characters. Update your admin password to 6+ characters first using Change Password above."; errEl.classList.remove("hidden"); }
+          if (errEl) {
+            errEl.textContent = "[no-auth-user] Sign in as the owner account first.";
+            errEl.classList.remove("hidden");
+          }
           return;
         }
 
-        if (btn) { btn.disabled = true; btn.textContent = "Linking..."; }
+        if (btn) { btn.disabled = true; btn.textContent = "Checking..."; }
         try {
+          try { await user.reload(); } catch {}
+          if (hasPasswordProvider(user)) {
+            if ($("linkAdminAppPwInput")) $("linkAdminAppPwInput").value = "";
+            updateAdminEmailLinkUI(user);
+            showToast("Already linked, you can log in to Admin App.");
+            return;
+          }
+
+          const rawPw = String($("linkAdminAppPwInput")?.value || "");
+          const cleanPw = normalizePasswordUnicode(rawPw);
+          if (!cleanPw) {
+            if (errEl) {
+              errEl.textContent = "Enter your existing admin password.";
+              errEl.classList.remove("hidden");
+            }
+            return;
+          }
+          const matchesSaved = await verifySecretAgainstDoc(rawPw, false);
+          if (!matchesSaved) {
+            if (errEl) {
+              errEl.textContent = "That did not match your saved admin password hash. Nothing was changed.";
+              errEl.classList.remove("hidden");
+            }
+            return;
+          }
+          if (cleanPw.length < 6) {
+            if (errEl) {
+              errEl.textContent = "[auth/weak-password] Firebase Email/Password requires at least 6 characters. Update your admin password to 6+ characters first using Change Password above.";
+              errEl.classList.remove("hidden");
+            }
+            return;
+          }
+
+          if (btn) btn.textContent = "Linking...";
           const cred = EmailAuthProvider.credential(user.email, cleanPw);
           try {
             await linkWithCredential(user, cred);
           } catch (linkErr) {
-            if (linkErr?.code === "auth/requires-recent-login") {
+            const linkCode = String(linkErr?.code || "");
+            if (linkCode === "auth/requires-recent-login") {
               const reAuthProvider = new GoogleAuthProvider();
               reAuthProvider.setCustomParameters({ login_hint: user.email });
               await reauthenticateWithPopup(user, reAuthProvider);
               try {
                 await linkWithCredential(user, cred);
               } catch (retryErr) {
-                if (retryErr?.code === "auth/provider-already-linked") {
-                  await updatePassword(user, cleanPw);
-                } else {
-                  throw retryErr;
+                const retryCode = String(retryErr?.code || "");
+                if (retryCode === "auth/provider-already-linked") {
+                  try { await user.reload(); } catch {}
+                  if (hasPasswordProvider(user)) {
+                    if ($("linkAdminAppPwInput")) $("linkAdminAppPwInput").value = "";
+                    updateAdminEmailLinkUI(user);
+                    showToast("Already linked, you can log in to Admin App.");
+                    return;
+                  }
                 }
+                throw retryErr;
               }
-            } else if (linkErr?.code === "auth/provider-already-linked") {
-              await updatePassword(user, cleanPw);
+            } else if (
+              linkCode === "auth/provider-already-linked" ||
+              linkCode === "auth/email-already-in-use" ||
+              linkCode === "auth/credential-already-in-use"
+            ) {
+              try { await user.reload(); } catch {}
+              if (hasPasswordProvider(user)) {
+                if ($("linkAdminAppPwInput")) $("linkAdminAppPwInput").value = "";
+                updateAdminEmailLinkUI(user);
+                showToast("Already linked, you can log in to Admin App.");
+                return;
+              }
+              throw linkErr;
             } else {
               throw linkErr;
             }
           }
+
+          try { await user.reload(); } catch {}
           if ($("linkAdminAppPwInput")) $("linkAdminAppPwInput").value = "";
-          if ($("adminEmailLinkBadge")) $("adminEmailLinkBadge").textContent = "LINKED";
+          if ($("adminEmailLinkBadge")) {
+            $("adminEmailLinkBadge").textContent = "LINKED";
+            $("adminEmailLinkBadge").classList.add("live");
+          }
           if (okEl) {
-            okEl.textContent = `Linked! You can now sign in to LumiSort Admin App (v1.3.4) using ${user.email} and your existing admin password — no Google popup.`;
+            okEl.textContent = `Linked! You can now sign in to LumiSort Admin App (v1.3.5) using ${user.email} and your existing admin password — no Google popup.`;
             okEl.classList.remove("hidden");
           }
           showToast("Admin App Email/Password login linked!");
         } catch (err) {
-          const msg = err?.code === "auth/operation-not-allowed"
-            ? "Turn ON Email/Password in Firebase Console → Authentication → Sign-in method first, then click again."
-            : (err?.message || "Could not link Email/Password login.");
-          if (errEl) { errEl.textContent = msg; errEl.classList.remove("hidden"); }
+          if (errEl) {
+            errEl.textContent = formatAdminLinkError(err);
+            errEl.classList.remove("hidden");
+          }
         } finally {
           if (btn) { btn.disabled = false; btn.textContent = "Link Password for Admin App"; }
         }

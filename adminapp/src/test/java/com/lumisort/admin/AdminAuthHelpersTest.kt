@@ -47,18 +47,22 @@ class AdminAuthHelpersTest {
   }
 
   @Test
-  fun mapEmailPasswordAuthError_returnsClearMessagesWithoutGoogleLoop() {
+  fun mapEmailPasswordAuthError_returnsExactCodeAndProjectId() {
     val disabled = AdminFirebase.mapEmailPasswordAuthError("ERROR_OPERATION_NOT_ALLOWED", null)
-    assertTrue(disabled.contains("Email/Password"))
+    assertTrue(disabled.contains("ERROR_OPERATION_NOT_ALLOWED"))
+    assertTrue(disabled.contains("gen-lang-client-0743512933"))
     assertFalse(disabled.contains("Google Sign-In was cancelled"))
 
     val notFound = AdminFirebase.mapEmailPasswordAuthError("ERROR_USER_NOT_FOUND", null)
+    assertTrue(notFound.contains("ERROR_USER_NOT_FOUND"))
     assertTrue(notFound.contains("Web Admin"))
 
-    val invalid = AdminFirebase.mapEmailPasswordAuthError("ERROR_INVALID_CREDENTIAL", null)
-    assertTrue(invalid.contains(AdminFirebase.OWNER_EMAIL))
+    val invalid = AdminFirebase.mapEmailPasswordAuthError("ERROR_INVALID_CREDENTIAL", "INVALID_LOGIN_CREDENTIALS")
+    assertTrue(invalid.contains("ERROR_INVALID_CREDENTIAL"))
+    assertTrue(invalid.contains("gen-lang-client-0743512933"))
 
     val weak = AdminFirebase.mapEmailPasswordAuthError("ERROR_WEAK_PASSWORD", null)
+    assertTrue(weak.contains("ERROR_WEAK_PASSWORD"))
     assertTrue(weak.contains("6"))
   }
 }

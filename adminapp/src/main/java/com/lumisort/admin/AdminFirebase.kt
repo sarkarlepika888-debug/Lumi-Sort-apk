@@ -91,26 +91,30 @@ object AdminFirebase {
     return false
   }
 
-  fun mapEmailPasswordAuthError(errorCode: String?, rawMessage: String?): String =
-    when (errorCode) {
+  const val FIREBASE_PROJECT_ID = "gen-lang-client-0743512933"
+
+  fun mapEmailPasswordAuthError(errorCode: String?, rawMessage: String?): String {
+    val codeLabel = errorCode?.takeIf { it.isNotBlank() }?.let { "[$it] " }.orEmpty()
+    val detail = rawMessage?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+    return when (errorCode) {
       "ERROR_OPERATION_NOT_ALLOWED" ->
-        "Email/Password sign-in is disabled. Enable it in Firebase Console → Authentication → Sign-in method."
+        "${codeLabel}Email/Password is disabled on Firebase project $FIREBASE_PROJECT_ID. Open that exact project in Firebase Console → Authentication → Sign-in method → Email/Password → ON → Save."
       "ERROR_USER_NOT_FOUND" ->
-        "No Email/Password login found for this account yet. Link your password once in Web Admin → Profile."
+        "${codeLabel}No Email/Password login linked on $FIREBASE_PROJECT_ID yet. Link your password once in Web Admin → Profile."
       "ERROR_WRONG_PASSWORD", "ERROR_INVALID_CREDENTIAL" ->
-        "Email/Password did not match. Make sure Email/Password is linked to $OWNER_EMAIL in Web Admin → Profile using your existing password."
+        "${codeLabel}Email/Password did not match on $FIREBASE_PROJECT_ID. Link your existing password in Web Admin → Profile or check for typos.$detail"
       "ERROR_INVALID_EMAIL" ->
-        "Please enter a valid owner email address."
+        "${codeLabel}Please enter a valid owner email address."
       "ERROR_WEAK_PASSWORD" ->
-        "Firebase Email/Password requires at least 6 characters."
+        "${codeLabel}Firebase Email/Password requires at least 6 characters."
       "ERROR_TOO_MANY_REQUESTS" ->
-        "Too many failed attempts. Wait a minute and try again."
+        "${codeLabel}Too many failed attempts. Wait a minute and try again."
       "ERROR_NETWORK_REQUEST_FAILED" ->
-        "No internet connection. Please check your network and try again."
+        "${codeLabel}No internet connection. Please check your network and try again."
       else ->
-        rawMessage?.takeIf { it.isNotBlank() }
-          ?: "Login failed. Check your email, password, and internet connection."
+        "${codeLabel}${rawMessage?.takeIf { it.isNotBlank() } ?: "Login failed. Check your email, password, and internet connection."}"
     }
+  }
 
   private fun sha256Hex(input: String): String {
     val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
