@@ -199,6 +199,8 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     private const val KEY_CACHED_HASH = "cached_pw_hash"
     private const val KEY_CACHED_HINT = "cached_pw_hint"
     private const val KEY_SECURITY_CONFIGURED = "security_configured"
+    private const val KEY_PENDING_OAUTH_STATE = "pending_oauth_state"
+    private const val KEY_PENDING_FORGOT_RESET = "pending_forgot_reset"
   }
 
   private fun stopSecurityListener() {
@@ -326,12 +328,76 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun startGoogleSignIn(activity: Activity, forForgotReset: Boolean) {
+    val state = AdminFirebase.generateOAuthState()
+    authPrefs.edit()
+      .putString(KEY_PENDING_OAUTH_STATE, state)
+      .putBoolean(KEY_PENDING_FORGOT_RESET, forForgotReset)
+      .apply()
     pendingForgotReset = forForgotReset
+    _ui.update { it.copy(isLoading = false, authError = null, passwordError = null) }
+    val result = launchWebGoogleSignIn(activity, state)
+    result.onFailure { err ->
+      authPrefs.edit()
+        .remove(KEY_PENDING_OAUTH_STATE)
+        .remove(KEY_PENDING_FORGOT_RESET)
+        .apply()
+      pendingForgotReset = false
+      pendingUnlockInput = null
+      pendingUnlockIsHint = false
+      val msg = err.message ?: "Google Sign-In failed. Please try again."
+      _ui.update {
+        it.copy(
+          isLoading = false,
+          authError = if (it.door == AdminDoor.AUTH_GATE) msg else null,
+          passwordError = if (it.door != AdminDoor.AUTH_GATE) msg else null,
+        )
+      }
+    }
+  }
+
+  fun handleOAuthCallback(payload: OAuthCallbackPayload) {
+    val expectedState = authPrefs.getString(KEY_PENDING_OAUTH_STATE, null)
+    val savedForgotReset = authPrefs.getBoolean(KEY_PENDING_FORGOT_RESET, false)
+    authPrefs.edit()
+      .remove(KEY_PENDING_OAUTH_STATE)
+      .remove(KEY_PENDING_FORGOT_RESET)
+      .apply()
+
+    if (payload.error.isNotBlank()) {
+      pendingForgotReset = false
+      pendingUnlockInput = null
+      pendingUnlockIsHint = false
+      _ui.update {
+        it.copy(
+          isLoading = false,
+          authError = if (it.door == AdminDoor.AUTH_GATE) payload.error else null,
+          passwordError = if (it.door != AdminDoor.AUTH_GATE) payload.error else null,
+        )
+      }
+      return
+    }
+
+    if (expectedState.isNullOrBlank() || payload.state != expectedState) {
+      pendingForgotReset = false
+      pendingUnlockInput = null
+      pendingUnlockIsHint = false
+      val msg = "Sign-in verification expired. Please try again."
+      _ui.update {
+        it.copy(
+          isLoading = false,
+          authError = if (it.door == AdminDoor.AUTH_GATE) msg else null,
+          passwordError = if (it.door != AdminDoor.AUTH_GATE) msg else null,
+        )
+      }
+      return
+    }
+
     _ui.update { it.copy(isLoading = true, authError = null, passwordError = null) }
     viewModelScope.launch {
-      val result = signInAdminWithGoogle(activity)
+      val result = completeGoogleTokenSignIn(ctx, payload.idToken, payload.accessToken)
       result.fold(
         onSuccess = {
+          pendingForgotReset = savedForgotReset
           refreshAuthState()
         },
         onFailure = { err ->
@@ -468,10 +534,18 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   fun submitUnlockPassword(rawPw: String, activity: Activity?) {
     val clean = AdminFirebase.normalizePasswordUnicode(rawPw)
     if (clean.isEmpty()) {
-      setPasswordError("Please enter your password.")
+      setPasswordError(ctx.getString(R.string.please_enter_password))
       return
     }
     if (auth.currentUser == null || !_ui.value.isAuthorizedOwner) {
+      loadCachedSecurity()
+      if (storedAdminHash?.length == 64 || storedHint.isNotBlank()) {
+        val localOk = AdminFirebase.verifyAdminSecret(rawPw, storedAdminHash, storedHint, isHintOnly = false)
+        if (!localOk) {
+          markWrongAttempt()
+          return
+        }
+      }
       if (activity != null) {
         pendingUnlockInput = rawPw
         pendingUnlockIsHint = false
@@ -529,6 +603,14 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       return
     }
     if (auth.currentUser == null || !_ui.value.isAuthorizedOwner) {
+      loadCachedSecurity()
+      if (storedHint.isNotBlank()) {
+        val localOk = AdminFirebase.verifyAdminSecret(rawHint, storedAdminHash, storedHint, isHintOnly = true)
+        if (!localOk) {
+          markWrongHint()
+          return
+        }
+      }
       if (activity != null) {
         pendingUnlockInput = rawHint
         pendingUnlockIsHint = true

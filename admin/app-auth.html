@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>A.N Lumi Sort — Owner Verification</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      color: #0f172a;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 360px;
+      padding: 26px 22px;
+      text-align: center;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      background: #ffffff;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+    .logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      font-weight: 800;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+    h1 { font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 6px; }
+    p { font-size: 13px; color: #64748b; line-height: 1.5; margin-bottom: 18px; }
+    .btn {
+      width: 100%;
+      min-height: 46px;
+      border: 0;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-dark { background: #111827; margin-top: 10px; }
+    .error {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+      word-break: break-word;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">LS</div>
+    <h1 id="title">Owner Verification</h1>
+    <p id="subtitle">Verify your owner Gmail account (sarkarlepika888@gmail.com) to return to A.N Lumi Sort.</p>
+    <div id="errorBox" class="error hidden"></div>
+    <button id="signInBtn" class="btn" type="button">Continue with Google</button>
+    <a id="returnLink" class="btn btn-dark hidden" href="#">Open A.N Lumi Sort</a>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signOut,
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+
+    // Exact Firebase config copied from working Web Admin Panel (admin/index.html)
+    const firebaseConfig = {
+      apiKey: "AIzaSyAvxRy-Yun56TFnqDXXjdVjbYxhCojFAYU",
+      authDomain: "gen-lang-client-0743512933.firebaseapp.com",
+      projectId: "gen-lang-client-0743512933",
+      storageBucket: "gen-lang-client-0743512933.firebasestorage.app",
+      messagingSenderId: "186386684966",
+      appId: "1:186386684966:android:2355a2af7d82b562fc1ae7",
+    };
+    const OWNER_EMAIL = "sarkarlepika888@gmail.com";
+    const STATE_KEY = "an_lumi_sort_oauth_state";
+    const STATE_RE = /^[A-Za-z0-9_-]{16,128}$/;
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account", login_hint: OWNER_EMAIL });
+
+    const errorBox = document.getElementById("errorBox");
+    const signInBtn = document.getElementById("signInBtn");
+    const returnLink = document.getElementById("returnLink");
+    const titleEl = document.getElementById("title");
+    const subtitleEl = document.getElementById("subtitle");
+
+    function showError(msg) {
+      errorBox.textContent = String(msg || "Verification failed.");
+      errorBox.classList.remove("hidden");
+      signInBtn.disabled = false;
+      signInBtn.textContent = "Continue with Google";
+    }
+
+    function readState() {
+      const q = new URLSearchParams(window.location.search).get("state") || "";
+      if (STATE_RE.test(q)) {
+        try { sessionStorage.setItem(STATE_KEY, q); } catch {}
+        return q;
+      }
+      try {
+        const s = sessionStorage.getItem(STATE_KEY) || "";
+        return STATE_RE.test(s) ? s : "";
+      } catch {
+        return "";
+      }
+    }
+
+    const oauthState = readState();
+
+    async function handleResult(result) {
+      if (!result || !result.user) return false;
+      const email = String(result.user.email || "").trim().toLowerCase();
+      if (email !== OWNER_EMAIL.toLowerCase() || !result.user.emailVerified) {
+        await signOut(auth).catch(() => {});
+        showError(`Access denied for ${email || "this account"}. Use ${OWNER_EMAIL} only.`);
+        return true;
+      }
+      const cred = GoogleAuthProvider.credentialFromResult(result);
+      const idToken = cred?.idToken || "";
+      const accessToken = cred?.accessToken || "";
+      if (!idToken && !accessToken) {
+        showError("Google did not return a verification token. Please try again.");
+        return true;
+      }
+      if (!oauthState) {
+        showError("Missing app verification link. Go back to A.N Lumi Sort and tap Verify again.");
+        return true;
+      }
+      try { sessionStorage.removeItem(STATE_KEY); } catch {}
+      const frag = new URLSearchParams();
+      if (idToken) frag.set("idToken", idToken);
+      if (accessToken) frag.set("accessToken", accessToken);
+      frag.set("state", oauthState);
+      const deepLink = `anlumisort://auth#${frag.toString()}`;
+
+      titleEl.textContent = "Verified!";
+      subtitleEl.textContent = "Returning to A.N Lumi Sort...";
+      signInBtn.classList.add("hidden");
+      returnLink.href = deepLink;
+      returnLink.classList.remove("hidden");
+      window.location.replace(deepLink);
+      return true;
+    }
+
+    if (!oauthState) {
+      showError("Open this page from the A.N Lumi Sort app.");
+      signInBtn.disabled = true;
+    } else {
+      getRedirectResult(auth)
+        .then((res) => { if (res) handleResult(res); })
+        .catch((err) => showError(err?.message || "Google sign-in failed."));
+    }
+
+    signInBtn.addEventListener("click", async () => {
+      if (!oauthState) {
+        showError("Open this page from the A.N Lumi Sort app.");
+        return;
+      }
+      errorBox.classList.add("hidden");
+      signInBtn.disabled = true;
+      signInBtn.textContent = "Opening Google...";
+      try {
+        const res = await signInWithPopup(auth, provider);
+        await handleResult(res);
+      } catch (err) {
+        const code = err?.code || "";
+        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+          try {
+            await signInWithRedirect(auth, provider);
+            return;
+          } catch (rErr) {
+            showError(rErr?.message || "Could not start Google sign-in.");
+            return;
+          }
+        }
+        if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+          showError("Google sign-in was closed before finishing. Tap Continue with Google to try again.");
+          return;
+        }
+        showError(err?.message || "Google sign-in failed.");
+      }
+    });
+  </script>
+</body>
+</html>

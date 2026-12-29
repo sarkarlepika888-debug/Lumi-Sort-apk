@@ -13,13 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -41,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -57,12 +59,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * A.N Lumi Sort Login Gate:
- * - First time ever (no cloud setup in Firestore): Google Sign-In with sarkarlepika888@gmail.com ONLY,
- *   then Create Admin Password + Hint Password.
- * - After setup (including after delete & reinstall): ONLY the single password box + Submit button.
- *   No Google button, no email field shown on screen.
- * - Forgot Password: Google Sign-In verification ONLY -> resets Admin Password + Hint.
+ * Exact 1:1 parity with the working Web Admin Panel (admin/index.html):
+ * - Same "LS" gradient logo (#2563EB -> #7C3AED), colors (#FFFFFF, #111827, #D1D5DB, #DC2626, #334155, #64748B).
+ * - Password boxes ALWAYS show dots (••••) by default with a CROSSED eye icon (VisibilityOff).
+ *   Tapping the eye opens it (Visibility) and shows plain text.
+ * - NO visible "Forgot password?" text anywhere.
+ * - Recovery ONLY via the tiny faint '.' dot in the bottom-right corner -> Recovery modal.
+ * - Wrong password shows "Wrong Password" + "Open Hint" button.
  */
 @Composable
 fun PasswordDoorScreen(
@@ -82,6 +85,9 @@ fun PasswordDoorScreen(
   var hintUnlockText by remember { mutableStateOf("") }
   var showHintBox by remember { mutableStateOf(false) }
   var showPw by remember { mutableStateOf(false) }
+  var showConfirmPw by remember { mutableStateOf(false) }
+  var showHintPw by remember { mutableStateOf(false) }
+  var showRecoveryModal by remember { mutableStateOf(false) }
 
   val isAuthGate = state.door == AdminDoor.AUTH_GATE
   val isForgotReset = state.door == AdminDoor.FORGOT_RESET_GATE
@@ -94,6 +100,9 @@ fun PasswordDoorScreen(
     hintUnlockText = ""
     showHintBox = false
     showPw = false
+    showConfirmPw = false
+    showHintPw = false
+    showRecoveryModal = false
   }
 
   fun submitCurrent() {
@@ -105,6 +114,17 @@ fun PasswordDoorScreen(
     }
   }
 
+  val pwFieldColors =
+    OutlinedTextFieldDefaults.colors(
+      focusedContainerColor = Color.White,
+      unfocusedContainerColor = Color.White,
+      focusedBorderColor = Color(0xFF2563EB),
+      unfocusedBorderColor = Color(0xFFD1D5DB),
+      focusedTextColor = Color(0xFF111827),
+      unfocusedTextColor = Color(0xFF111827),
+      cursorColor = Color(0xFF111827),
+    )
+
   Box(
     modifier = modifier.fillMaxSize().background(Color.White),
   ) {
@@ -113,96 +133,125 @@ fun PasswordDoorScreen(
         Modifier.align(Alignment.Center)
           .fillMaxWidth()
           .widthIn(max = 360.dp)
-          .padding(horizontal = 28.dp),
+          .padding(horizontal = 24.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.Center,
     ) {
       when {
         isAuthGate -> {
-          Text(
-            text = "A.N Lumi Sort",
-            color = Color(0xFF111827),
-            fontSize = 24.sp,
-            fontWeight = FontWeight.ExtraBold,
-          )
-          Spacer(Modifier.height(6.dp))
-          Text(
-            text = "First-time setup: verify your owner Google account (${AdminFirebase.OWNER_EMAIL}) to create your password.",
-            color = Color(0xFF64748B),
-            fontSize = 13.sp,
-            textAlign = TextAlign.Center,
-          )
-          Spacer(Modifier.height(22.dp))
-          Button(
-            onClick = onGoogleSignIn,
-            enabled = !state.isLoading,
-            modifier = Modifier.fillMaxWidth().height(50.dp).testTag("google_signin_button"),
-            shape = RoundedCornerShape(10.dp),
-            colors =
-              ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF2563EB),
-                contentColor = Color.White,
-              ),
+          Surface(
+            color = Color.White,
+            shape = RoundedCornerShape(16.dp),
+            shadowElevation = 4.dp,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
+            modifier = Modifier.fillMaxWidth(),
           ) {
-            if (state.isLoading) {
-              CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
-            } else {
-              Text("Sign in with Google", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Column(
+              modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+              horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+              LumiSortBadgeLogo()
+              Spacer(Modifier.height(14.dp))
+              Text(
+                text = "First-Time Setup",
+                color = Color(0xFF0F172A),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+              )
+              Spacer(Modifier.height(6.dp))
+              Text(
+                text = "Sign in once with your Gmail account. Next time onwards, only your password will be asked.",
+                color = Color(0xFF64748B),
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                lineHeight = 19.sp,
+              )
+              if (!state.authError.isNullOrBlank()) {
+                Spacer(Modifier.height(12.dp))
+                Box(
+                  modifier =
+                    Modifier.fillMaxWidth()
+                      .clip(RoundedCornerShape(10.dp))
+                      .background(Color(0xFFFEF2F2))
+                      .padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                  Text(
+                    text = state.authError,
+                    color = Color(0xFFB91C1C),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("auth_error_text"),
+                  )
+                }
+              }
+              Spacer(Modifier.height(18.dp))
+              Button(
+                onClick = onGoogleSignIn,
+                enabled = !state.isLoading,
+                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("google_signin_button"),
+                shape = RoundedCornerShape(10.dp),
+                colors =
+                  ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF2563EB),
+                    contentColor = Color.White,
+                  ),
+              ) {
+                if (state.isLoading) {
+                  CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                } else {
+                  Text("Continue with Gmail", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                }
+              }
             }
-          }
-          if (!state.authError.isNullOrBlank()) {
-            Spacer(Modifier.height(12.dp))
-            Text(
-              text = state.authError,
-              color = Color(0xFFDC2626),
-              style = MaterialTheme.typography.bodySmall,
-              textAlign = TextAlign.Center,
-              modifier = Modifier.testTag("auth_error_text"),
-            )
           }
         }
 
         isFirstTimeSetup || isForgotReset -> {
+          LumiSortBadgeLogo()
+          Spacer(Modifier.height(12.dp))
           Text(
             text = if (isForgotReset) "Reset Password" else "Create Password",
-            color = Color(0xFF111827),
-            fontSize = 22.sp,
+            color = Color(0xFF0F172A),
+            fontSize = 20.sp,
             fontWeight = FontWeight.ExtraBold,
           )
           Spacer(Modifier.height(6.dp))
           Text(
             text =
-              if (isForgotReset) "Google verified! Set a new Admin Password and Hint Password."
-              else "Google verified! Set your Admin Password and Hint Password. Next time, only the password box will appear.",
+              if (isForgotReset) "Owner Gmail verified. Set a new Admin Password and Hint Password."
+              else "Owner Gmail verified. Set your Admin Password and Hint. Next time, only the password box will appear.",
             color = Color(0xFF64748B),
             fontSize = 12.5.sp,
             textAlign = TextAlign.Center,
           )
-          Spacer(Modifier.height(18.dp))
+          Spacer(Modifier.height(16.dp))
           OutlinedTextField(
             value = password,
             onValueChange = { password = it },
             label = { Text("Admin Password") },
-            placeholder = { Text("At least 4 characters", color = Color(0xFF94A3B8)) },
-            visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation(),
+            placeholder = { Text("Enter Password", color = Color(0xFF94A3B8)) },
+            visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation('\u2022'),
             trailingIcon = {
-              IconButton(onClick = { showPw = !showPw }) {
+              IconButton(
+                onClick = { showPw = !showPw },
+                modifier = Modifier.testTag("toggle_password_visibility"),
+              ) {
                 Icon(
-                  imageVector = if (showPw) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                  contentDescription = if (showPw) "Hide" else "Show",
-                  tint = Color(0xFF94A3B8),
+                  imageVector = if (showPw) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                  contentDescription = if (showPw) "Hide password" else "Show password",
+                  tint = Color(0xFF64748B),
                 )
               }
             },
             keyboardOptions =
               KeyboardOptions(
-                keyboardType = KeyboardType.Text,
+                keyboardType = KeyboardType.Password,
                 capitalization = KeyboardCapitalization.None,
                 autoCorrectEnabled = false,
                 imeAction = ImeAction.Next,
               ),
             singleLine = true,
             shape = RoundedCornerShape(10.dp),
+            colors = pwFieldColors,
             modifier = Modifier.fillMaxWidth().testTag("door_password_input"),
           )
           Spacer(Modifier.height(10.dp))
@@ -210,24 +259,38 @@ fun PasswordDoorScreen(
             value = confirmAdmin,
             onValueChange = { confirmAdmin = it },
             label = { Text("Confirm Password") },
-            visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation(),
+            placeholder = { Text("Confirm Password", color = Color(0xFF94A3B8)) },
+            visualTransformation = if (showConfirmPw) VisualTransformation.None else PasswordVisualTransformation('\u2022'),
+            trailingIcon = {
+              IconButton(
+                onClick = { showConfirmPw = !showConfirmPw },
+                modifier = Modifier.testTag("toggle_confirm_visibility"),
+              ) {
+                Icon(
+                  imageVector = if (showConfirmPw) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                  contentDescription = if (showConfirmPw) "Hide password" else "Show password",
+                  tint = Color(0xFF64748B),
+                )
+              }
+            },
             keyboardOptions =
               KeyboardOptions(
-                keyboardType = KeyboardType.Text,
+                keyboardType = KeyboardType.Password,
                 capitalization = KeyboardCapitalization.None,
                 autoCorrectEnabled = false,
                 imeAction = ImeAction.Next,
               ),
             singleLine = true,
             shape = RoundedCornerShape(10.dp),
+            colors = pwFieldColors,
             modifier = Modifier.fillMaxWidth().testTag("confirm_admin_password_input"),
           )
           Spacer(Modifier.height(10.dp))
           OutlinedTextField(
             value = hint,
             onValueChange = { hint = it },
-            label = { Text("Hint Password") },
-            placeholder = { Text("Backup hint password", color = Color(0xFF94A3B8)) },
+            label = { Text("Hint (optional)") },
+            placeholder = { Text("Hint (optional)", color = Color(0xFF94A3B8)) },
             keyboardOptions =
               KeyboardOptions(
                 keyboardType = KeyboardType.Text,
@@ -238,13 +301,14 @@ fun PasswordDoorScreen(
             keyboardActions = KeyboardActions(onDone = { submitCurrent() }),
             singleLine = true,
             shape = RoundedCornerShape(10.dp),
+            colors = pwFieldColors,
             modifier = Modifier.fillMaxWidth().testTag("optional_hint_input"),
           )
-          Spacer(Modifier.height(16.dp))
+          Spacer(Modifier.height(14.dp))
           Button(
             onClick = { submitCurrent() },
             enabled = !state.isLoading,
-            modifier = Modifier.fillMaxWidth().height(50.dp).testTag("unlock_button"),
+            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("unlock_button"),
             shape = RoundedCornerShape(10.dp),
             colors =
               ButtonDefaults.buttonColors(
@@ -255,7 +319,7 @@ fun PasswordDoorScreen(
             if (state.isLoading) {
               CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
             } else {
-              Text("Save & Enter", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+              Text("Save & Enter", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             }
           }
           if (isForgotReset) {
@@ -273,7 +337,8 @@ fun PasswordDoorScreen(
             Text(
               text = state.passwordError,
               color = Color(0xFFDC2626),
-              style = MaterialTheme.typography.bodySmall,
+              fontSize = 13.sp,
+              fontWeight = FontWeight.SemiBold,
               textAlign = TextAlign.Center,
               modifier = Modifier.testTag("password_error_text"),
             )
@@ -281,25 +346,39 @@ fun PasswordDoorScreen(
         }
 
         else -> {
-          // Returning user (including after delete & reinstall when cloud setup exists):
-          // ONLY the password box + Submit button. No Google button, no email field.
+          // Exact Web Admin Panel Password Door:
+          // LS logo + Admin Password box (dots ••••, crossed eye when hidden) + Submit button (#111827).
+          // Open Hint appears ONLY after a wrong attempt. NO visible "Forgot password?" text.
+          LumiSortBadgeLogo()
+          Spacer(Modifier.height(12.dp))
+          Text(
+            text = "A.N Lumi Sort",
+            color = Color(0xFF0F172A),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.ExtraBold,
+          )
+          Spacer(Modifier.height(16.dp))
           OutlinedTextField(
             value = password,
             onValueChange = { password = it },
+            label = { Text("Admin Password") },
             placeholder = { Text("Enter Password", color = Color(0xFF94A3B8)) },
-            visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation(),
+            visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation('\u2022'),
             trailingIcon = {
-              IconButton(onClick = { showPw = !showPw }) {
+              IconButton(
+                onClick = { showPw = !showPw },
+                modifier = Modifier.testTag("toggle_password_visibility"),
+              ) {
                 Icon(
-                  imageVector = if (showPw) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                  contentDescription = if (showPw) "Hide" else "Show",
-                  tint = Color(0xFF94A3B8),
+                  imageVector = if (showPw) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                  contentDescription = if (showPw) "Hide password" else "Show password",
+                  tint = Color(0xFF64748B),
                 )
               }
             },
             keyboardOptions =
               KeyboardOptions(
-                keyboardType = KeyboardType.Text,
+                keyboardType = KeyboardType.Password,
                 capitalization = KeyboardCapitalization.None,
                 autoCorrectEnabled = false,
                 imeAction = ImeAction.Done,
@@ -307,21 +386,14 @@ fun PasswordDoorScreen(
             keyboardActions = KeyboardActions(onDone = { submitCurrent() }),
             singleLine = true,
             shape = RoundedCornerShape(10.dp),
-            colors =
-              OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color(0xFF111827),
-                unfocusedBorderColor = Color(0xFFD1D5DB),
-                focusedTextColor = Color(0xFF111827),
-                unfocusedTextColor = Color(0xFF111827),
-                cursorColor = Color(0xFF111827),
-              ),
+            colors = pwFieldColors,
             modifier = Modifier.fillMaxWidth().testTag("door_password_input"),
           )
-          Spacer(Modifier.height(14.dp))
+          Spacer(Modifier.height(12.dp))
           Button(
             onClick = { submitCurrent() },
             enabled = !state.isLoading,
-            modifier = Modifier.fillMaxWidth().height(50.dp).testTag("unlock_button"),
+            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("unlock_button"),
             shape = RoundedCornerShape(10.dp),
             colors =
               ButtonDefaults.buttonColors(
@@ -332,7 +404,7 @@ fun PasswordDoorScreen(
             if (state.isLoading) {
               CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
             } else {
-              Text("Submit", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+              Text("Submit", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             }
           }
 
@@ -342,19 +414,25 @@ fun PasswordDoorScreen(
             Text(
               text = errMsg,
               color = Color(0xFFDC2626),
-              style = MaterialTheme.typography.bodySmall,
+              fontSize = 13.sp,
+              fontWeight = FontWeight.SemiBold,
               textAlign = TextAlign.Center,
               modifier = Modifier.testTag("password_error_text"),
             )
           }
 
           if (state.hasWrongAttempt) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             TextButton(
               onClick = { showHintBox = !showHintBox },
               modifier = Modifier.testTag("open_hint_button"),
             ) {
-              Text("Open Hint", color = Color(0xFF64748B), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+              Text(
+                "Open Hint",
+                color = Color(0xFF64748B),
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold,
+              )
             }
             if (showHintBox) {
               Spacer(Modifier.height(4.dp))
@@ -362,10 +440,22 @@ fun PasswordDoorScreen(
                 value = hintUnlockText,
                 onValueChange = { hintUnlockText = it },
                 placeholder = { Text("Enter Hint", color = Color(0xFF94A3B8)) },
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (showHintPw) VisualTransformation.None else PasswordVisualTransformation('\u2022'),
+                trailingIcon = {
+                  IconButton(
+                    onClick = { showHintPw = !showHintPw },
+                    modifier = Modifier.testTag("toggle_hint_visibility"),
+                  ) {
+                    Icon(
+                      imageVector = if (showHintPw) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                      contentDescription = if (showHintPw) "Hide hint" else "Show hint",
+                      tint = Color(0xFF64748B),
+                    )
+                  }
+                },
                 keyboardOptions =
                   KeyboardOptions(
-                    keyboardType = KeyboardType.Text,
+                    keyboardType = KeyboardType.Password,
                     capitalization = KeyboardCapitalization.None,
                     autoCorrectEnabled = false,
                     imeAction = ImeAction.Done,
@@ -373,6 +463,7 @@ fun PasswordDoorScreen(
                 keyboardActions = KeyboardActions(onDone = { onHintUnlock(hintUnlockText) }),
                 singleLine = true,
                 shape = RoundedCornerShape(10.dp),
+                colors = pwFieldColors,
                 modifier = Modifier.fillMaxWidth().testTag("hint_unlock_input"),
               )
               Spacer(Modifier.height(8.dp))
@@ -387,7 +478,7 @@ fun PasswordDoorScreen(
                     contentColor = Color.White,
                   ),
               ) {
-                Text("Submit Hint", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text("Submit", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
               }
             }
           }
@@ -395,7 +486,7 @@ fun PasswordDoorScreen(
       }
     }
 
-    // Hidden recovery dot in the bottom-right corner (no visible "Forgot password" text)
+    // Tiny hidden '.' dot in bottom-right corner — matches Web Admin Panel (#CBD5E1)
     if (!isAuthGate && !isFirstTimeSetup && !isForgotReset) {
       val interactionSource = remember { MutableInteractionSource() }
       Box(
@@ -410,18 +501,76 @@ fun PasswordDoorScreen(
               role = Role.Button,
               interactionSource = interactionSource,
               indication = null,
-              onClick = onForgotPasswordGoogleVerify,
+              onClick = { showRecoveryModal = true },
             )
             .semantics { contentDescription = "Recovery" }
             .testTag("hidden_recovery_dot"),
       ) {
-        Box(
-          modifier =
-            Modifier.size(6.dp)
-              .clip(CircleShape)
-              .background(Color(0xFFE5E7EB))
+        Text(
+          text = ".",
+          color = Color(0xFFCBD5E1),
+          fontSize = 22.sp,
+          fontWeight = FontWeight.Bold,
+          lineHeight = 22.sp,
         )
       }
     }
+  }
+
+  // Exact Web Recovery modal opened ONLY by the tiny '.' dot in bottom-right corner
+  if (showRecoveryModal) {
+    AlertDialog(
+      onDismissRequest = { showRecoveryModal = false },
+      containerColor = Color.White,
+      title = {
+        Text("Recovery", fontWeight = FontWeight.ExtraBold, color = Color(0xFF0F172A))
+      },
+      text = {
+        Text(
+          "Owner recovery email: ${AdminFirebase.OWNER_EMAIL}",
+          color = Color(0xFF64748B),
+          fontSize = 13.sp,
+        )
+      },
+      confirmButton = {
+        Button(
+          onClick = {
+            showRecoveryModal = false
+            onForgotPasswordGoogleVerify()
+          },
+          colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+          modifier = Modifier.testTag("recovery_verify_button"),
+        ) {
+          Text("Verify Owner Account", fontWeight = FontWeight.Bold)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showRecoveryModal = false }) {
+          Text("Close", color = Color(0xFF475569))
+        }
+      },
+    )
+  }
+}
+
+@Composable
+private fun LumiSortBadgeLogo() {
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier =
+      Modifier.size(48.dp)
+        .clip(RoundedCornerShape(14.dp))
+        .background(
+          Brush.linearGradient(
+            colors = listOf(Color(0xFF2563EB), Color(0xFF7C3AED))
+          )
+        ),
+  ) {
+    Text(
+      text = "LS",
+      color = Color.White,
+      fontSize = 17.sp,
+      fontWeight = FontWeight.ExtraBold,
+    )
   }
 }
