@@ -82,9 +82,19 @@ class WebAdminParityTest {
         "id=\"googleSignInBtn\"",
         "class=\"eye-toggle-btn\"",
         "class=\"input masked-input\"",
+        "class=\"auth-card\"",
+        "<h1 id=\"pwGateTitle\">Lumi Sort</h1>",
+        "<label id=\"pwInputLabel\" for=\"pwInput\">Admin Password</label>",
+        "placeholder=\"Enter admin password\"",
+        "btnEl.innerHTML = visible ? EYE_OPEN_SVG : EYE_OFF_SVG;",
         "\"Wrong Password\"",
         "\"Wrong Hint\"",
         "Open Hint",
+        // Key features must stay present
+        "id=\"extra_glass_enabled\"",
+        "id=\"store_enabled\"",
+        "id=\"store_discount_percent\"",
+        "id=\"adminTargetLevelInput\"",
         // Exact Firebase config from Web
         context.getString(R.string.firebase_api_key),
         context.getString(R.string.firebase_auth_domain),
@@ -100,11 +110,12 @@ class WebAdminParityTest {
         "signInWithCredential",
         "reauthenticateWithCredential",
         "sendOneSignalViaAndroidBridge",
-        "v1.4.0",
+        "v1.4.1",
       )
     for (marker in requiredMarkers) {
       assertTrue("Missing marker in bundled Web Admin HTML: $marker", html.contains(marker))
     }
+    assertFalse("Visible Forgot Password text must not exist in login gate", html.contains("Forgot password?"))
   }
 
   @Test

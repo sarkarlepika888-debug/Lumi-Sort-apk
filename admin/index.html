@@ -1018,44 +1018,50 @@
   <section id="authBootScreen" class="auth-shell" style="background:#ffffff;" aria-label="Loading"></section>
 
   <!-- GATE 1 (First time ONLY before Gmail is saved): One-time Gmail sign-in so wrong password never re-opens Gmail -->
-  <section id="loginGate" class="auth-shell hidden" style="background:#ffffff;">
-    <div style="width:100%;max-width:360px;padding:24px 20px;text-align:center;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;box-shadow:0 8px 28px rgba(15,23,42,0.06);">
-      <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">LS</div>
-      <h2 style="font-size:18px;font-weight:800;color:#0f172a;margin:0 0 6px;">First-Time Setup</h2>
-      <p style="font-size:13px;color:#64748b;margin:0 0 18px;line-height:1.5;">Sign in once with your Gmail account. Next time onwards, only your password will be asked.</p>
+  <section id="loginGate" class="auth-shell hidden" aria-label="First-Time Setup">
+    <div class="auth-card" style="max-width:380px;">
+      <div class="brand-icon" style="width:48px;height:48px;border-radius:14px;font-size:17px;">LS</div>
+      <h1>Lumi Sort</h1>
+      <p style="margin-bottom:18px;line-height:1.5;">Sign in once with your owner Gmail account. Next time onwards, only your Admin Password will be asked.</p>
       <div id="firstTimeAuthError" class="error-box hidden" style="margin-bottom:12px;"></div>
       <button id="firstTimeGmailBtn" class="btn btn-primary" style="width:100%;min-height:46px;border-radius:10px;font-weight:700;" type="button">Continue with Gmail</button>
     </div>
   </section>
 
   <!-- GATE 2 (Denied): Wrong Gmail account -->
-  <section id="deniedGate" class="auth-shell hidden" style="background:#ffffff;">
-    <div style="width:100%;max-width:340px;padding:20px;text-align:center;border:1px solid #e2e8f0;border-radius:16px;">
-      <div style="color:#dc2626;font-size:14px;font-weight:700;margin-bottom:6px;">Access Denied</div>
-      <div id="deniedEmail" style="font-size:12.5px;color:#64748b;margin-bottom:14px;word-break:break-all;">-</div>
+  <section id="deniedGate" class="auth-shell hidden">
+    <div class="auth-card" style="max-width:360px;padding:24px 20px;">
+      <div style="color:#dc2626;font-size:15px;font-weight:800;margin-bottom:6px;">Access Denied</div>
+      <div id="deniedEmail" style="font-size:12.5px;color:#64748b;margin-bottom:16px;word-break:break-all;">-</div>
       <button id="switchAccountBtn" class="btn btn-primary" style="width:100%;min-height:44px;border-radius:10px;" type="button">Use Owner Gmail</button>
       <button id="deniedSignOutBtn" class="btn btn-ghost" style="width:100%;margin-top:8px;" type="button">Sign Out</button>
     </div>
   </section>
 
-  <!-- GATE 3 (Password Door): After first Gmail login — ONLY Password + Eye icon + Submit. Hint appears ONLY after 1 wrong attempt -->
-  <section id="passwordGate" class="auth-shell hidden" style="background:#ffffff;">
-    <div style="width:100%;max-width:340px;padding:16px;text-align:center;">
+  <!-- GATE 3 (Password Door): White centered card with Lumi Sort title, Admin Password label, dots + eye icon, Submit, and hidden '.' dot recovery -->
+  <section id="passwordGate" class="auth-shell hidden">
+    <div class="auth-card" style="max-width:380px;">
+      <div class="brand-icon" style="width:48px;height:48px;border-radius:14px;font-size:17px;">LS</div>
+      <h1 id="pwGateTitle">Lumi Sort</h1>
+      <p id="pwGateSubtitle" class="hidden" style="margin-bottom:14px;"></p>
       <form id="pwForm" autocomplete="off" data-form-type="other" data-lpignore="true">
         <div class="field" style="margin-bottom:12px;">
+          <label id="pwInputLabel" for="pwInput">Admin Password</label>
           <div class="pw-wrap">
-            <input id="pwInput" name="entry_k2" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Enter Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
+            <input id="pwInput" name="entry_k2" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Enter admin password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
             <button type="button" class="eye-toggle-btn" data-target="pwInput" aria-label="Show password" aria-pressed="false"></button>
           </div>
         </div>
-        <div id="pwConfirmGroup" class="field hidden" style="margin-bottom:10px;">
+        <div id="pwConfirmGroup" class="field hidden" style="margin-bottom:12px;">
+          <label for="pwConfirmInput">Confirm Password</label>
           <div class="pw-wrap">
-            <input id="pwConfirmInput" name="entry_c2" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Confirm Password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
+            <input id="pwConfirmInput" name="entry_c2" class="input masked-input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Confirm admin password" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:46px;" />
             <button type="button" class="eye-toggle-btn" data-target="pwConfirmInput" aria-label="Show password" aria-pressed="false"></button>
           </div>
         </div>
-        <div id="pwHintGroup" class="field hidden" style="margin-bottom:10px;">
-          <input id="pwHintInput" name="entry_h_setup" class="input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="60" placeholder="Hint (optional)" style="background:#ffffff;border-color:#d1d5db;color:#111827;" />
+        <div id="pwHintGroup" class="field hidden" style="margin-bottom:14px;">
+          <label for="pwHintInput">Hint Password (optional)</label>
+          <input id="pwHintInput" name="entry_h_setup" class="input" type="text" inputmode="text" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="60" placeholder="Enter hint (optional)" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:44px;" />
         </div>
         <button id="pwSubmitBtn" class="btn" style="width:100%;min-height:46px;background:#111827;color:#ffffff;border-radius:10px;" type="submit">Submit</button>
       </form>
@@ -1067,6 +1073,7 @@
         <button id="openHintBtn" type="button" style="background:transparent;border:0;color:#64748b;font-size:12.5px;font-weight:600;cursor:pointer;padding:6px 10px;">Open Hint</button>
         <form id="hintUnlockForm" class="hidden" autocomplete="off" data-form-type="other" data-lpignore="true" style="margin-top:8px;">
           <div class="field" style="margin-bottom:8px;">
+            <label for="hintUnlockInput">Hint Password</label>
             <div class="pw-wrap">
               <input id="hintUnlockInput" name="entry_h2" class="input masked-input" type="text" inputmode="text" maxlength="60" placeholder="Enter Hint" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" style="background:#ffffff;border-color:#d1d5db;color:#111827;min-height:42px;" />
               <button type="button" class="eye-toggle-btn" data-target="hintUnlockInput" aria-label="Show hint" aria-pressed="false"></button>
@@ -1077,9 +1084,6 @@
       </div>
     </div>
     <button id="openRecoveryDot2" type="button" aria-label="Recovery" style="position:fixed;right:12px;bottom:10px;width:36px;height:36px;border:0;background:transparent;color:#cbd5e1;font-size:22px;font-weight:700;cursor:pointer;line-height:1;">.</button>
-    <span id="pwGateTitle" class="hidden"></span>
-    <span id="pwGateSubtitle" class="hidden"></span>
-    <span id="pwInputLabel" class="hidden"></span>
   </section>
 
   <!-- HIDDEN RECOVERY / OWNER VERIFICATION MODAL (Opened ONLY by tiny '.' dot in bottom corner) -->
@@ -2279,7 +2283,7 @@
               <span class="tag" id="oneSignalStatusBadge">SETUP NEEDED</span>
             </div>
             <div class="web-note-warn" style="margin-bottom:12px;">
-              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>A.N Lumi Sort App APK (v1.4.0)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
+              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>A.N Lumi Sort App APK (v1.4.1)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
             </div>
             <form id="oneSignalConfigForm">
               <div class="toggle-row" style="margin-bottom:10px;">
@@ -3052,7 +3056,7 @@
         inputEl.classList.remove("masked-input");
         inputEl.type = visible ? "text" : "password";
       }
-      btnEl.innerHTML = visible ? EYE_OFF_SVG : EYE_OPEN_SVG;
+      btnEl.innerHTML = visible ? EYE_OPEN_SVG : EYE_OFF_SVG;
       btnEl.setAttribute("aria-pressed", visible ? "true" : "false");
       btnEl.setAttribute("aria-label", visible ? "Hide password" : "Show password");
     }
@@ -5859,7 +5863,7 @@
         return {
           pushProvider: "onesignal",
           pushStatus: "failed",
-          pushError: "Browser blocked request (CORS). Send from A.N Lumi Sort App APK (v1.4.0) or OneSignal Dashboard for direct background push.",
+          pushError: "Browser blocked request (CORS). Send from A.N Lumi Sort App APK (v1.4.1) or OneSignal Dashboard for direct background push.",
         };
       }
     }
@@ -6454,6 +6458,10 @@
       if (!configured) {
         $("pwConfirmGroup").classList.remove("hidden");
         $("pwHintGroup").classList.remove("hidden");
+        if ($("pwGateSubtitle")) {
+          $("pwGateSubtitle").textContent = "Create your Admin Password and optional Hint Password.";
+          $("pwGateSubtitle").classList.remove("hidden");
+        }
         $("pwSubmitBtn").textContent = "Save & Enter";
         showGate("passwordGate");
         return;
@@ -6461,6 +6469,7 @@
 
       $("pwConfirmGroup").classList.add("hidden");
       $("pwHintGroup").classList.add("hidden");
+      if ($("pwGateSubtitle")) $("pwGateSubtitle").classList.add("hidden");
       $("pwSubmitBtn").textContent = "Submit";
       showGate("passwordGate");
     }
@@ -6741,21 +6750,18 @@
           pendingUnlockSecret = rawPw;
           pendingUnlockIsHint = false;
           if (!okLocal) {
-            $("pwError").textContent = "Password did not match this browser's cached copy. If you changed it on another device, verify your saved Gmail once below to refresh from the cloud.";
-            $("pwError").classList.remove("hidden");
+            showWrongPasswordState(true);
             if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.remove("hidden");
-            if ($("openHintWrap")) $("openHintWrap").classList.remove("hidden");
             return;
           }
-          $("pwError").textContent = "Password verified — browser cleared your Gmail session, so verify your saved Gmail once to unlock.";
+          $("pwError").textContent = "Password verified — verify your saved Gmail once to unlock.";
           $("pwError").classList.remove("hidden");
           if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.remove("hidden");
           return;
         }
         pendingUnlockSecret = rawPw;
         pendingUnlockIsHint = false;
-        $("pwError").textContent = "Browser cache cleared your login session. Verify your saved Gmail once below to unlock automatically.";
-        $("pwError").classList.remove("hidden");
+        showWrongPasswordState(true);
         if ($("reverifySessionWrap")) $("reverifySessionWrap").classList.remove("hidden");
         return;
       }

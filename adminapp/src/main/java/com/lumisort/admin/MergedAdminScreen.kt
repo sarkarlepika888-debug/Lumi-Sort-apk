@@ -110,7 +110,7 @@ fun MergedAdminScreen(
               color = Color(0xFF0F172A),
             )
             Text(
-              "Website + App Panel (v1.4.0)",
+              "Website + App Panel (v1.4.1)",
               style = MaterialTheme.typography.labelMedium,
               color = Color(0xFF64748B),
             )

@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
               var bd = document.getElementById("sidebarBackdrop");
               if (sb && sb.classList.contains("open")) {
                 sb.classList.remove("open");
-                if (bd) bd.classList.remove("show");
+                if (bd) bd.classList.remove("open");
                 return "closed";
               }
               return "none";
