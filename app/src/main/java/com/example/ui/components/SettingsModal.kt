@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -85,6 +86,7 @@ fun SettingsModal(
   onGoogleSignIn: () -> Unit = {},
   onSignOut: () -> Unit = {},
   onSyncNow: () -> Unit = {},
+  onOpenInviteFriend: () -> Unit = {},
   onApplyOwnerLevel: (Int) -> Unit = {},
   onDismiss: () -> Unit,
 ) {
@@ -492,6 +494,57 @@ fun SettingsModal(
                 )
               }
             }
+          }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Refer / Invite Friends Button inside Menu / Profile
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+          modifier =
+            Modifier.fillMaxWidth()
+              .testTag("settings_invite_friends_button")
+              .shadow(3.dp, RoundedCornerShape(16.dp))
+              .clip(RoundedCornerShape(16.dp))
+              .background(
+                Brush.horizontalGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF5F3FF)))
+              )
+              .border(1.dp, Color(0xFFC7D2FE), RoundedCornerShape(16.dp))
+              .clickable {
+                onDismiss()
+                onOpenInviteFriend()
+              }
+              .padding(horizontal = 14.dp, vertical = 14.dp),
+        ) {
+          Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+              Modifier.size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF4F46E5)),
+          ) {
+            Icon(
+              imageVector = Icons.Filled.GroupAdd,
+              contentDescription = "Refer / Invite Friends",
+              tint = Color.White,
+              modifier = Modifier.size(22.dp),
+            )
+          }
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = "Refer / Invite Friends",
+              color = Color(0xFF312E81),
+              fontSize = 14.sp,
+              fontWeight = FontWeight.ExtraBold,
+            )
+            Text(
+              text = "Copy or share your personal referral link & earn rewards",
+              color = Color(0xFF4338CA),
+              fontSize = 11.sp,
+              fontWeight = FontWeight.Medium,
+            )
           }
         }
 

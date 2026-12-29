@@ -332,6 +332,18 @@ service cloud.firestore {
              data.createdAt is timestamp && data.createdAt <= request.time;
     }
 
+    function isValidAppInstall(data, deviceHash) {
+      return deviceHash.matches('^[a-f0-9]{64}$') &&
+             data.deviceHash is string && data.deviceHash == deviceHash &&
+             data.dayKey is string && data.dayKey.size() >= 8 && data.dayKey.size() <= 20 &&
+             data.source is string && data.source in ['Website', 'Direct APK', 'Share Link', 'Referral', 'Unknown'] &&
+             data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 24 &&
+             data.isDeveloperDevice is bool &&
+             (!('userId' in data) || (data.userId is string && data.userId.size() <= 128)) &&
+             (!('referralCode' in data) || (data.referralCode is string && data.referralCode.matches('^[A-Z0-9]{6,16}$'))) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
     function isValidWebsiteEarning(data, docId) {
       return data.dayKey is string && data.dayKey == docId &&
              data.dayKey.size() >= 8 && data.dayKey.size() <= 20 &&
@@ -1077,6 +1089,7 @@ service cloud.firestore {
                        ]) &&
                        incoming().keys().hasOnly([
                          'inviteeUid', 'inviteeName', 'inviterUid', 'referralCode',
+                         'inviterName', 'inviterEmail', 'inviteeEmail', 'dayKey',
                          'deviceHash', 'status', 'level5Completed', 'rewardClaimed',
                          'rewardPoints', 'joinedAt', 'updatedAt'
                        ]) &&
@@ -1087,6 +1100,10 @@ service cloud.firestore {
                        incoming().inviteeName is string &&
                        incoming().inviteeName.size() >= 1 &&
                        incoming().inviteeName.size() <= 40 &&
+                       (!('inviterName' in incoming()) || (incoming().inviterName is string && incoming().inviterName.size() >= 1 && incoming().inviterName.size() <= 40)) &&
+                       (!('inviterEmail' in incoming()) || (incoming().inviterEmail is string && incoming().inviterEmail.size() <= 120)) &&
+                       (!('inviteeEmail' in incoming()) || (incoming().inviteeEmail is string && incoming().inviteeEmail.size() <= 120)) &&
+                       (!('dayKey' in incoming()) || (incoming().dayKey is string && incoming().dayKey.size() >= 8 && incoming().dayKey.size() <= 20)) &&
                        incoming().referralCode is string &&
                        incoming().referralCode.matches('^[A-Z0-9]{6,16}$') &&
                        incoming().deviceHash is string &&
@@ -1136,6 +1153,25 @@ service cloud.firestore {
                        )
                      );
 
+      allow delete: if isAdmin();
+    }
+
+    // 25. Unique First-Time App Installs (One doc per SHA-256 deviceHash; admin-only read/list/delete)
+    match /app_installs/{deviceHash} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if deviceHash.matches('^[a-f0-9]{64}$') &&
+                       incoming().keys().hasAll([
+                         'deviceHash', 'dayKey', 'source', 'appVersion', 'isDeveloperDevice', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'deviceHash', 'dayKey', 'source', 'appVersion', 'isDeveloperDevice',
+                         'userId', 'referralCode', 'createdAt'
+                       ]) &&
+                       isValidAppInstall(incoming(), deviceHash);
+
+      allow update: if false;
       allow delete: if isAdmin();
     }
   }

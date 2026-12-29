@@ -44,6 +44,9 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
   private var rawAdEvents: List<Pair<String, Map<String, Any?>>> = emptyList()
   private var rawScreenEvents: List<Map<String, Any?>> = emptyList()
   private var rawWebsiteEvents: List<Map<String, Any?>> = emptyList()
+  private var rawAppInstalls: List<Pair<String, Map<String, Any?>>> = emptyList()
+  private var rawReferrals: List<Pair<String, Map<String, Any?>>> = emptyList()
+  private var rawReferralCodes: Map<String, String> = emptyMap()
   private var hasPrunedOldAdEvents = false
   private var adminLevelSyncCounter = 1
 
@@ -570,6 +573,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
       db.collection("players").addSnapshotListener { snap, _ ->
         rawPlayers = snap?.documents?.map { it.data.orEmpty() + ("_docId" to it.id) }.orEmpty()
         recomputePlayers()
+        recomputeReferralStats()
       }
 
     listeners +=
@@ -687,6 +691,32 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           }
         }
       }
+
+    listeners +=
+      db.collection("app_installs").addSnapshotListener { snap, _ ->
+        rawAppInstalls = snap?.documents?.map { it.id to it.data.orEmpty() }.orEmpty()
+        recomputeWebsiteStats()
+      }
+
+    listeners +=
+      db.collection("referral_codes").addSnapshotListener { snap, _ ->
+        val map = mutableMapOf<String, String>()
+        snap?.documents?.forEach { doc ->
+          val code = doc.id.trim().uppercase(Locale.US)
+          val ownerName = doc.getString("ownerName").orEmpty().trim()
+          if (code.isNotEmpty() && ownerName.isNotEmpty()) {
+            map[code] = ownerName
+          }
+        }
+        rawReferralCodes = map
+        recomputeReferralStats()
+      }
+
+    listeners +=
+      db.collection("referrals").addSnapshotListener { snap, _ ->
+        rawReferrals = snap?.documents?.map { it.id to it.data.orEmpty() }.orEmpty()
+        recomputeReferralStats()
+      }
   }
 
   private fun stopListeners() {
@@ -696,23 +726,94 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
 
   private fun recomputeWebsiteStats() {
     val tKey = normalizeDayKey(dayKeyFromCalendar(Calendar.getInstance()))
+    val utcToday = AdminAnalyticsHelpers.utcDayKey(System.currentTimeMillis())
     var today = 0
     var total = 0
     var clicks = 0
+    val clickDayKeys = mutableListOf<String>()
+    val clickSources = mutableListOf<String>()
     for (ev in rawWebsiteEvents) {
       when (ev["eventType"] as? String) {
         "visit" -> {
           total++
           if (normalizeDayKey(ev["dayKey"] as? String) == tKey) today++
         }
-        "download_click" -> clicks++
+        "download_click" -> {
+          clicks++
+          val rawDay = (ev["dayKey"] as? String).orEmpty()
+          clickDayKeys.add(rawDay)
+          clickSources.add((ev["source"] as? String).orEmpty())
+        }
       }
     }
+    val installRows =
+      rawAppInstalls.map { (docId, d) ->
+        AppInstallRow(
+          deviceHash = (d["deviceHash"] as? String).orEmpty().ifBlank { docId },
+          dayKey = (d["dayKey"] as? String).orEmpty(),
+          source = AdminAnalyticsHelpers.normalizeSource(d["source"] as? String),
+          appVersion = (d["appVersion"] as? String).orEmpty(),
+          isDeveloperDevice = d["isDeveloperDevice"] as? Boolean ?: false,
+          referralCode = (d["referralCode"] as? String).orEmpty(),
+          userId = (d["userId"] as? String).orEmpty(),
+          createdAtMs = (d["createdAt"] as? Timestamp)?.toDate()?.time ?: 0L,
+        )
+      }
+    val downloadsStats =
+      AdminAnalyticsHelpers.aggregateDownloads(
+        installs = installRows,
+        websiteDownloadClickDayKeys = clickDayKeys,
+        websiteDownloadClickSources = clickSources,
+        todayIso = utcToday,
+      )
     _ui.update { s ->
       s.copy(
-        website = s.website.copy(visitorsToday = today, totalVisitors = total, downloadClicks = clicks)
+        website = s.website.copy(visitorsToday = today, totalVisitors = total, downloadClicks = clicks),
+        downloadsStats = downloadsStats,
       )
     }
+  }
+
+  private fun recomputeReferralStats() {
+    val utcToday = AdminAnalyticsHelpers.utcDayKey(System.currentTimeMillis())
+    val playerNamesByUid =
+      rawPlayers.associate { d ->
+        ((d["_docId"] as? String).orEmpty()) to ((d["playerName"] as? String).orEmpty().trim())
+      }
+    val referralRows =
+      rawReferrals.map { (docId, d) ->
+        val inviteeUid = (d["inviteeUid"] as? String).orEmpty().ifBlank { docId }
+        val inviterUid = (d["inviterUid"] as? String).orEmpty()
+        val code = (d["referralCode"] as? String).orEmpty().trim().uppercase(Locale.US)
+        val joinedMs = (d["joinedAt"] as? Timestamp)?.toDate()?.time ?: 0L
+        val resolvedInviterName =
+          (d["inviterName"] as? String)?.trim().orEmpty()
+            .ifBlank { rawReferralCodes[code].orEmpty() }
+            .ifBlank { playerNamesByUid[inviterUid].orEmpty() }
+            .ifBlank { "Player ${inviterUid.take(6)}" }
+        val resolvedInviteeName =
+          (d["inviteeName"] as? String)?.trim().orEmpty()
+            .ifBlank { playerNamesByUid[inviteeUid].orEmpty() }
+            .ifBlank { "Player ${inviteeUid.take(6)}" }
+        ReferralAdminRow(
+          inviteeUid = inviteeUid,
+          inviteeName = resolvedInviteeName,
+          inviteeEmail = (d["inviteeEmail"] as? String).orEmpty().trim(),
+          inviterUid = inviterUid,
+          inviterName = resolvedInviterName,
+          inviterEmail = (d["inviterEmail"] as? String).orEmpty().trim(),
+          referralCode = code,
+          dayKey = (d["dayKey"] as? String).orEmpty().ifBlank {
+            if (joinedMs > 0L) AdminAnalyticsHelpers.utcDayKey(joinedMs) else ""
+          },
+          joinedAtMs = joinedMs,
+          status = (d["status"] as? String).orEmpty().ifBlank { "joined" },
+          level5Completed = d["level5Completed"] as? Boolean ?: false,
+          rewardClaimed = d["rewardClaimed"] as? Boolean ?: false,
+        )
+      }
+    val stats = AdminAnalyticsHelpers.aggregateReferrals(referralRows, utcToday)
+    _ui.update { it.copy(referralStats = stats) }
   }
 
   private fun recomputePlayers() {

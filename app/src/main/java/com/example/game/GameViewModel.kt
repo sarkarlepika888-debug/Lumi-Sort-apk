@@ -54,7 +54,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   @Volatile private var adminReturnLevel: Int? = null
   @Volatile private var claimedReferralIds: Set<String> = emptySet()
   @Volatile private var currentDeviceHash: String = ""
+  @Volatile private var currentRawDeviceId: String = ""
   @Volatile private var pendingDeepLinkRef: String = ""
+  @Volatile private var firstInstallLogged: Boolean = false
+  @Volatile private var firstInstallAttempted: Boolean = false
 
   init {
     viewModelScope.launch {
@@ -97,9 +100,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       }
       settled.second?.let { showToast(it) }
       startAppConfigSync()
+      firstInstallLogged = runCatching { repository.isFirstInstallLogged() }.getOrDefault(false)
       syncFcmToken()
       startTournamentEndWatcher()
       startSplashSequence()
+      tryRecordFirstAppInstall()
     }
     viewModelScope.launch {
       var previousStatus = networkMonitor.status.value
@@ -255,10 +260,54 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun setDeviceIdentifier(rawDeviceId: String) {
+    currentRawDeviceId = rawDeviceId.trim()
     val hashed = ReferralHelpers.buildDeviceHash(rawDeviceId)
     if (hashed.isNotEmpty()) {
       currentDeviceHash = hashed
       tryApplyPendingDeepLinkReferral()
+      tryRecordFirstAppInstall()
+    }
+  }
+
+  private fun tryRecordFirstAppInstall() {
+    if (!isProgressLoaded || firstInstallLogged || firstInstallAttempted) return
+    val deviceHash = currentDeviceHash
+    val repo = cloudRepo ?: return
+    if (deviceHash.length != 64) return
+    firstInstallAttempted = true
+    val state = _uiState.value
+    val refCode = pendingDeepLinkRef.ifBlank { state.progress.referredByCode }.trim().ifBlank { null }
+    val source =
+      InstallTrackerHelpers.resolveLaunchSource(
+        hasReferralCode = !refCode.isNullOrEmpty(),
+        hasDeepLink = false,
+      )
+    val isDev =
+      InstallTrackerHelpers.isDeveloperDevice(
+        signedInEmail = state.signedInEmail,
+        isEmailVerified = currentUserEmailVerified,
+        ownerEmail = GameConstants.OWNER_ADMIN_EMAIL,
+        configuredTestDeviceId = state.progress.adminConfig.testAdsDeviceId,
+        currentRawDeviceId = currentRawDeviceId,
+        currentDeviceHash = deviceHash,
+      )
+    viewModelScope.launch {
+      val result =
+        repo.recordFirstAppInstall(
+          deviceHash = deviceHash,
+          source = source,
+          appVersion = BuildConfig.VERSION_NAME,
+          isDeveloperDevice = isDev,
+          referralCode = refCode,
+          userId = state.signedInUid,
+        )
+      if (result.isSuccess) {
+        firstInstallLogged = true
+        runCatching { repository.setFirstInstallLogged(true, source) }
+      } else {
+        // Retry on next trigger/network reconnect if transient failure occurred
+        firstInstallAttempted = false
+      }
     }
   }
 
@@ -1348,6 +1397,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     _uiState.update {
       it.copy(
         showSpecialOfferModal = false,
+        showInviteFriendModal = true,
+      )
+    }
+    val uid = _uiState.value.signedInUid
+    if (uid != null) {
+      ensureAndRegisterReferralCode(uid)
+      startInviteHistoryListener()
+    }
+  }
+
+  fun openInviteFriendFromProfile() {
+    _uiState.update {
+      it.copy(
+        showSettingsModal = false,
         showInviteFriendModal = true,
       )
     }

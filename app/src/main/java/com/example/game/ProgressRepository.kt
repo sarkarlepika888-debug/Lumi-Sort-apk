@@ -100,6 +100,8 @@ class ProgressRepository(private val context: Context) {
     val CLAIMED_REFERRAL_IDS = stringSetPreferencesKey("claimed_referral_ids")
     val REFERRAL_TOTAL_POINTS_EARNED = intPreferencesKey("referral_total_points_earned")
     val LEVEL_5_REFERRAL_REPORTED = booleanPreferencesKey("level_5_referral_reported")
+    val FIRST_INSTALL_LOGGED = booleanPreferencesKey("first_install_logged")
+    val INSTALL_SOURCE = stringPreferencesKey("install_source")
   }
 
   val progressFlow: Flow<SavedProgress> =
@@ -258,6 +260,21 @@ class ProgressRepository(private val context: Context) {
       prefs[Keys.CLAIMED_REFERRAL_IDS] = next
     }
   }
+
+  suspend fun isFirstInstallLogged(): Boolean =
+    context.dataStore.data.first()[Keys.FIRST_INSTALL_LOGGED] ?: false
+
+  suspend fun setFirstInstallLogged(logged: Boolean, source: String? = null) {
+    context.dataStore.edit { prefs ->
+      prefs[Keys.FIRST_INSTALL_LOGGED] = logged
+      if (!source.isNullOrBlank()) {
+        prefs[Keys.INSTALL_SOURCE] = source.trim()
+      }
+    }
+  }
+
+  suspend fun getInstallSource(): String =
+    context.dataStore.data.first()[Keys.INSTALL_SOURCE] ?: ""
 
   /**
    * Atomically guarantees that each installation receives ONE random name and ONE random avatar

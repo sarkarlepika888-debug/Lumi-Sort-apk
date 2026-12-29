@@ -822,6 +822,7 @@ fun LumiSortApp(
           onGoogleSignIn = { triggerGoogleSignIn() },
           onSignOut = { triggerSignOut() },
           onSyncNow = { viewModel.manualCloudSyncNow() },
+          onOpenInviteFriend = { viewModel.openInviteFriendFromProfile() },
           onApplyOwnerLevel = { level -> viewModel.applyOwnerLevelFromGame(level) },
           onDismiss = { viewModel.closeSettingsModal() },
         )

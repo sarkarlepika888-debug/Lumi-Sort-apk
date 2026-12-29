@@ -37,8 +37,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -108,7 +108,7 @@ fun MergedAdminScreen(
               color = Color(0xFF0F172A),
             )
             Text(
-              "Website + App Merged Panel (v1.3.0)",
+              "Website + App Merged Panel (v1.3.6)",
               style = MaterialTheme.typography.labelMedium,
               color = Color(0xFF64748B),
             )
@@ -137,48 +137,65 @@ fun MergedAdminScreen(
           }
         }
 
-        TabRow(selectedTabIndex = selectedSection, containerColor = Color.White) {
+        ScrollableTabRow(selectedTabIndex = selectedSection, containerColor = Color.White, edgePadding = 8.dp) {
           Tab(
             selected = selectedSection == 0,
             onClick = { selectedSection = 0 },
-            text = { Text("Section A: Website", fontWeight = FontWeight.Bold) },
+            text = { Text("Website", fontWeight = FontWeight.Bold) },
             modifier = Modifier.testTag("tab_website_admin"),
           )
           Tab(
             selected = selectedSection == 1,
             onClick = { selectedSection = 1 },
-            text = { Text("Section B: App Admin", fontWeight = FontWeight.Bold) },
+            text = { Text("App Admin", fontWeight = FontWeight.Bold) },
             modifier = Modifier.testTag("tab_app_admin"),
+          )
+          Tab(
+            selected = selectedSection == 2,
+            onClick = { selectedSection = 2 },
+            text = { Text("Downloads", fontWeight = FontWeight.Bold) },
+            modifier = Modifier.testTag("tab_downloads"),
+          )
+          Tab(
+            selected = selectedSection == 3,
+            onClick = { selectedSection = 3 },
+            text = { Text("Referral System", fontWeight = FontWeight.Bold) },
+            modifier = Modifier.testTag("tab_referral_system"),
           )
         }
       }
     }
 
-    if (selectedSection == 0) {
-      WebsiteAdminSection(
-        website = state.website,
-        websiteCountries = state.websiteCountries,
-        totalWebsiteCountryVisitors = state.totalWebsiteCountryVisitors,
-        onSave = onSaveWebsite,
-      )
-    } else {
-      AppAdminSection(
-        state = state,
-        onSaveAdControls = onSaveAdControls,
-        onPublishNewUpdate = onPublishNewUpdate,
-        onSendNotification = onSendNotification,
-        onDeleteNotification = onDeleteNotification,
-        onSaveOneSignalConfig = onSaveOneSignalConfig,
-        onSetAdminLevel = onSetAdminLevel,
-        onConvertToRupees = onConvertToRupees,
-        onSaveEarnings = onSaveEarnings,
-        onEditCoinsClick = { p ->
-          editPlayer = p
-          editCoinsText = p.coins.toString()
-        },
-        onToggleBan = onToggleBan,
-        onUpdatePassword = onUpdatePassword,
-      )
+    when (selectedSection) {
+      0 ->
+        WebsiteAdminSection(
+          website = state.website,
+          websiteCountries = state.websiteCountries,
+          totalWebsiteCountryVisitors = state.totalWebsiteCountryVisitors,
+          onSave = onSaveWebsite,
+        )
+      1 ->
+        AppAdminSection(
+          state = state,
+          onSaveAdControls = onSaveAdControls,
+          onPublishNewUpdate = onPublishNewUpdate,
+          onSendNotification = onSendNotification,
+          onDeleteNotification = onDeleteNotification,
+          onSaveOneSignalConfig = onSaveOneSignalConfig,
+          onSetAdminLevel = onSetAdminLevel,
+          onConvertToRupees = onConvertToRupees,
+          onSaveEarnings = onSaveEarnings,
+          onEditCoinsClick = { p ->
+            editPlayer = p
+            editCoinsText = p.coins.toString()
+          },
+          onToggleBan = onToggleBan,
+          onUpdatePassword = onUpdatePassword,
+        )
+      2 ->
+        DownloadsTrackingSection(stats = state.downloadsStats)
+      else ->
+        ReferralSystemSection(stats = state.referralStats)
     }
   }
 

@@ -7,6 +7,7 @@ import com.example.R
 import com.example.game.AdminConfig
 import com.example.game.CloudLeaderboardPlayer
 import com.example.game.GameConstants
+import com.example.game.InstallTrackerHelpers
 import com.example.game.PlayerAvatar
 import com.example.game.ReferralConstants
 import com.example.game.ReferralHelpers
@@ -765,6 +766,62 @@ class CloudFirebaseRepository(
   }
 
   /**
+   * Records a unique first-time app install keyed strictly by the 64-hex SHA-256 deviceHash.
+   * Reopening or reinstalling the app on the same device will NEVER double-count because
+   * Firestore rules deny updates and reject create when the deviceHash document already exists.
+   */
+  suspend fun recordFirstAppInstall(
+    deviceHash: String,
+    source: String,
+    appVersion: String,
+    isDeveloperDevice: Boolean,
+    referralCode: String? = null,
+    userId: String? = null,
+  ): Result<Boolean> {
+    val cleanHash = deviceHash.trim().lowercase(Locale.US)
+    if (!Regex("^[a-f0-9]{64}$").matches(cleanHash)) {
+      return Result.failure(IllegalArgumentException("Invalid device hash"))
+    }
+    val safeSource = InstallTrackerHelpers.normalizeSource(source)
+    val safeVersion = appVersion.trim().ifBlank { "1.0.0" }.take(24)
+    val data =
+      mutableMapOf<String, Any>(
+        "deviceHash" to cleanHash,
+        "dayKey" to InstallTrackerHelpers.dayKeyUtc(System.currentTimeMillis()),
+        "source" to safeSource,
+        "appVersion" to safeVersion,
+        "isDeveloperDevice" to isDeveloperDevice,
+        "createdAt" to FieldValue.serverTimestamp(),
+      )
+    val cleanRef = referralCode?.let { ReferralHelpers.normalizeCode(it) }
+    if (!cleanRef.isNullOrEmpty()) {
+      data["referralCode"] = cleanRef
+    }
+    val cleanUid = userId?.trim().orEmpty().take(128)
+    if (cleanUid.isNotEmpty()) {
+      data["userId"] = cleanUid
+    }
+    return try {
+      db.collection("app_installs").document(cleanHash).set(data).await()
+      Result.success(true)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: FirebaseFirestoreException) {
+      if (e.code == FirebaseFirestoreException.Code.ALREADY_EXISTS ||
+          e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+        // Already recorded on server (update is denied by rules); treat as deduplicated success
+        Result.success(false)
+      } else {
+        Log.w("InstallTrack", "Failed to record first install: ${e.message}")
+        Result.failure(e)
+      }
+    } catch (e: Exception) {
+      Log.w("InstallTrack", "Failed to record first install: ${e.message}")
+      Result.failure(e)
+    }
+  }
+
+  /**
    * Registers the current signed-in player's unique referral code in `referral_codes/{code}`
    * so invited friends can resolve the inviter UID without listing other users.
    */
@@ -844,6 +901,7 @@ class CloudFirebaseRepository(
         return Result.failure(IllegalArgumentException("Invite code not found"))
       }
       val inviterUid = codeSnap.getString("ownerUid").orEmpty()
+      val inviterName = codeSnap.getString("ownerName").orEmpty().trim().take(40)
       val referralRef = db.collection("referrals").document(uid)
       val deviceRef = db.collection("referral_devices").document(cleanDeviceHash)
       val existingReferral = referralRef.get(Source.SERVER).await()
@@ -863,6 +921,28 @@ class CloudFirebaseRepository(
       }
 
       val safeName = inviteeName.trim().ifBlank { ReferralHelpers.fallbackFriendName(uid) }.take(40)
+      val inviteeEmail = auth.currentUser?.email?.trim().orEmpty().take(120)
+      val referralDoc =
+        mutableMapOf<String, Any>(
+          "inviteeUid" to uid,
+          "inviteeName" to safeName,
+          "inviterUid" to inviterUid,
+          "referralCode" to code,
+          "deviceHash" to cleanDeviceHash,
+          "dayKey" to InstallTrackerHelpers.dayKeyUtc(System.currentTimeMillis()),
+          "status" to "joined",
+          "level5Completed" to false,
+          "rewardClaimed" to false,
+          "rewardPoints" to ReferralConstants.REWARD_POINTS,
+          "joinedAt" to FieldValue.serverTimestamp(),
+          "updatedAt" to FieldValue.serverTimestamp(),
+        )
+      if (inviterName.isNotEmpty()) {
+        referralDoc["inviterName"] = inviterName
+      }
+      if (inviteeEmail.isNotEmpty()) {
+        referralDoc["inviteeEmail"] = inviteeEmail
+      }
       val batch = db.batch()
       batch.set(
         deviceRef,
@@ -874,22 +954,7 @@ class CloudFirebaseRepository(
           "createdAt" to FieldValue.serverTimestamp(),
         ),
       )
-      batch.set(
-        referralRef,
-        mapOf(
-          "inviteeUid" to uid,
-          "inviteeName" to safeName,
-          "inviterUid" to inviterUid,
-          "referralCode" to code,
-          "deviceHash" to cleanDeviceHash,
-          "status" to "joined",
-          "level5Completed" to false,
-          "rewardClaimed" to false,
-          "rewardPoints" to ReferralConstants.REWARD_POINTS,
-          "joinedAt" to FieldValue.serverTimestamp(),
-          "updatedAt" to FieldValue.serverTimestamp(),
-        ),
-      )
+      batch.set(referralRef, referralDoc)
       batch.commit().await()
       Result.success(code)
     } catch (e: CancellationException) {

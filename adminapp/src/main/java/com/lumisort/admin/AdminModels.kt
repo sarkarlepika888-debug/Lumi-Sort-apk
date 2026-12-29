@@ -187,4 +187,70 @@ data class AdminUiState(
   val downloadLocations: List<Pair<String, Int>> = emptyList(),
   val mostWatchedAds: List<MostViewedItem> = emptyList(),
   val mostViewedScreens: List<MostViewedItem> = emptyList(),
+  val downloadsStats: DownloadsStatsState = DownloadsStatsState(),
+  val referralStats: ReferralStatsState = ReferralStatsState(),
+)
+
+data class AppInstallRow(
+  val deviceHash: String,
+  val dayKey: String,
+  val source: String,
+  val appVersion: String,
+  val isDeveloperDevice: Boolean,
+  val referralCode: String = "",
+  val userId: String = "",
+  val createdAtMs: Long = 0L,
+)
+
+data class DailyDownloadRow(
+  val dayKey: String,
+  val label: String,
+  val uniqueInstalls: Int,
+  val websiteClicks: Int,
+)
+
+data class SourceBreakdownRow(
+  val source: String,
+  val installs: Int,
+  val websiteClicks: Int,
+)
+
+data class DownloadsStatsState(
+  val installsToday: Int = 0,
+  val installsYesterday: Int = 0,
+  val installsTotal: Int = 0,
+  val developerTestInstalls: Int = 0,
+  val websiteClicksToday: Int = 0,
+  val websiteClicksYesterday: Int = 0,
+  val websiteClicksTotal: Int = 0,
+  val last7Days: List<DailyDownloadRow> = emptyList(),
+  val sourceBreakdown: List<SourceBreakdownRow> = emptyList(),
+)
+
+data class ReferralAdminRow(
+  val inviteeUid: String,
+  val inviteeName: String,
+  val inviteeEmail: String = "",
+  val inviterUid: String,
+  val inviterName: String,
+  val inviterEmail: String = "",
+  val referralCode: String,
+  val dayKey: String = "",
+  val joinedAtMs: Long = 0L,
+  val status: String = "joined",
+  val level5Completed: Boolean = false,
+  val rewardClaimed: Boolean = false,
+)
+
+data class DailyReferralRow(
+  val dayKey: String,
+  val label: String,
+  val count: Int,
+)
+
+data class ReferralStatsState(
+  val referralsToday: Int = 0,
+  val referralsTotal: Int = 0,
+  val last7Days: List<DailyReferralRow> = emptyList(),
+  val records: List<ReferralAdminRow> = emptyList(),
 )
