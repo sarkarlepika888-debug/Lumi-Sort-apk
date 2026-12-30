@@ -2283,7 +2283,7 @@
               <span class="tag" id="oneSignalStatusBadge">SETUP NEEDED</span>
             </div>
             <div class="web-note-warn" style="margin-bottom:12px;">
-              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>A.M Lumi Sort App APK (v1.4.3)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
+              <strong>Note on Web Admin vs Admin App:</strong> Browsers on GitHub Pages may block direct calls to <code>api.onesignal.com</code> due to CORS. For reliable closed-app push sending without CORS limits, tap <strong>Send Push Notification</strong> inside your <strong>A.M Lumi Sort App APK (v1.4.4)</strong> (or send directly from the OneSignal Dashboard) after saving your keys here or there.
             </div>
             <form id="oneSignalConfigForm">
               <div class="toggle-row" style="margin-bottom:10px;">
@@ -2341,7 +2341,8 @@
                 <div id="oneSignalSubCountBox" style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;">
                   <div>
                     <strong>OneSignal Subscribed:</strong> <span id="oneSignalSubCountValue">Checking...</span>
-                    <div id="oneSignalSubCountMeta" style="font-size:11px;color:#64748b;margin-top:2px;">Live count fetched from OneSignal API</div>
+                    <div id="oneSignalSendingToText" style="font-size:12px;font-weight:700;color:#1d4ed8;margin-top:3px;">Sending to: &mdash; subscribed phones</div>
+                    <div id="oneSignalSubCountMeta" style="font-size:11px;color:#64748b;margin-top:2px;">Live count fetched from OneSignal API • Target segment: Subscribed Users</div>
                   </div>
                   <button id="refreshOneSignalStatsBtn" type="button" class="btn btn-ghost" style="min-height:36px;padding:6px 10px;font-size:12px;white-space:nowrap;">Refresh Count</button>
                 </div>
@@ -2349,6 +2350,7 @@
                   <strong>Warning: 0 phones subscribed in OneSignal!</strong> Sending now will fail with &ldquo;All included players are not subscribed&rdquo;. Open <strong>LumiSort v1.0.15+</strong> on your phone and tap <strong>Allow / Turn On Notifications</strong> first.
                 </div>
                 <button class="btn btn-primary" style="width: 100%;" type="submit">Send Notification</button>
+                <div id="oneSignalLastSendResult" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid #e2e8f0;background:#f8fafc;font-size:12px;line-height:1.45;word-break:break-word;"></div>
               </form>
             </div>
             <div class="card">
@@ -4018,7 +4020,7 @@
             </div>
           </div>
           <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">${escHtml(n.message)}</div>
-          <div style="font-size:11px;color:#64748b;margin-bottom:8px;">${escHtml(expiryText)}${errDetail ? ` • ${escHtml(errDetail)}` : ""}</div>
+          <div style="font-size:11px;color:${statusRaw === "sent" ? "#047857" : statusRaw === "failed" ? "#b91c1c" : "#64748b"};margin-bottom:8px;">${escHtml(expiryText)}${errDetail ? ` • ${escHtml(errDetail)}` : ""}</div>
           <button class="btn btn-danger btn-sm" data-action="delete-notif" data-id="${escHtml(n.id)}" type="button">Delete</button>
         </div>
       `;
@@ -5780,6 +5782,7 @@
 
     function renderOneSignalSubscriberStatsUI() {
       const valEl = $("oneSignalSubCountValue");
+      const sendToEl = $("oneSignalSendingToText");
       const metaEl = $("oneSignalSubCountMeta");
       const warnEl = $("oneSignalZeroSubWarn");
       const uninstEl = $("dlUninstallCount");
@@ -5794,8 +5797,12 @@
           valEl.textContent = `${s.subscribedPlayers.toLocaleString()} ${s.subscribedPlayers === 1 ? "phone" : "phones"}`;
           valEl.style.color = s.subscribedPlayers > 0 ? "#059669" : "#b91c1c";
         }
+        if (sendToEl) {
+          sendToEl.textContent = `Sending to: ${s.subscribedPlayers.toLocaleString()} subscribed phones`;
+          sendToEl.style.color = s.subscribedPlayers > 0 ? "#1d4ed8" : "#b91c1c";
+        }
         if (metaEl) {
-          metaEl.textContent = `Total registered in OneSignal: ${s.totalPlayers.toLocaleString()} • Checked ${new Date(s.fetchedAt).toLocaleTimeString()}`;
+          metaEl.textContent = `Total registered in OneSignal: ${s.totalPlayers.toLocaleString()} • Segment: Subscribed Users • Checked ${new Date(s.fetchedAt).toLocaleTimeString()}`;
         }
         if (warnEl) warnEl.classList.toggle("hidden", s.subscribedPlayers > 0);
         if (uninstEl) uninstEl.textContent = unsubOrUninst.toLocaleString();
@@ -5808,19 +5815,22 @@
         }
       } else if (s.status === "loading") {
         if (valEl) { valEl.textContent = "Checking..."; valEl.style.color = "#475569"; }
+        if (sendToEl) { sendToEl.textContent = "Sending to: checking subscribed phones..."; sendToEl.style.color = "#475569"; }
         if (metaEl) metaEl.textContent = "Contacting OneSignal API...";
       } else if (s.status === "cors") {
         if (valEl) { valEl.textContent = "Unavailable (CORS)"; valEl.style.color = "#b45309"; }
-        if (metaEl) metaEl.textContent = "Open A.M Lumi Sort App APK (v1.4.3) to check live subscribed count.";
+        if (sendToEl) { sendToEl.textContent = "Sending to: — subscribed phones (check in Admin App)"; sendToEl.style.color = "#b45309"; }
+        if (metaEl) metaEl.textContent = "Open A.M Lumi Sort App APK (v1.4.4) to check live subscribed count.";
         if (warnEl) warnEl.classList.add("hidden");
         if (uninstEl) uninstEl.textContent = "—";
         if (osSubEl) osSubEl.textContent = "—";
         if (osTotEl) osTotEl.textContent = "—";
         if (noteEl) {
-          noteEl.textContent = "Could not load OneSignal stats from browser due to CORS. Open A.M Lumi Sort App APK (v1.4.3) and tap Refresh to see the real count. Android does not allow direct uninstall callbacks, so this uses OneSignal (total minus active subscriptions).";
+          noteEl.textContent = "Could not load OneSignal stats from browser due to CORS. Open A.M Lumi Sort App APK (v1.4.4) and tap Refresh to see the real count. Android does not allow direct uninstall callbacks, so this uses OneSignal (total minus active subscriptions).";
         }
       } else if (s.status === "error") {
         if (valEl) { valEl.textContent = "Check failed"; valEl.style.color = "#b91c1c"; }
+        if (sendToEl) { sendToEl.textContent = "Sending to: — subscribed phones"; sendToEl.style.color = "#b91c1c"; }
         if (metaEl) metaEl.textContent = s.message || "Verify OneSignal App ID and REST API Key.";
         if (warnEl) warnEl.classList.add("hidden");
         if (uninstEl) uninstEl.textContent = "—";
@@ -5828,6 +5838,7 @@
         if (osTotEl) osTotEl.textContent = "—";
       } else {
         if (valEl) { valEl.textContent = "Setup needed"; valEl.style.color = "#64748b"; }
+        if (sendToEl) { sendToEl.textContent = "Sending to: — subscribed phones"; sendToEl.style.color = "#64748b"; }
         if (metaEl) metaEl.textContent = "Save OneSignal App ID and REST API Key above to check live subscribed count.";
         if (warnEl) warnEl.classList.add("hidden");
         if (uninstEl) uninstEl.textContent = "—";
@@ -6043,17 +6054,35 @@
       });
     }
 
+    function renderOneSignalLastSendResult(result, sentPayload) {
+      const box = $("oneSignalLastSendResult");
+      if (!box) return;
+      const isSent = result.pushStatus === "sent";
+      box.classList.remove("hidden");
+      box.style.background = isSent ? "#ecfdf5" : "#fef2f2";
+      box.style.borderColor = isSent ? "#a7f3d0" : "#fecaca";
+      box.style.color = isSent ? "#065f46" : "#991b1b";
+      const recLine = typeof result.recipients === "number"
+        ? `Recipients: ${result.recipients}`
+        : "Recipients: not returned by OneSignal";
+      const idLine = result.oneSignalId ? ` • OneSignal ID: ${result.oneSignalId}` : "";
+      const errLine = result.pushError ? `<div style="margin-top:4px;"><strong>Detail:</strong> ${escHtml(result.pushError)}</div>` : "";
+      const rawLine = result.rawResponse ? `<div style="margin-top:4px;font-family:monospace;font-size:11px;opacity:0.9;">Response: ${escHtml(result.rawResponse.slice(0, 260))}</div>` : "";
+      const segLine = sentPayload ? `<div style="margin-top:4px;font-family:monospace;font-size:11px;opacity:0.9;">Target: included_segments=${escHtml(JSON.stringify(sentPayload.included_segments))}, target_channel=${escHtml(sentPayload.target_channel)}</div>` : "";
+      box.innerHTML = `<strong>${isSent ? "SENT" : "FAILED"}</strong> — ${escHtml(recLine)}${escHtml(idLine)}${errLine}${segLine}${rawLine}`;
+    }
+
     async function trySendOneSignalPushFromBrowser(notifId, title, message, expiryHours = 24) {
       const cfg = liveState.oneSignal || {};
       if (!cfg.enabled || !ONE_SIGNAL_UUID_RE.test(cfg.appId || "") || !cfg.restApiKey) {
-        return { pushProvider: "none", pushStatus: "not_configured", pushError: "Set up OneSignal keys for closed-app push." };
+        return { pushProvider: "none", pushStatus: "not_configured", pushError: "Set up OneSignal keys for closed-app push.", recipients: 0, oneSignalId: "", rawResponse: "" };
       }
       const hrs = Number(expiryHours);
       const ttlSeconds = Number.isFinite(hrs) && hrs > 0 ? Math.min(2419200, Math.max(60, Math.round(hrs * 3600))) : 86400;
       const bodyObj = {
         app_id: cfg.appId.trim(),
         target_channel: "push",
-        included_segments: ["Total Subscriptions"],
+        included_segments: ["Subscribed Users"],
         headings: { en: title },
         contents: { en: message },
         priority: 10,
@@ -6069,7 +6098,9 @@
         if (hasAndroidBridge() && typeof window.AndroidAdminBridge.sendOneSignalPush === "function") {
           const bridgeRes = await sendOneSignalViaAndroidBridge(cfg.restApiKey, bodyObj);
           if (bridgeRes.error && !bridgeRes.status) {
-            return { pushProvider: "onesignal", pushStatus: "failed", pushError: bridgeRes.error };
+            const out = { pushProvider: "onesignal", pushStatus: "failed", pushError: bridgeRes.error, recipients: 0, oneSignalId: "", rawResponse: "" };
+            renderOneSignalLastSendResult(out, bodyObj);
+            return out;
           }
           status = bridgeRes.status;
           text = bridgeRes.text;
@@ -6089,23 +6120,77 @@
           text = await res.text();
         }
         if (!ok) {
-          return { pushProvider: "onesignal", pushStatus: "failed", pushError: `HTTP ${status}: ${text.slice(0, 160)}` };
+          const out = { pushProvider: "onesignal", pushStatus: "failed", pushError: `HTTP ${status}: ${text.slice(0, 180)}`, recipients: 0, oneSignalId: "", rawResponse: text };
+          renderOneSignalLastSendResult(out, bodyObj);
+          return out;
         }
         let parsed = null;
         try { parsed = JSON.parse(text); } catch {}
-        if (parsed && !parsed.id && parsed.errors) {
-          return { pushProvider: "onesignal", pushStatus: "failed", pushError: JSON.stringify(parsed.errors).slice(0, 220) };
+        const oneSignalId = parsed && typeof parsed.id === "string" ? parsed.id.trim() : "";
+        const recipientsNum = parsed && typeof parsed.recipients === "number" && Number.isFinite(parsed.recipients)
+          ? Math.floor(parsed.recipients)
+          : null;
+        if (parsed && !oneSignalId && parsed.errors) {
+          const out = {
+            pushProvider: "onesignal",
+            pushStatus: "failed",
+            pushError: `Recipients: ${recipientsNum ?? 0} • ${JSON.stringify(parsed.errors).slice(0, 200)}`,
+            recipients: recipientsNum ?? 0,
+            oneSignalId: "",
+            rawResponse: text,
+          };
+          renderOneSignalLastSendResult(out, bodyObj);
+          return out;
         }
-        if (parsed && Number(parsed.recipients) === 0) {
-          return { pushProvider: "onesignal", pushStatus: "failed", pushError: "0 subscribed phones in OneSignal. Open LumiSort v1.0.15+ once and allow notifications." };
+        if (recipientsNum === 0) {
+          const errStr = parsed?.errors ? JSON.stringify(parsed.errors).slice(0, 160) : "0 subscribed users matched segment 'Subscribed Users'.";
+          const out = {
+            pushProvider: "onesignal",
+            pushStatus: "failed",
+            pushError: `Recipients: 0 • ${errStr}`,
+            recipients: 0,
+            oneSignalId,
+            rawResponse: text,
+          };
+          renderOneSignalLastSendResult(out, bodyObj);
+          return out;
         }
-        return { pushProvider: "onesignal", pushStatus: "sent", pushError: "" };
+        if (!oneSignalId) {
+          const out = {
+            pushProvider: "onesignal",
+            pushStatus: "failed",
+            pushError: `OneSignal returned no notification id (recipients: ${recipientsNum ?? "unknown"}).`,
+            recipients: recipientsNum ?? 0,
+            oneSignalId: "",
+            rawResponse: text,
+          };
+          renderOneSignalLastSendResult(out, bodyObj);
+          return out;
+        }
+        const okDetail = recipientsNum !== null
+          ? `Recipients: ${recipientsNum} (Subscribed Users)`
+          : "Accepted by OneSignal (recipients count not returned yet)";
+        const out = {
+          pushProvider: "onesignal",
+          pushStatus: "sent",
+          pushError: okDetail,
+          recipients: recipientsNum,
+          oneSignalId,
+          rawResponse: text,
+        };
+        renderOneSignalLastSendResult(out, bodyObj);
+        return out;
       } catch (err) {
-        return {
+        const out = {
           pushProvider: "onesignal",
           pushStatus: "failed",
-          pushError: "Browser blocked request (CORS). Send from A.M Lumi Sort App APK (v1.4.3) or OneSignal Dashboard for direct background push.",
+          pushError: "Browser blocked request (CORS). Send from A.M Lumi Sort App APK (v1.4.4) or OneSignal Dashboard for direct background push.",
+          recipients: 0,
+          oneSignalId: "",
+          rawResponse: "",
         };
+        renderOneSignalLastSendResult(out, bodyObj);
+        return out;
       }
     }
 
@@ -6139,11 +6224,15 @@
         sentAt: serverTimestamp(),
       });
       const result = await trySendOneSignalPushFromBrowser(docRef.id, cleanTitle, cleanMsg, expiryHours);
-      await updateDoc(docRef, {
+      const updatePatch = {
         pushProvider: result.pushProvider,
         pushStatus: result.pushStatus,
         pushError: String(result.pushError || "").slice(0, 240),
-      }).catch(() => {});
+      };
+      if (result.oneSignalId) {
+        updatePatch.fcmMessageId = String(result.oneSignalId).slice(0, 160);
+      }
+      await updateDoc(docRef, updatePatch).catch(() => {});
       return { id: docRef.id, ...result };
     }
 
@@ -6368,7 +6457,8 @@
           await publishAllControlsLive();
         }
         if (pushRes.pushStatus === "sent") {
-          showToast("Notification sent via OneSignal (closed-app push delivered)!");
+          const recText = typeof pushRes.recipients === "number" ? ` • Recipients: ${pushRes.recipients}` : "";
+          showToast(`Notification sent via OneSignal${recText}!`);
         } else if (pushRes.pushStatus === "not_configured") {
           showToast("Saved for in-app banner & active phones. Set up OneSignal for closed-app push.");
         } else {

@@ -1601,7 +1601,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           JSONObject()
             .put("app_id", appId.trim())
             .put("target_channel", "push")
-            .put("included_segments", JSONArray().put("Total Subscriptions"))
+            .put("included_segments", JSONArray().put("Subscribed Users"))
             .put("headings", JSONObject().put("en", title))
             .put("contents", JSONObject().put("en", message))
             .put("priority", 10)
@@ -1629,18 +1629,28 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
           val json = runCatching { JSONObject(respText) }.getOrNull()
           val pushId = json?.optString("id").orEmpty()
           val errors = json?.opt("errors")
-          val recipients = json?.optInt("recipients", -1) ?: -1
+          val recipients = if (json != null && json.has("recipients") && !json.isNull("recipients")) json.optInt("recipients", 0) else -1
           when {
             pushId.isBlank() && errors != null ->
-              Triple("onesignal", "failed", errors.toString().take(240))
+              Triple("onesignal", "failed", "Recipients: ${if (recipients >= 0) recipients else 0} • $errors".take(240))
             recipients == 0 ->
               Triple(
                 "onesignal",
                 "failed",
-                "0 subscribed phones in OneSignal. Open LumiSort v1.0.10+ once and allow notifications.",
+                "Recipients: 0 • ${errors?.toString() ?: "0 subscribed users matched segment 'Subscribed Users'."}".take(240),
+              )
+            pushId.isBlank() ->
+              Triple(
+                "onesignal",
+                "failed",
+                "OneSignal returned no notification id (recipients: ${if (recipients >= 0) recipients else "unknown"}).",
               )
             else ->
-              Triple("onesignal", "sent", "")
+              Triple(
+                "onesignal",
+                "sent",
+                if (recipients >= 0) "Recipients: $recipients (Subscribed Users)" else "Accepted by OneSignal (recipients pending)",
+              )
           }
         } else {
           Triple("onesignal", "failed", "HTTP $code: ${respText.take(180)}")

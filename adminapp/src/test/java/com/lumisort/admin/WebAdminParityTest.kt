@@ -112,9 +112,12 @@ class WebAdminParityTest {
         "id=\"store_enabled\"",
         "id=\"store_discount_percent\"",
         "id=\"adminTargetLevelInput\"",
-        // Notification subscribed count + 0-subscriber warning + Downloads Uninstall card
+        // Notification subscribed count + 0-subscriber warning + exact target proof + Downloads Uninstall card
         "id=\"oneSignalSubCountBox\"",
+        "id=\"oneSignalSendingToText\"",
+        "id=\"oneSignalLastSendResult\"",
         "id=\"oneSignalZeroSubWarn\"",
+        "included_segments: [\"Subscribed Users\"]",
         "id=\"dlUninstallCount\"",
         "Uninstall Your App",
         "Downloaded Today",
@@ -136,11 +139,14 @@ class WebAdminParityTest {
         "signInWithCredential",
         "reauthenticateWithCredential",
         "sendOneSignalViaAndroidBridge",
-        "v1.4.3",
+        "v1.4.4",
       )
     for (marker in requiredMarkers) {
       assertTrue("Missing marker in bundled Web Admin HTML: $marker", html.contains(marker))
     }
+    assertFalse("Must NOT send to Total Subscriptions segment", html.contains("Total Subscriptions"))
+    assertFalse("Must NOT target included_player_ids", html.contains("included_player_ids"))
+    assertFalse("Must NOT target include_player_ids", html.contains("include_player_ids"))
     assertFalse("Old A.N text must be completely replaced by A.M", html.contains("A.N"))
     assertFalse("Visible Forgot Password text must not exist in login gate", html.contains("Forgot password?"))
     assertFalse("Profile Change Password must not ask Gmail re-auth", html.contains("id=\"verifyGmailForPwBtn\""))
