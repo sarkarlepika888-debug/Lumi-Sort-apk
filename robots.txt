@@ -1,6 +1,15 @@
+User-agent: Googlebot
+Allow: /
+Disallow: /admin/
+Disallow: /docs/admin/
+Disallow: /release-apk/lumisort-admin.apk
+Disallow: /docs/release-apk/lumisort-admin.apk
+
 User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /docs/admin/
+Disallow: /release-apk/lumisort-admin.apk
+Disallow: /docs/release-apk/lumisort-admin.apk
 
 Sitemap: https://sarkarlepika888-debug.github.io/Lumi-Sort-apk/sitemap.xml
