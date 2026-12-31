@@ -1942,24 +1942,6 @@
         </div>
       </div>
     </section>
-
-    <!-- LIVE VISITORS BY COUNTRY (Real Data Only — Zero Hardcoded Countries) -->
-    <section id="visitors-country" style="padding:36px 0 44px;">
-      <div class="container">
-        <div style="max-width:760px;margin:0 auto;background:rgba(255,255,255,0.95);border:1.5px solid #e2e8f0;border-radius:22px;padding:22px 24px;box-shadow:0 12px 30px rgba(15,23,42,0.06);">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
-            <div>
-              <h2 style="margin:0;font-size:21px;font-weight:900;color:#0f172a;">Visitors by Country</h2>
-              <p style="margin:4px 0 0;font-size:13px;color:#64748b;">Real live visitor counts ranked by country — zero fake entries</p>
-            </div>
-            <span id="websiteTotalVisitorsBadge" style="display:inline-flex;align-items:center;padding:6px 14px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-weight:800;font-size:13px;">TOTAL: 0 visitors</span>
-          </div>
-          <div id="websiteVisitorsByCountryList" style="display:flex;flex-direction:column;gap:8px;">
-            <div style="padding:14px;border-radius:12px;background:#f8fafc;color:#64748b;font-size:13.5px;text-align:center;">Waiting for live visitor data...</div>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
 
@@ -1976,14 +1958,6 @@
             <div class="footer-brand-sub">Official Direct APK Download Page</div>
           </div>
         </div>
-
-        <a href="mailto:lumisortofficial@gmail.com" class="footer-contact">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
-          </svg>
-          Support: lumisortofficial@gmail.com
-        </a>
       </div>
 
       <div class="footer-bottom">
@@ -2332,31 +2306,6 @@
       document.body.classList.toggle("has-sticky-ad", showAds);
     }
 
-    function renderWebsiteVisitorsByCountry(docs) {
-      const listEl = document.getElementById("websiteVisitorsByCountryList");
-      const totalEl = document.getElementById("websiteTotalVisitorsBadge");
-      const rows = (docs || [])
-        .filter((d) => isRealWebsiteCountry(d.countryCode, d.countryName) && Number(d.count || 0) > 0)
-        .map((d) => ({ code: d.countryCode, name: d.countryName, count: Number(d.count || 0) }))
-        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-      const total = rows.reduce((acc, r) => acc + r.count, 0);
-      if (totalEl) totalEl.textContent = `TOTAL: ${total.toLocaleString()} ${total === 1 ? "visitor" : "visitors"}`;
-      if (!listEl) return;
-      if (rows.length === 0) {
-        listEl.innerHTML = `<div style="padding:14px;border-radius:12px;background:#f8fafc;color:#64748b;font-size:13.5px;text-align:center;">No real country visitor records yet.</div>`;
-        return;
-      }
-      listEl.innerHTML = rows.map((row, idx) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;border:1px solid ${idx === 0 ? "#a7f3d0" : "#e2e8f0"};background:${idx === 0 ? "#ecfdf5" : "#f8fafc"};">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-            <span style="display:inline-flex;align-items:center;justify-content:center;min-width:62px;padding:4px 9px;border-radius:999px;background:${idx === 0 ? "#059669" : "#2563eb"};color:#fff;font-size:12px;font-weight:800;">Rank ${idx + 1}</span>
-            <span style="font-size:14.5px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escWebsiteHtml(row.name)}</span>
-          </div>
-          <span style="font-size:13.5px;font-weight:800;color:#0f172a;white-space:nowrap;">${row.count.toLocaleString()} ${row.count === 1 ? "visitor" : "visitors"}</span>
-        </div>
-      `).join("");
-    }
-
     // Capture ?ref=CODE from personal invite links
     (function initReferralBanner() {
       try {
@@ -2404,15 +2353,6 @@
         doc(db, "website_controls", "global"),
         (snap) => {
           if (snap.exists()) applyWebsiteControls(snap.data());
-        },
-        () => {}
-      );
-
-      // Listen live to Public Real Aggregate Visitors by Country
-      onSnapshot(
-        collection(db, "website_country_counts"),
-        (snap) => {
-          renderWebsiteVisitorsByCountry(snap.docs.map((d) => d.data()));
         },
         () => {}
       );
